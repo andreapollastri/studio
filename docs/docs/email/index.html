@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Email — Studio</title>
+<meta name="description" content="What Studio sends by email, what works without it, and how to turn on SMTP with Resend, Postmark, Mailgun, SES or any provider.">
+<link rel="canonical" href="https://studio.web.ap.it/docs/email/">
+<meta name="author" content="Andrea Pollastri">
+<meta name="theme-color" content="#f7f9f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c1008" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Studio">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Email">
+<meta property="og:description" content="What Studio sends by email, what works without it, and how to turn on SMTP with Resend, Postmark, Mailgun, SES or any provider.">
+<meta property="og:url" content="https://studio.web.ap.it/docs/email/">
+<meta property="og:image" content="https://studio.web.ap.it/og/email.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Email — Studio, your whole studio on one server">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Email">
+<meta name="twitter:description" content="What Studio sends by email, what works without it, and how to turn on SMTP with Resend, Postmark, Mailgun, SES or any provider.">
+<meta name="twitter:image" content="https://studio.web.ap.it/og/email.png">
+<meta name="twitter:image:alt" content="Email — Studio, your whole studio on one server">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
+<link rel="sitemap" type="application/xml" href="/sitemap.xml">
+<link rel="preload" href="/assets/fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=168ac9ab51">
+<script>(function(){try{var t=localStorage.getItem('studio-theme');}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://studio.web.ap.it/#website","url":"https://studio.web.ap.it/","name":"Studio","description":"Your whole studio on one server: each person’s own Claude Code, the team decides.","inLanguage":"en","publisher":{"@id":"https://web.ap.it/#andrea"}},{"@type":"Person","@id":"https://web.ap.it/#andrea","name":"Andrea Pollastri","url":"https://web.ap.it","sameAs":["https://github.com/andreapollastri"]},{"@type":"TechArticle","headline":"Email","description":"What Studio sends by email, what works without it, and how to turn on SMTP with Resend, Postmark, Mailgun, SES or any provider.","url":"https://studio.web.ap.it/docs/email/","image":"https://studio.web.ap.it/og/email.png","inLanguage":"en","dateModified":"2026-12-03","author":{"@id":"https://web.ap.it/#andrea"},"isPartOf":{"@id":"https://studio.web.ap.it/#website"},"about":{"@type":"SoftwareApplication","name":"Studio"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Studio","item":"https://studio.web.ap.it/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://studio.web.ap.it/docs/"},{"@type":"ListItem","position":3,"name":"Email","item":"https://studio.web.ap.it/docs/email/"}]}]}</script></head>
+<body class="layout-docs">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="header-in">
+    <a class="brand" href="/" aria-label="Studio — home"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" class="logo-bg"/><g class="logo-fg"><circle cx="10.5" cy="17.5" r="5.5"/><circle cx="17" cy="13" r="7"/><circle cx="23.5" cy="17.5" r="5"/><rect x="5" y="18.5" width="23.5" height="6.5" rx="3.25"/></g><g class="logo-bg"><circle cx="17" cy="9.2" r="1.1"/><rect x="16.4" y="10" width="1.2" height="2.2" rx=".6"/><rect x="9.9" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="22.3" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="11.8" y="12" width="10.4" height="9.2" rx="2.4"/></g><g class="logo-fg"><circle cx="14.9" cy="15.6" r="1.25"/><circle cx="19.1" cy="15.6" r="1.25"/><rect x="14.6" y="18.4" width="4.8" height="1.15" rx=".575"/></g></svg><span>Studio</span><span class="ver">v2.4.17</span></a>
+    <nav class="main-nav" aria-label="Main">
+      <a href="/docs/" aria-current="page">Docs</a><a href="/docs/quickstart/">Quickstart</a><a href="/docs/how-it-works/">How it works</a><a href="/docs/connectors/">Infrastructure</a><a href="/docs/whats-new/">What’s new</a>    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-btn" data-search aria-label="Search the docs"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="label">Search the docs…</span><kbd data-kbd>Ctrl K</kbd></button>
+      <a class="icon-btn" href="https://github.com/andreapollastri/studio" aria-label="Studio on GitHub"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg></a>
+      <button type="button" class="icon-btn" data-theme-toggle aria-label="Switch between light and dark"><svg class="theme-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="theme-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+      <button type="button" class="icon-btn menu-btn" data-menu aria-label="Menu" aria-expanded="false"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    </div>
+  </div>
+</header>
+<div class="docs">
+  <nav class="docs-nav" aria-label="Documentation">
+          <h5>Start</h5>
+      <ul><li><a href="/docs/">Overview</a></li><li><a href="/docs/quickstart/">Quickstart</a></li><li><a href="/docs/concepts/">Concepts</a></li><li><a href="/docs/how-it-works/">How it works</a></li><li><a href="/docs/roles/">Roles</a></li><li><a href="/docs/whats-new/">What’s new</a></li></ul>
+          <h5>Set up</h5>
+      <ul><li><a href="/docs/git-hosts/">The git hosts</a></li><li><a href="/docs/projects/">Projects</a></li><li><a href="/docs/people/">People</a></li><li><a href="/docs/accounts/">Your accounts</a></li><li><a href="/docs/project-settings/">Project settings</a></li><li><a href="/docs/email/" aria-current="page">Email</a></li><li><a href="/docs/updates/">Updates &amp; the server</a></li><li><a href="/docs/security/">Security</a></li></ul>
+          <h5>Work</h5>
+      <ul><li><a href="/docs/home-and-projects/">Home &amp; the project</a></li><li><a href="/docs/chat/">The chat</a></li><li><a href="/docs/right-pane/">The right pane</a></li><li><a href="/docs/agent/">Subagents, browser, sandboxes</a></li><li><a href="/docs/workspaces/">Workspaces &amp; clients</a></li></ul>
+          <h5>Infrastructure</h5>
+      <ul><li><a href="/docs/connectors/">Connectors</a></li><li><a href="/docs/attached-infrastructure/">Attached to projects</a></li><li><a href="/docs/clouds/">AWS, DigitalOcean, Hetzner, Cloudflare</a></li><li><a href="/docs/cipi/">Cipi</a></li><li><a href="/docs/boogle-hackly-johnny/">Boogle, Hackly, Johnny</a></li></ul>
+          <h5>Tools</h5>
+      <ul><li><a href="/docs/git/">Git</a></li><li><a href="/docs/ssh/">SSH terminal</a></li><li><a href="/docs/databases/">Databases</a></li><li><a href="/docs/passwords-and-drive/">Passwords &amp; drive</a></li><li><a href="/docs/backups/">Backups</a></li></ul>
+          <h5>Deep dive</h5>
+      <ul><li><a href="/docs/architecture/">Architecture</a></li><li><a href="/docs/server/">On the server</a></li><li><a href="/docs/configuration/">Configuration</a></li></ul>
+      </nav>
+  <main id="main" class="docs-main">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a><span aria-hidden="true">/</span><span>Set up</span></nav>
+    <header class="docs-head">
+      <h1>Email</h1>
+      <p class="lead">Studio sends little email: the <em>Forgot your password?</em> link, and that is about it. The installer does not ask for a mail account, so a fresh server writes its messages to a log file instead of sending them, and the pages say so. Ten minutes with any provider's SMTP credentials turn it on.</p>    </header>
+    <article class="prose">
+<h3 id="what-works-without-it">What works without it<a class="anchor" href="#what-works-without-it" aria-label="Link to this section">#</a></h3>
+<p>Accounts are created by an administrator, who hands over the first password in person; a person who forgets
+  theirs asks an administrator, who gives them a new one from <em>Administration → People</em> (the key icon: the
+  old sessions close, 2FA is removed, the new password shows once). Until email is set up, the <em>Forgot your
+  password?</em> page explains exactly that instead of promising a link. Whoever holds root has
+  <a href="/docs/updates/#setup-recovery"><code>studio-recover admin</code></a> for the administrators themselves.</p>
+<h3 id="turning-it-on">Turning it on<a class="anchor" href="#turning-it-on" aria-label="Link to this section">#</a></h3>
+<p>Studio's settings live in one file, <code>/opt/studio/shared/.env</code>, shared by every release so an update
+  never touches it. It is owned by the <code>studio</code> user and readable by nobody else; root edits it over
+  SSH. Studio does not read the file on each request but a cache built from it, so a change is live only after a
+  reload, and <code>studio-recover</code> does both in one go:</p>
+<div class="code"><div class="code-bar"><span>On the server, as root</span><button type="button" class="copy" data-copy aria-label="Copy"><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></div><pre><code><span class="k">studio-recover</span> env <span class="c"># opens the .env in $EDITOR (nano), reloads on save</span>
+<span class="k">studio-recover</span> reload <span class="c"># after editing the file with anything else</span></code></pre></div><p>The file already carries the block to fill in. Set <code>MAIL_MAILER</code> to <code>smtp</code>, uncomment the
+  host, port, scheme and credentials, and keep a sender address at your domain (most providers want the domain
+  verified on their side first):</p>
+<div class="code"><div class="code-bar"><span>.env</span><button type="button" class="copy" data-copy aria-label="Copy"><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></div><pre><code><span class="k">MAIL_MAILER</span>=smtp
+<span class="k">MAIL_FROM_ADDRESS</span>=studio@agency.test
+<span class="k">MAIL_FROM_NAME</span>=&quot;Studio&quot;
+<span class="k">MAIL_HOST</span>=smtp.resend.com
+<span class="k">MAIL_PORT</span>=587
+<span class="k">MAIL_SCHEME</span>=smtp
+<span class="k">MAIL_USERNAME</span>=resend
+<span class="k">MAIL_PASSWORD</span>=re_xxxxxxxxxxxxxxxxxxxxxxxx</code></pre></div><p><code>MAIL_SCHEME</code> is <code>smtp</code> for a STARTTLS port (587, 2525) and <code>smtps</code> for an
+  implicit-TLS port (465). Where to find the values with the usual providers:</p>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Provider</th><th>Host · port</th><th>Username</th><th>Password</th></tr></thead>
+    <tbody>
+      <tr><td>Resend</td><td><code>smtp.resend.com</code> · 587 or 465</td><td><code>resend</code></td><td>an API key</td></tr>
+      <tr><td>Postmark</td><td><code>smtp.postmarkapp.com</code> · 587</td><td>the server token</td><td>the same server token</td></tr>
+      <tr><td>SendGrid</td><td><code>smtp.sendgrid.net</code> · 587</td><td><code>apikey</code></td><td>an API key</td></tr>
+      <tr><td>Mailgun</td><td><code>smtp.mailgun.org</code> · 587 (<code>smtp.eu.mailgun.org</code> in the EU)</td><td><code>postmaster@&lt;your domain&gt;</code></td><td>the SMTP password of that domain</td></tr>
+      <tr><td>Amazon SES</td><td><code>email-smtp.&lt;region&gt;.amazonaws.com</code> · 587</td><td colspan="2">SMTP credentials made in the SES console (not the IAM access key itself)</td></tr>
+      <tr><td>Brevo</td><td><code>smtp-relay.brevo.com</code> · 587</td><td>the account login</td><td>an SMTP key</td></tr>
+      <tr><td>Google Workspace</td><td><code>smtp.gmail.com</code> · 587</td><td>the mailbox</td><td>an app password (2-step verification on)</td></tr>
+      <tr><td>Your own server</td><td>its host · 587 or 465</td><td colspan="2">a mailbox allowed to relay</td></tr>
+    </tbody>
+  </table>
+</div>
+<p>Studio ships with the SMTP transport alone: a provider's HTTP API (Resend's, Postmark's, SES's) needs a package
+  the release does not carry, and every one of them offers SMTP, so there is nothing to install. Any other line of
+  the file is Studio's own business; the ones you may want are the <code>MAIL_*</code> block and, for a different
+  interface language, <code>APP_LOCALE</code> (<code>en</code> or <code>it</code>).</p>
+<h3 id="checking-it">Checking it<a class="anchor" href="#checking-it" aria-label="Link to this section">#</a></h3>
+<p>Log out, open <em>Forgot your password?</em>: once email is configured the form is there. Send yourself a link;
+  it should arrive within a minute. If it does not, the reason is in <code>/opt/studio/shared/storage/logs/</code>
+  (the newest <code>laravel-*.log</code>): a refused login, a blocked port, a sender the provider does not know.
+  Fix the line, <code>studio-recover reload</code>, try again. To go back to not sending, <code>MAIL_MAILER=log</code>
+  and a reload.</p>
+    </article>
+    <nav class="pager" aria-label="Next and previous">
+      <a class="prev" href="/docs/project-settings/"><small>← Previous</small>Project settings</a>      <a class="next" href="/docs/updates/"><small>Next →</small>Updates &amp; the server</a>    </nav>
+  </main>
+  <aside class="toc" aria-label="On this page">
+          <h5>On this page</h5>
+      <ul><li class="sub"><a href="#what-works-without-it">What works without it</a></li><li class="sub"><a href="#turning-it-on">Turning it on</a></li><li class="sub"><a href="#checking-it">Checking it</a></li></ul>
+        <a class="edit" href="https://github.com/andreapollastri/studio/edit/main/tools/docs-site/pages/email.php"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Edit this page</a>
+  </aside>
+</div>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <a class="brand" href="/"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" class="logo-bg"/><g class="logo-fg"><circle cx="10.5" cy="17.5" r="5.5"/><circle cx="17" cy="13" r="7"/><circle cx="23.5" cy="17.5" r="5"/><rect x="5" y="18.5" width="23.5" height="6.5" rx="3.25"/></g><g class="logo-bg"><circle cx="17" cy="9.2" r="1.1"/><rect x="16.4" y="10" width="1.2" height="2.2" rx=".6"/><rect x="9.9" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="22.3" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="11.8" y="12" width="10.4" height="9.2" rx="2.4"/></g><g class="logo-fg"><circle cx="14.9" cy="15.6" r="1.25"/><circle cx="19.1" cy="15.6" r="1.25"/><rect x="14.6" y="18.4" width="4.8" height="1.15" rx=".575"/></g></svg><span>Studio</span></a>
+        <p>Your whole studio on one server.<br>Open source, MIT. Made in Milan by <a href="https://web.ap.it">Andrea Pollastri</a>.</p>
+      </div>
+      <div><h4>Start</h4><ul><li><a href="/docs/quickstart/">Quickstart</a></li><li><a href="/docs/how-it-works/">How it works</a></li><li><a href="/docs/roles/">Roles</a></li><li><a href="/docs/whats-new/">What’s new</a></li></ul></div>
+      <div><h4>Docs</h4><ul><li><a href="/docs/chat/">The chat</a></li><li><a href="/docs/accounts/">Your accounts</a></li><li><a href="/docs/connectors/">Connectors</a></li><li><a href="/docs/architecture/">Architecture</a></li></ul></div>
+      <div><h4>Project</h4><ul><li><a href="https://github.com/andreapollastri/studio">GitHub</a></li><li><a href="https://github.com/andreapollastri/studio/blob/main/CHANGELOG.md">Changelog</a></li><li><a href="https://github.com/andreapollastri/studio/releases">Releases</a></li><li><a href="https://github.com/andreapollastri/studio/issues">Issues</a></li></ul></div>
+      <div><h4>Family</h4><ul><li><a href="https://larapilot.web.ap.it/">Larapilot</a></li><li><a href="https://cipi.sh/">Cipi</a></li><li><a href="https://boogle.web.ap.it/">Boogle</a></li><li><a href="https://hackly.web.ap.it/">Hackly</a></li><li><a href="https://johnny.web.ap.it/">Johnny</a></li></ul></div>
+    </div>
+    <p class="footer-note">An independent project, not affiliated with or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic, PBC; Studio runs the Claude Code each person signs in to — see <a href="/docs/accounts/#setup-claude-terms">Anthropic’s terms</a>.</p>
+    <div class="footer-bottom"><span>© 2026 Andrea Pollastri · MIT License</span><span><a href="/llms.txt">llms.txt</a> · <a href="/sitemap.xml">Sitemap</a></span></div>
+  </div>
+</footer>
+<div class="search-dialog" role="dialog" aria-modal="true" aria-label="Search the docs" hidden>
+  <div class="search-panel">
+    <label class="search-input"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="sr-only">Search the docs</span><input type="search" placeholder="Search the docs — roles, connectors, commands…" autocomplete="off" spellcheck="false"></label>
+    <div class="search-results" role="listbox" aria-label="Results"></div>
+    <div class="search-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> to move</span><span><kbd>↵</kbd> to open</span><span><kbd>esc</kbd> to close</span></div>
+  </div>
+</div>
+<script src="/assets/site.js?v=ec1ea2fd53" defer></script>
+</body>
+</html>

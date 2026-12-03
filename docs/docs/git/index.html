@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Git: one dashboard for every host — Studio</title>
+<meta name="description" content="Pull requests waiting for your review, issues, notifications, repositories, pipelines and releases across GitHub, GitLab, Bitbucket and Azure DevOps.">
+<link rel="canonical" href="https://studio.web.ap.it/docs/git/">
+<meta name="author" content="Andrea Pollastri">
+<meta name="theme-color" content="#f7f9f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c1008" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Studio">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Git">
+<meta property="og:description" content="Pull requests waiting for your review, issues, notifications, repositories, pipelines and releases across GitHub, GitLab, Bitbucket and Azure DevOps.">
+<meta property="og:url" content="https://studio.web.ap.it/docs/git/">
+<meta property="og:image" content="https://studio.web.ap.it/og/git.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Git — Studio, your whole studio on one server">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Git">
+<meta name="twitter:description" content="Pull requests waiting for your review, issues, notifications, repositories, pipelines and releases across GitHub, GitLab, Bitbucket and Azure DevOps.">
+<meta name="twitter:image" content="https://studio.web.ap.it/og/git.png">
+<meta name="twitter:image:alt" content="Git — Studio, your whole studio on one server">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
+<link rel="sitemap" type="application/xml" href="/sitemap.xml">
+<link rel="preload" href="/assets/fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=168ac9ab51">
+<script>(function(){try{var t=localStorage.getItem('studio-theme');}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://studio.web.ap.it/#website","url":"https://studio.web.ap.it/","name":"Studio","description":"Your whole studio on one server: each person’s own Claude Code, the team decides.","inLanguage":"en","publisher":{"@id":"https://web.ap.it/#andrea"}},{"@type":"Person","@id":"https://web.ap.it/#andrea","name":"Andrea Pollastri","url":"https://web.ap.it","sameAs":["https://github.com/andreapollastri"]},{"@type":"TechArticle","headline":"Git","description":"Pull requests waiting for your review, issues, notifications, repositories, pipelines and releases across GitHub, GitLab, Bitbucket and Azure DevOps.","url":"https://studio.web.ap.it/docs/git/","image":"https://studio.web.ap.it/og/git.png","inLanguage":"en","dateModified":"2026-12-03","author":{"@id":"https://web.ap.it/#andrea"},"isPartOf":{"@id":"https://studio.web.ap.it/#website"},"about":{"@type":"SoftwareApplication","name":"Studio"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Studio","item":"https://studio.web.ap.it/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://studio.web.ap.it/docs/"},{"@type":"ListItem","position":3,"name":"Git","item":"https://studio.web.ap.it/docs/git/"}]}]}</script></head>
+<body class="layout-docs">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="header-in">
+    <a class="brand" href="/" aria-label="Studio — home"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" class="logo-bg"/><g class="logo-fg"><circle cx="10.5" cy="17.5" r="5.5"/><circle cx="17" cy="13" r="7"/><circle cx="23.5" cy="17.5" r="5"/><rect x="5" y="18.5" width="23.5" height="6.5" rx="3.25"/></g><g class="logo-bg"><circle cx="17" cy="9.2" r="1.1"/><rect x="16.4" y="10" width="1.2" height="2.2" rx=".6"/><rect x="9.9" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="22.3" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="11.8" y="12" width="10.4" height="9.2" rx="2.4"/></g><g class="logo-fg"><circle cx="14.9" cy="15.6" r="1.25"/><circle cx="19.1" cy="15.6" r="1.25"/><rect x="14.6" y="18.4" width="4.8" height="1.15" rx=".575"/></g></svg><span>Studio</span><span class="ver">v2.4.17</span></a>
+    <nav class="main-nav" aria-label="Main">
+      <a href="/docs/" aria-current="page">Docs</a><a href="/docs/quickstart/">Quickstart</a><a href="/docs/how-it-works/">How it works</a><a href="/docs/connectors/">Infrastructure</a><a href="/docs/whats-new/">What’s new</a>    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-btn" data-search aria-label="Search the docs"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="label">Search the docs…</span><kbd data-kbd>Ctrl K</kbd></button>
+      <a class="icon-btn" href="https://github.com/andreapollastri/studio" aria-label="Studio on GitHub"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg></a>
+      <button type="button" class="icon-btn" data-theme-toggle aria-label="Switch between light and dark"><svg class="theme-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="theme-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+      <button type="button" class="icon-btn menu-btn" data-menu aria-label="Menu" aria-expanded="false"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    </div>
+  </div>
+</header>
+<div class="docs">
+  <nav class="docs-nav" aria-label="Documentation">
+          <h5>Start</h5>
+      <ul><li><a href="/docs/">Overview</a></li><li><a href="/docs/quickstart/">Quickstart</a></li><li><a href="/docs/concepts/">Concepts</a></li><li><a href="/docs/how-it-works/">How it works</a></li><li><a href="/docs/roles/">Roles</a></li><li><a href="/docs/whats-new/">What’s new</a></li></ul>
+          <h5>Set up</h5>
+      <ul><li><a href="/docs/git-hosts/">The git hosts</a></li><li><a href="/docs/projects/">Projects</a></li><li><a href="/docs/people/">People</a></li><li><a href="/docs/accounts/">Your accounts</a></li><li><a href="/docs/project-settings/">Project settings</a></li><li><a href="/docs/email/">Email</a></li><li><a href="/docs/updates/">Updates &amp; the server</a></li><li><a href="/docs/security/">Security</a></li></ul>
+          <h5>Work</h5>
+      <ul><li><a href="/docs/home-and-projects/">Home &amp; the project</a></li><li><a href="/docs/chat/">The chat</a></li><li><a href="/docs/right-pane/">The right pane</a></li><li><a href="/docs/agent/">Subagents, browser, sandboxes</a></li><li><a href="/docs/workspaces/">Workspaces &amp; clients</a></li></ul>
+          <h5>Infrastructure</h5>
+      <ul><li><a href="/docs/connectors/">Connectors</a></li><li><a href="/docs/attached-infrastructure/">Attached to projects</a></li><li><a href="/docs/clouds/">AWS, DigitalOcean, Hetzner, Cloudflare</a></li><li><a href="/docs/cipi/">Cipi</a></li><li><a href="/docs/boogle-hackly-johnny/">Boogle, Hackly, Johnny</a></li></ul>
+          <h5>Tools</h5>
+      <ul><li><a href="/docs/git/" aria-current="page">Git</a></li><li><a href="/docs/ssh/">SSH terminal</a></li><li><a href="/docs/databases/">Databases</a></li><li><a href="/docs/passwords-and-drive/">Passwords &amp; drive</a></li><li><a href="/docs/backups/">Backups</a></li></ul>
+          <h5>Deep dive</h5>
+      <ul><li><a href="/docs/architecture/">Architecture</a></li><li><a href="/docs/server/">On the server</a></li><li><a href="/docs/configuration/">Configuration</a></li></ul>
+      </nav>
+  <main id="main" class="docs-main">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a><span aria-hidden="true">/</span><span>Tools</span></nav>
+    <header class="docs-head">
+      <h1>Git</h1>
+      <p class="lead"><em>Tools → Git</em>: what waits for you on the git hosts you work with, and the actions to clear it, with your own accounts on any of them, in one dashboard.</p>    </header>
+    <article class="prose">
+<figure class="shot"><div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>studio.dev.agency.test/git</span></div><a href="/img/shots/git.webp?v=762870b10f" data-zoom aria-label="Open the full screenshot: Tools → Git, Overview on GitHub: the account picker at the top, pull requests waiting for review, your own, issues assigned to you"><img src="/img/shots/git.webp?v=762870b10f" srcset="/img/shots/git-1080.webp?v=a320879034 1080w, /img/shots/git.webp?v=762870b10f 2880w" sizes="(max-width: 980px) 100vw, 780px" width="2880" height="2000" alt="Tools → Git, Overview on GitHub: the account picker at the top, pull requests waiting for review, your own, issues assigned to you" loading="lazy" decoding="async"></a></div><figcaption><strong>Tools → Git.</strong> The account picker at the top moves between your accounts, on every host; <em>Overview</em> lists what waits for you there.</figcaption></figure><ol>
+  <li><strong>Which hosts.</strong> GitHub, GitLab (gitlab.com or self-managed), Bitbucket Cloud and Azure DevOps: all
+    four, always, for everyone.</li>
+  <li><strong>Your accounts.</strong> In <em>Settings → Accounts → Git</em> (<em>My accounts</em> on the Git page leads
+    there), <em>Add an account</em>: the host, a name
+    (<em>Personal</em>, <em>Work</em>, <em>Client X</em>), the token described below and, if you want, the name
+    and email your commits carry with that account. Left empty, Studio takes them from the provider (your primary
+    or commit email, or the provider's noreply address) and otherwise from your Studio profile. Add as many accounts
+    as you work with, on as many hosts; only you see them. Check, edit and remove them there too.</li>
+  <li><strong>Work.</strong> Pick the account at the top: the picker holds all your accounts, on every host, and
+    moves between them. <em>Overview</em> lists what waits for you: pull requests
+    asking for your review, your open ones, issues assigned to you. The other tabs: pull requests and issues across
+    every repository (whose: waiting for my review, opened by me, assigned to me…; which state), notifications or
+    to-dos, and the repositories, each with its pull requests, issues, branches, pipelines and releases.</li>
+</ol>
+<div class="defs">
+  <dl><dt>Pull and merge requests</dt><dd>Read the description and the whole conversation, the changes (diff), comment,
+    approve or request changes, ask for reviewers, merge (merge commit, squash or rebase, deleting the branch),
+    close and reopen, edit title, description and labels.</dd></dl>
+  <dl><dt>Issues and work items</dt><dd>Read with the comments, comment, assign to yourself, edit title, description
+    and labels, close and reopen (Azure DevOps: change the state), create one in any repository.</dd></dl>
+  <dl><dt>Repositories</dt><dd>Create (in your namespace or an organisation, group, workspace or project), clone
+    addresses, archive, delete; branches (create from another, open a pull request from one, delete); pipelines
+    (start one on a branch, read the jobs, retry, cancel); releases (with notes, publish a draft, delete).</dd></dl>
+</div>
+<p>Titles open the page on the provider in a new tab. What Studio reads stays fresh for two minutes; whatever you do
+  from the page clears it. Every action is written to Studio's log with who did it and with which account. A
+  project's own repository is also in its <a href="/docs/home-and-projects/#work-repository">Repository</a> tab, and
+  <a href="/docs/home-and-projects/">Home</a> shows a card per account with what waits there.</p>
+<h2 id="git-github">GitHub<a class="anchor" href="#git-github" aria-label="Link to this section">#</a></h2>
+<p>Overview, pull requests, issues, notifications, repositories with branches, Actions runs and releases.</p>
+<ol>
+  <li><a href="https://github.com/settings/tokens">github.com → Settings → Developer
+    settings → Personal access tokens → Tokens (classic)</a> → <em>Generate new token (classic)</em>.</li>
+  <li>Scopes: <code>repo</code>, <code>workflow</code>, <code>read:org</code>, <code>user:email</code> (the commit email)
+    and <code>notifications</code>; administrators add <code>admin:repo_hook</code> (site deploys) and
+    <code>delete_repo</code> (to delete repositories from Studio). The same token clones and pushes in your
+    workspaces (<a href="/docs/git-hosts/#setup-git-github">The git hosts</a>).</li>
+  <li>A fine-grained token works too, for the repositories it names (Contents, Issues, Pull requests, Actions:
+    read and write; Metadata: read), but GitHub does not let it read notifications.</li>
+</ol>
+<p>Organisations with SAML single sign-on want the token authorised for them: <em>Configure SSO</em> next to it.</p>
+<h2 id="git-gitlab">GitLab<a class="anchor" href="#git-gitlab" aria-label="Link to this section">#</a></h2>
+<p>gitlab.com or a self-managed GitLab: overview, merge requests, issues, to-dos, projects with branches, pipelines and releases.</p>
+<ol>
+  <li>GitLab → <em>Preferences → Access tokens → Add new token</em>, with an expiry date.</li>
+  <li>Scope <code>api</code> (everything on this page). <code>read_api</code> lets you look without acting.</li>
+  <li>In Studio: the token and, for a self-managed GitLab, its address (<code>https://gitlab.example.com</code>).</li>
+</ol>
+<p>Merging <em>when the pipeline succeeds</em> sets auto-merge; deleting a project follows the instance's
+  delayed-deletion setting.</p>
+<h2 id="git-bitbucket">Bitbucket<a class="anchor" href="#git-bitbucket" aria-label="Link to this section">#</a></h2>
+<p>Bitbucket Cloud: overview, your pull requests and those waiting for your review, repositories with pull requests, issues, branches and Pipelines.</p>
+<ol>
+  <li><a href="https://id.atlassian.com/manage-profile/security/api-tokens">Atlassian
+    account → Security → API tokens</a> → <em>Create API token with scopes</em>, app <em>Bitbucket</em>.</li>
+  <li>Scopes: read and write on repositories, pull requests, issues and pipelines; read on account (the commit email)
+    and workspace membership; delete on repositories only to delete them from Studio.</li>
+</ol>
+<p>Bitbucket has no list of the pull requests waiting for your review: Studio looks for them in the 20 repositories
+  updated last. Issues show for the repositories whose issue tracker is on.</p>
+<h2 id="git-azure">Azure DevOps<a class="anchor" href="#git-azure" aria-label="Link to this section">#</a></h2>
+<p>One organization per account: overview, pull requests and your votes, work items, repositories with branches and pipelines.</p>
+<ol>
+  <li><code>https://dev.azure.com/&lt;organization&gt;</code> → <em>User settings → Personal access tokens → New
+    Token</em>, for that organization.</li>
+  <li>Scopes: Code (read, write and manage), Work items (read and write), Build (read and execute), Project and team
+    (read).</li>
+  <li>In Studio: the organization's address and the token. Another organization is another account.</li>
+</ol>
+<p>Votes are those of Azure DevOps (approve, approve with suggestions, wait for author, reject); <em>Complete</em>
+  merges now or sets auto-complete for when the branch policies pass. Pull requests across the organization are
+  read from its first 20 projects, or from the one picked in the filter.</p>
+    </article>
+    <nav class="pager" aria-label="Next and previous">
+      <a class="prev" href="/docs/boogle-hackly-johnny/"><small>← Previous</small>Boogle, Hackly, Johnny</a>      <a class="next" href="/docs/ssh/"><small>Next →</small>SSH terminal</a>    </nav>
+  </main>
+  <aside class="toc" aria-label="On this page">
+          <h5>On this page</h5>
+      <ul><li class=""><a href="#git-github">GitHub</a></li><li class=""><a href="#git-gitlab">GitLab</a></li><li class=""><a href="#git-bitbucket">Bitbucket</a></li><li class=""><a href="#git-azure">Azure DevOps</a></li></ul>
+        <a class="edit" href="https://github.com/andreapollastri/studio/edit/main/tools/docs-site/pages/git.php"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Edit this page</a>
+  </aside>
+</div>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <a class="brand" href="/"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" class="logo-bg"/><g class="logo-fg"><circle cx="10.5" cy="17.5" r="5.5"/><circle cx="17" cy="13" r="7"/><circle cx="23.5" cy="17.5" r="5"/><rect x="5" y="18.5" width="23.5" height="6.5" rx="3.25"/></g><g class="logo-bg"><circle cx="17" cy="9.2" r="1.1"/><rect x="16.4" y="10" width="1.2" height="2.2" rx=".6"/><rect x="9.9" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="22.3" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="11.8" y="12" width="10.4" height="9.2" rx="2.4"/></g><g class="logo-fg"><circle cx="14.9" cy="15.6" r="1.25"/><circle cx="19.1" cy="15.6" r="1.25"/><rect x="14.6" y="18.4" width="4.8" height="1.15" rx=".575"/></g></svg><span>Studio</span></a>
+        <p>Your whole studio on one server.<br>Open source, MIT. Made in Milan by <a href="https://web.ap.it">Andrea Pollastri</a>.</p>
+      </div>
+      <div><h4>Start</h4><ul><li><a href="/docs/quickstart/">Quickstart</a></li><li><a href="/docs/how-it-works/">How it works</a></li><li><a href="/docs/roles/">Roles</a></li><li><a href="/docs/whats-new/">What’s new</a></li></ul></div>
+      <div><h4>Docs</h4><ul><li><a href="/docs/chat/">The chat</a></li><li><a href="/docs/accounts/">Your accounts</a></li><li><a href="/docs/connectors/">Connectors</a></li><li><a href="/docs/architecture/">Architecture</a></li></ul></div>
+      <div><h4>Project</h4><ul><li><a href="https://github.com/andreapollastri/studio">GitHub</a></li><li><a href="https://github.com/andreapollastri/studio/blob/main/CHANGELOG.md">Changelog</a></li><li><a href="https://github.com/andreapollastri/studio/releases">Releases</a></li><li><a href="https://github.com/andreapollastri/studio/issues">Issues</a></li></ul></div>
+      <div><h4>Family</h4><ul><li><a href="https://larapilot.web.ap.it/">Larapilot</a></li><li><a href="https://cipi.sh/">Cipi</a></li><li><a href="https://boogle.web.ap.it/">Boogle</a></li><li><a href="https://hackly.web.ap.it/">Hackly</a></li><li><a href="https://johnny.web.ap.it/">Johnny</a></li></ul></div>
+    </div>
+    <p class="footer-note">An independent project, not affiliated with or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic, PBC; Studio runs the Claude Code each person signs in to — see <a href="/docs/accounts/#setup-claude-terms">Anthropic’s terms</a>.</p>
+    <div class="footer-bottom"><span>© 2026 Andrea Pollastri · MIT License</span><span><a href="/llms.txt">llms.txt</a> · <a href="/sitemap.xml">Sitemap</a></span></div>
+  </div>
+</footer>
+<div class="search-dialog" role="dialog" aria-modal="true" aria-label="Search the docs" hidden>
+  <div class="search-panel">
+    <label class="search-input"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="sr-only">Search the docs</span><input type="search" placeholder="Search the docs — roles, connectors, commands…" autocomplete="off" spellcheck="false"></label>
+    <div class="search-results" role="listbox" aria-label="Results"></div>
+    <div class="search-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> to move</span><span><kbd>↵</kbd> to open</span><span><kbd>esc</kbd> to close</span></div>
+  </div>
+</div>
+<script src="/assets/site.js?v=ec1ea2fd53" defer></script>
+</body>
+</html>

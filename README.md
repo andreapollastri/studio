@@ -14,7 +14,7 @@
 <a href="https://studio.web.ap.it"><strong>Documentation</strong></a> ·
 <a href="#install-on-a-vps">Install</a> ·
 <a href="#screenshots">Screenshots</a> ·
-<a href="https://studio.web.ap.it/#whats-new">What's new</a> ·
+<a href="https://studio.web.ap.it/docs/whats-new/">What's new</a> ·
 <a href="#claude-code-and-anthropics-terms">Anthropic's terms</a>
 </p>
 
@@ -55,8 +55,9 @@ laptop but a browser.
 
 **Version 2.4** · Laravel 13 · Livewire 4 · Flux · Fortify (2FA, passkeys) · Reverb · Caddy · PHP 8.6 (8.5, 8.4, 8.3 on request) · MariaDB and PostgreSQL.
 
-**Documentation:** [studio.web.ap.it](https://studio.web.ap.it) — the static site in `docs/`
-(Netlify publishes the `docs/` folder as it is, see `netlify.toml`).
+**Documentation:** [studio.web.ap.it](https://studio.web.ap.it) — the static site in `docs/`, built from
+`tools/docs-site` (`php tools/docs-site/build.php`; see its README). Netlify publishes the `docs/` folder as it is,
+see `netlify.toml`.
 
 ## Install on a VPS
 
@@ -168,7 +169,7 @@ administrators only: no other role sees the menu, the pages or the accounts.
 
 The pages ask for the password again, as the SSH terminal does, and every action is logged with who did it
 (`grep '"infrastructure"' storage/logs/laravel.log`). Which token to create for each provider, where, with which
-permissions, plus step-by-step recipes: [the docs](https://studio.web.ap.it/#infra).
+permissions, plus step-by-step recipes: [the docs](https://studio.web.ap.it/docs/connectors/).
 
 **Git hosting.** *Tools → Git* is one dashboard of what waits for you on every git host you have an account on
 (GitHub, GitLab, Bitbucket, Azure DevOps; the picker moves between them): pull requests asking for your review, your
@@ -176,7 +177,7 @@ own, issues and work items assigned to you, notifications, and every repository 
 releases. Read the conversation and the diff, comment, approve, merge, close, create branches, pull requests, issues
 and releases, start or retry pipelines. Everyone works with their own accounts, kept in *Settings → Accounts*, as many
 as they need (personal, work, a client's), each with the name and email its commits carry. Tokens and scopes per
-provider: [the docs](https://studio.web.ap.it/#git).
+provider: [the docs](https://studio.web.ap.it/docs/git/).
 
 ## Claude Code and Anthropic's terms
 
@@ -227,7 +228,7 @@ and, in doubt, ask them.
 ## Screenshots
 
 Every image comes from the demo data (see below) and is also in [the docs](https://studio.web.ap.it), with the
-story around it. The one at the top of this page is a PM approving a command before the preview on the right
+story around it — and, in motion, in the clips of the [home page](https://studio.web.ap.it/#tour). The one at the top of this page is a PM approving a command before the preview on the right
 shows the result on her own branch.
 
 **A request, from words to a pull request**

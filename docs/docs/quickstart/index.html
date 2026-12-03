@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Quickstart: install Studio on one server — Studio</title>
+<meta name="description" content="Install Studio on a fresh Ubuntu 24.04 or 26.04 VPS with one script and one wildcard DNS record: what it asks, what it installs, and where everything lands.">
+<link rel="canonical" href="https://studio.web.ap.it/docs/quickstart/">
+<meta name="author" content="Andrea Pollastri">
+<meta name="theme-color" content="#f7f9f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c1008" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Studio">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="One server, one script">
+<meta property="og:description" content="Install Studio on a fresh Ubuntu 24.04 or 26.04 VPS with one script and one wildcard DNS record: what it asks, what it installs, and where everything lands.">
+<meta property="og:url" content="https://studio.web.ap.it/docs/quickstart/">
+<meta property="og:image" content="https://studio.web.ap.it/og/quickstart.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="One server, one script — Studio, your whole studio on one server">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="One server, one script">
+<meta name="twitter:description" content="Install Studio on a fresh Ubuntu 24.04 or 26.04 VPS with one script and one wildcard DNS record: what it asks, what it installs, and where everything lands.">
+<meta name="twitter:image" content="https://studio.web.ap.it/og/quickstart.png">
+<meta name="twitter:image:alt" content="One server, one script — Studio, your whole studio on one server">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
+<link rel="sitemap" type="application/xml" href="/sitemap.xml">
+<link rel="preload" href="/assets/fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=168ac9ab51">
+<script>(function(){try{var t=localStorage.getItem('studio-theme');}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://studio.web.ap.it/#website","url":"https://studio.web.ap.it/","name":"Studio","description":"Your whole studio on one server: each person’s own Claude Code, the team decides.","inLanguage":"en","publisher":{"@id":"https://web.ap.it/#andrea"}},{"@type":"Person","@id":"https://web.ap.it/#andrea","name":"Andrea Pollastri","url":"https://web.ap.it","sameAs":["https://github.com/andreapollastri"]},{"@type":"TechArticle","headline":"One server, one script","description":"Install Studio on a fresh Ubuntu 24.04 or 26.04 VPS with one script and one wildcard DNS record: what it asks, what it installs, and where everything lands.","url":"https://studio.web.ap.it/docs/quickstart/","image":"https://studio.web.ap.it/og/quickstart.png","inLanguage":"en","dateModified":"2026-12-03","author":{"@id":"https://web.ap.it/#andrea"},"isPartOf":{"@id":"https://studio.web.ap.it/#website"},"about":{"@type":"SoftwareApplication","name":"Studio"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Studio","item":"https://studio.web.ap.it/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://studio.web.ap.it/docs/"},{"@type":"ListItem","position":3,"name":"Quickstart","item":"https://studio.web.ap.it/docs/quickstart/"}]}]}</script></head>
+<body class="layout-docs">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="header-in">
+    <a class="brand" href="/" aria-label="Studio — home"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" class="logo-bg"/><g class="logo-fg"><circle cx="10.5" cy="17.5" r="5.5"/><circle cx="17" cy="13" r="7"/><circle cx="23.5" cy="17.5" r="5"/><rect x="5" y="18.5" width="23.5" height="6.5" rx="3.25"/></g><g class="logo-bg"><circle cx="17" cy="9.2" r="1.1"/><rect x="16.4" y="10" width="1.2" height="2.2" rx=".6"/><rect x="9.9" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="22.3" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="11.8" y="12" width="10.4" height="9.2" rx="2.4"/></g><g class="logo-fg"><circle cx="14.9" cy="15.6" r="1.25"/><circle cx="19.1" cy="15.6" r="1.25"/><rect x="14.6" y="18.4" width="4.8" height="1.15" rx=".575"/></g></svg><span>Studio</span><span class="ver">v2.4.17</span></a>
+    <nav class="main-nav" aria-label="Main">
+      <a href="/docs/">Docs</a><a href="/docs/quickstart/" aria-current="page">Quickstart</a><a href="/docs/how-it-works/">How it works</a><a href="/docs/connectors/">Infrastructure</a><a href="/docs/whats-new/">What’s new</a>    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-btn" data-search aria-label="Search the docs"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="label">Search the docs…</span><kbd data-kbd>Ctrl K</kbd></button>
+      <a class="icon-btn" href="https://github.com/andreapollastri/studio" aria-label="Studio on GitHub"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg></a>
+      <button type="button" class="icon-btn" data-theme-toggle aria-label="Switch between light and dark"><svg class="theme-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="theme-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+      <button type="button" class="icon-btn menu-btn" data-menu aria-label="Menu" aria-expanded="false"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    </div>
+  </div>
+</header>
+<div class="docs">
+  <nav class="docs-nav" aria-label="Documentation">
+          <h5>Start</h5>
+      <ul><li><a href="/docs/">Overview</a></li><li><a href="/docs/quickstart/" aria-current="page">Quickstart</a></li><li><a href="/docs/concepts/">Concepts</a></li><li><a href="/docs/how-it-works/">How it works</a></li><li><a href="/docs/roles/">Roles</a></li><li><a href="/docs/whats-new/">What’s new</a></li></ul>
+          <h5>Set up</h5>
+      <ul><li><a href="/docs/git-hosts/">The git hosts</a></li><li><a href="/docs/projects/">Projects</a></li><li><a href="/docs/people/">People</a></li><li><a href="/docs/accounts/">Your accounts</a></li><li><a href="/docs/project-settings/">Project settings</a></li><li><a href="/docs/email/">Email</a></li><li><a href="/docs/updates/">Updates &amp; the server</a></li><li><a href="/docs/security/">Security</a></li></ul>
+          <h5>Work</h5>
+      <ul><li><a href="/docs/home-and-projects/">Home &amp; the project</a></li><li><a href="/docs/chat/">The chat</a></li><li><a href="/docs/right-pane/">The right pane</a></li><li><a href="/docs/agent/">Subagents, browser, sandboxes</a></li><li><a href="/docs/workspaces/">Workspaces &amp; clients</a></li></ul>
+          <h5>Infrastructure</h5>
+      <ul><li><a href="/docs/connectors/">Connectors</a></li><li><a href="/docs/attached-infrastructure/">Attached to projects</a></li><li><a href="/docs/clouds/">AWS, DigitalOcean, Hetzner, Cloudflare</a></li><li><a href="/docs/cipi/">Cipi</a></li><li><a href="/docs/boogle-hackly-johnny/">Boogle, Hackly, Johnny</a></li></ul>
+          <h5>Tools</h5>
+      <ul><li><a href="/docs/git/">Git</a></li><li><a href="/docs/ssh/">SSH terminal</a></li><li><a href="/docs/databases/">Databases</a></li><li><a href="/docs/passwords-and-drive/">Passwords &amp; drive</a></li><li><a href="/docs/backups/">Backups</a></li></ul>
+          <h5>Deep dive</h5>
+      <ul><li><a href="/docs/architecture/">Architecture</a></li><li><a href="/docs/server/">On the server</a></li><li><a href="/docs/configuration/">Configuration</a></li></ul>
+      </nav>
+  <main id="main" class="docs-main">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a><span aria-hidden="true">/</span><span>Start</span></nav>
+    <header class="docs-head">
+      <h1>One server, one script</h1>
+      <p class="lead">A fresh Ubuntu 24.04 or 26.04 VPS, a domain, an account on GitHub, GitLab, Bitbucket or Azure DevOps. The installer asks five questions and does the rest.</p>    </header>
+    <article class="prose">
+<div class="code"><div class="code-bar"><span>On the VPS, as root</span><button type="button" class="copy" data-copy aria-label="Copy"><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></div><pre><code><span class="k">wget</span> <span class="f">-qO-</span> https://raw.githubusercontent.com/andreapollastri/studio/refs/heads/main/installer/install.sh | <span class="k">sudo</span> <span class="k">bash</span></code></pre></div>
+<ol class="numbered">
+  <li><strong>The domain.</strong> You type it, for example <code>dev.example.com</code>. The script shows the one DNS
+    record to create: <code>*.dev.example.com → A → your server's IP</code>.</li>
+  <li><strong>The check.</strong> It resolves a random name under the wildcard and <code>studio.&lt;domain&gt;</code>
+    through a public resolver and waits until both point at the server. You can skip and fix DNS later; certificates
+    are issued on demand when hosts resolve.</li>
+  <li><strong>The first administrator.</strong> Name and email. The password is generated: the summary shows it, with
+    the dashboard's address and the email, in a yellow box before anything is installed, and again at the end. Save
+    it then; nothing shows it later. Studio has no public sign-up and no social login: accounts are created here and
+    in the dashboard, and people sign in with a password.</li>
+  <li><strong>Your git host.</strong> GitHub, GitLab (gitlab.com or your own), Bitbucket Cloud or Azure DevOps (with
+    its organization): the host of your first token. It does not tie Studio to it: all four, the same forges
+    Larapilot integrates with, are there for everyone, and a project may live on any of them. See
+    <a href="/docs/git-hosts/">The git hosts</a>.</li>
+  <li><strong>Your token there.</strong> With the instructions on screen you create it; the script verifies it with the
+    host and stores it as your first git account. It can create repositories and deploy project sites. Every other
+    person adds their own later; the team's <a href="/docs/git-hosts/#setup-git-service">service accounts</a> are added in the
+    dashboard.</li>
+</ol>
+<p>Then it installs the newest release of Studio, the latest published <code>vX.Y.Z</code> tag (the head of the main
+  branch only while no release is published; the first release then replaces it), with what it needs:
+  Caddy, PHP 8.6 (8.5, 8.4 and 8.3 on request), Composer, Node, Claude Code, the CLI of your git
+  host (<code>gh</code>, <code>glab</code> or the Azure CLI), MariaDB, PostgreSQL and redis. Ten minutes later:</p>
+<div class="code"><div class="code-bar"><span>Open the dashboard</span><button type="button" class="copy" data-copy aria-label="Copy"><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></div><pre><code>https://studio.&lt;domain&gt;</code></pre></div><p>Sign in, turn on two-factor authentication, add your Claude account in <em>Settings → Accounts</em>. Add the
+  team's <a href="/docs/git-hosts/#setup-git-service">service account</a> in <em>Administration → Connectors → Git hosting</em> if you
+  have one, create the first project in <em>Administration → Projects</em>, invite the team in <em>Administration →
+  People</em> and give each person a role on it. From then on Studio updates itself every night to the newest
+  release; see <a href="/docs/updates/">Updates</a>.</p>
+<p class="requirements"><strong>Requires:</strong> Ubuntu 24.04 or 26.04 LTS (with <code>sudo</code> or Ubuntu
+  26.04's <code>sudo-rs</code>), amd64 or arm64, 4 GB of
+  memory or more · a domain with a wildcard record · a git account per person on the host of their projects · a Claude subscription or an
+  Anthropic API key per person who chats, each person's own · Laravel projects with Larapilot (Studio installs it, with Laravel Boost, in
+  the repositories it creates). Running Claude Code for a team on your server is covered by Anthropic's Commercial
+  Terms, which the operator of the installation accepts: see <a href="/docs/accounts/#setup-claude-terms">Anthropic's terms</a>.</p>
+<h3 id="watch-it-run">Watch it run<a class="anchor" href="#watch-it-run" aria-label="Link to this section">#</a></h3>
+<p>The five questions and the installation, as the installer prints them. Pick a step, or let them follow one another.</p>
+<div class="qs" data-qs id="install-player-2"><div><ol class="qs-steps" role="tablist" aria-label="The installation, step by step"><li class="qs-step"><button type="button" role="tab" data-step="0" aria-selected="true" tabindex="0"><b>Run the installer</b><small>One line on a fresh Ubuntu 24.04 or 26.04 VPS, as root. It asks five questions, then does the rest.</small></button></li><li class="qs-step"><button type="button" role="tab" data-step="1" aria-selected="false" tabindex="-1"><b>Point one DNS record</b><small>A wildcard, <code>*.your-domain</code> → the server. The installer checks it; certificates are issued on demand.</small></button></li><li class="qs-step"><button type="button" role="tab" data-step="2" aria-selected="false" tabindex="-1"><b>Create the first administrator</b><small>A name and an email. The password is generated, and shown before anything is installed.</small></button></li><li class="qs-step"><button type="button" role="tab" data-step="3" aria-selected="false" tabindex="-1"><b>Connect your git host</b><small>GitHub, GitLab, Bitbucket Cloud or Azure DevOps: the host of your first token, checked with it. The other three stay available to everyone.</small></button></li><li class="qs-step"><button type="button" role="tab" data-step="4" aria-selected="false" tabindex="-1"><b>Install, then sign in</b><small>About ten minutes later, <code>https://studio.&lt;domain&gt;</code>. Studio updates itself every night from then on.</small></button></li></ol><p class="qs-after">Click the terminal to skip to the end of a step. These are the installer’s own questions; the full walkthrough is in the <a href="/docs/quickstart/">Quickstart</a>.</p></div><div><div class="term" data-term data-prompt="root@vps:~#"><div class="term-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="term-title" data-term-title>Step 1 — Run the installer</span><span class="term-actions"><button type="button" data-term-replay aria-label="Replay"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span>Replay</span></button><button type="button" data-term-copy aria-label="Copy the commands" data-text="wget -qO- https://raw.githubusercontent.com/andreapollastri/studio/refs/heads/main/installer/install.sh | sudo bash"><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Copy</span></button></span></div><pre class="term-body" tabindex="0" aria-label="Step 1 — Run the installer"><span class="term-line"><span class="term-prompt">root@vps:~#</span> <span class="term-cmd">wget -qO- https://raw.githubusercontent.com/andreapollastri/studio/refs/heads/main/installer/install.sh | sudo bash</span></span><span class="term-line"></span><span class="term-line"><span class="t-hl">  Studio</span> — one server for a team of Laravel workspaces</span><span class="term-line"><span class="t-dim">  Ubuntu 26.04 · amd64</span></span><span class="term-line"><span class="t-cyan">==&gt; 1/5 · The domain</span></span><span class="term-line">    Every host of Studio hangs under one domain:</span><span class="term-line">      studio.&lt;domain&gt;             the dashboard</span><span class="term-line">      &lt;project&gt;.&lt;domain&gt;          the deploy branch of a project</span><span class="term-line">      &lt;user&gt;-&lt;project&gt;.&lt;domain&gt;   one person’s workspace preview</span><span class="term-line">Domain (for example dev.example.com): <span class="term-cmd">dev.agency.com</span></span></pre><script type="application/json" class="term-script">[{"c":"wget -qO- https://raw.githubusercontent.com/andreapollastri/studio/refs/heads/main/installer/install.sh | sudo bash"},{"o":"","d":500},{"o":[["  Studio","hl"],[" — one server for a team of Laravel workspaces",""]]},{"o":[["  Ubuntu 26.04 · amd64","dim"]]},{"o":[["==\u003E 1/5 · The domain","cyan"]],"d":500},{"o":"    Every host of Studio hangs under one domain:","d":60},{"o":"      studio.\u003Cdomain\u003E             the dashboard","d":60},{"o":"      \u003Cproject\u003E.\u003Cdomain\u003E          the deploy branch of a project","d":60},{"o":"      \u003Cuser\u003E-\u003Cproject\u003E.\u003Cdomain\u003E   one person’s workspace preview","d":60},{"ask":"Domain (for example dev.example.com):","a":"dev.agency.com"}]</script></div></div><script type="application/json" class="qs-data">[{"title":"Step 1 — Run the installer","script":[{"c":"wget -qO- https://raw.githubusercontent.com/andreapollastri/studio/refs/heads/main/installer/install.sh | sudo bash"},{"o":"","d":500},{"o":[["  Studio","hl"],[" — one server for a team of Laravel workspaces",""]]},{"o":[["  Ubuntu 26.04 · amd64","dim"]]},{"o":[["==\u003E 1/5 · The domain","cyan"]],"d":500},{"o":"    Every host of Studio hangs under one domain:","d":60},{"o":"      studio.\u003Cdomain\u003E             the dashboard","d":60},{"o":"      \u003Cproject\u003E.\u003Cdomain\u003E          the deploy branch of a project","d":60},{"o":"      \u003Cuser\u003E-\u003Cproject\u003E.\u003Cdomain\u003E   one person’s workspace preview","d":60},{"ask":"Domain (for example dev.example.com):","a":"dev.agency.com"}]},{"title":"Step 2 — One DNS record","script":[{"o":[["==\u003E 2/5 · DNS","cyan"]],"d":200},{"o":"    Create this record at your DNS provider, then come back here:","d":60},{"o":""},{"o":[["      *.dev.agency.com    A    203.0.113.10","hl"]]},{"o":""},{"o":"    (a wildcard covers every project and preview; nothing else is needed)","d":60},{"ask":"Press Enter to check the DNS, or type  s  to skip the check:","a":""},{"o":[["    ✓ ","ok"],["probe-3fa9c1.dev.agency.com and studio.dev.agency.com resolve to 203.0.113.10",""]],"d":900}]},{"title":"Step 3 — The first administrator","script":[{"o":[["==\u003E 3/5 · The first administrator","cyan"]],"d":200},{"ask":"Name:","a":"Andrea Pollastri"},{"ask":"Email:","a":"andrea@agency.com"},{"o":"    The password of this account is generated: the summary below shows it, save it.","d":300}]},{"title":"Step 4 — Your git host","script":[{"o":[["==\u003E 4/5 · The git provider","cyan"]],"d":200},{"o":"      1) GitHub      2) GitLab (gitlab.com or self-managed)      3) Bitbucket Cloud      4) Azure DevOps","d":60},{"ask":"Provider [1]:","a":"1"},{"o":[["==\u003E 5/5 · Your GitHub token","cyan"]],"d":400},{"o":"    Create a fine-grained personal access token:","d":60},{"o":"      GitHub → Settings → Developer settings → Personal access tokens → Fine-grained → Generate","d":60},{"o":"      Permissions: Contents, Pull requests, Administration, Webhooks (read & write) · Metadata (read)","d":60},{"ask":"GitHub token (empty = add it later from the dashboard):","a":""},{"o":[["    ✓ ","ok"],["the token belongs to andreapollastri",""]],"d":800}]},{"title":"Step 5 — Install, then sign in","script":[{"o":"    Domain:        dev.agency.com  (server 203.0.113.10)","d":200},{"o":"    Dashboard:     https://studio.dev.agency.com","d":60},{"o":"    Administrator: Andrea Pollastri \u003Candrea@agency.com\u003E","d":60},{"o":"    Studio:        v2.4.17, the newest release; updated every night to each new release","d":60},{"o":[["    ",""],["                                                                                 ","banner"]],"d":40},{"o":[["    ",""],["  SAVE THESE DETAILS NOW. The password is generated for you and shown only here  ","banner"]],"d":40},{"o":[["    ",""],["                                                                                 ","banner"]],"d":40},{"o":[["    ",""],["  Dashboard:  https://studio.dev.agency.com                                      ","banner"]],"d":40},{"o":[["    ",""],["  Email:      andrea@agency.com                                                  ","banner"]],"d":40},{"o":[["    ",""],["  Password:   kQ7vXw2LmR9tZp4HcN8s                                               ","banner"]],"d":40},{"o":[["    ",""],["                                                                                 ","banner"]],"d":40},{"ask":"Saved them? Install now? [Y/n]:","a":"y"},{"o":[["==\u003E Packages","cyan"]],"d":260},{"bar":"Updating Ubuntu            ","ms":1500},{"bar":"Caddy, PHP 8.6, MariaDB,   ","ms":1300},{"bar":"PostgreSQL, redis, Node    ","ms":1100},{"bar":"Claude Code, gh, Chromium  ","ms":1200},{"o":[["==\u003E Studio v2.4.17","cyan"]],"d":260},{"bar":"Build, migrate, admin      ","ms":1300},{"o":[["==\u003E Services","cyan"]],"d":260},{"o":""},{"o":[["  Studio v2.4.17 is installed.","green"]],"d":400},{"o":"    Next: sign in at https://studio.dev.agency.com, turn on two-factor, add your Claude account","d":300},{"o":"    in Settings → Accounts, then create the first project from Administration → Projects.","d":60}]}]</script></div>
+<h3 id="quickstart-installs">What it installs<a class="anchor" href="#quickstart-installs" aria-label="Link to this section">#</a></h3>
+<p><code>installer/install.sh</code> turns a bare Ubuntu into the whole thing, and the same steps (in
+  <code>installer/lib/system.sh</code>) run again at every update, so a release can bring what it needs. What apt prints
+  goes to <code>/var/log/studio-install.log</code>; when a package fails, the installer shows the end of it. Run on a
+  server where Studio is installed, the script starts the updater instead of asking questions; after an installation that
+  stopped halfway it starts again from the questions. Beta testers install the head of the main branch instead of the
+  newest release, and keep following it (see <a href="/docs/updates/">Updates</a>):</p>
+<div class="code"><div class="code-bar"><span>Beta testers only</span><button type="button" class="copy" data-copy aria-label="Copy"><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></div><pre><code><span class="k">wget</span> <span class="f">-qO-</span> https://raw.githubusercontent.com/andreapollastri/studio/refs/heads/main/installer/install.sh | <span class="k">sudo</span> STUDIO_CHANNEL=beta <span class="k">bash</span></code></pre></div>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Piece</th><th>Role</th></tr></thead>
+    <tbody>
+      <tr><td>Caddy</td><td>HTTPS for every host under the domain, with certificates issued <em>on demand</em>: before issuing one, Caddy asks Studio whether the host is known. No DNS API token, no per-host certbot runs.</td></tr>
+      <tr><td>PHP 8.6</td><td>From <code>packages.sury.org</code>, on Ubuntu 24.04 and 26.04 alike, with the usual extensions and PHP-FPM. It runs Studio, and new projects start on it; 8.5, 8.4 and 8.3 are added from <em>Administration → System</em> (see <a href="/docs/updates/#setup-php">PHP versions</a>). Each project picks among those installed; a pool per site and per workspace runs as its own user. The versions come from the release's <code>installer/requirements.env</code> (<code>PHP_VERSIONS</code> for every server, <code>PHP_OPTIONAL</code> on request), so a later release can add one. sury.org is Ondřej Surý's repository, the same maintainer and packages as <code>ppa:ondrej/php</code>, but it publishes first: on the security release of 21 October 2026 it had the fixed builds while the PPA was still building them, and it served Ubuntu 26.04 before the PPA did. A server that had the PPA or Ubuntu's own PHP moves to sury.org on its next update, and its PHP packages with it. Only where neither sury.org nor the PPA serves the Ubuntu release does PHP come from Ubuntu's archive, which carries one PHP alone. The same file names the first patch of each branch with the security fixes Studio asks for (<code>PHP_FIXED</code>): an update brings an older PHP to its newest package and restarts what runs on it.</td></tr>
+      <tr><td>Composer, Node 22, Claude Code</td><td>What a Laravel project and the agent need. Claude Code is installed once, system-wide; each workspace runs it with its own login, and every update of Studio brings the newest one.</td></tr>
+      <tr><td>The git hosts' CLIs</td><td><code>gh</code> for GitHub, <code>glab</code> for GitLab, the Azure CLI with the <code>azure-devops</code> extension for Azure DevOps; nothing for Bitbucket, whose REST API Larapilot calls directly. The installer puts in the one of the first token's host; another is installed the first time a workspace on its host needs it. The agents open pull requests with it.</td></tr>
+      <tr><td>Playwright MCP, Chromium</td><td>The <a href="/docs/agent/#work-browser">agent's browser</a>: Playwright MCP at the version pinned in <code>installer/requirements.env</code>, its headless Chromium in <code>/usr/local/lib/studio/browsers</code>, and an AppArmor profile so Chromium keeps its own sandbox on Ubuntu 24.04 and later.</td></tr>
+      <tr><td>MariaDB, PostgreSQL, redis</td><td>Each project picks an engine; every site and every workspace gets a database and a user of its own. Redis is shared with a prefix per site.</td></tr>
+      <tr><td>Studio</td><td>The newest release tag (or, for beta testers, the head of main) in <code>/opt/studio/releases/&lt;build&gt;</code>, with <code>/opt/studio/current</code> pointing at it and the <code>.env</code> and <code>storage</code> shared in <code>/opt/studio/shared</code>; built, migrated, served at <code>studio.&lt;domain&gt;</code>; a queue worker, a scheduler and Reverb as systemd services.</td></tr>
+      <tr><td><code>studio-admin</code></td><td>The privileged helper in <code>/usr/local/sbin</code>: the only thing the <code>studio</code> user may run as root, through sudo, for a fixed list of commands. Everything on the server is done through it.</td></tr>
+      <tr><td><code>studio-update</code></td><td>The updater in <code>/usr/local/sbin</code>, run by root: nightly by a systemd timer, on demand from <em>Administration → System</em>. See <a href="/docs/updates/">Updates</a>.</td></tr>
+      <tr><td><code>studio-recover</code></td><td>Root's tool in <code>/usr/local/sbin</code>, mode 0700: resets the main administrator from an SSH session when every account is locked out, and edits and reloads Studio's <code>.env</code> (outgoing <a href="/docs/email/">email</a>). Nothing in Studio calls it. See <a href="/docs/updates/#setup-recovery">Locked out</a>.</td></tr>
+      <tr><td><code>studio-domain</code></td><td>Root's tool in <code>/usr/local/sbin</code>, mode 0700: the domain's DNS, its move to another domain, and the certificates. See <a href="/docs/updates/#setup-domain">Domain &amp; visibility</a>.</td></tr>
+      <tr><td>ufw, fail2ban</td><td>Ports 22, 80 and 443 open; brute force on SSH banned.</td></tr>
+    </tbody>
+  </table>
+</div>
+<h3 id="quickstart-layout">Where things land<a class="anchor" href="#quickstart-layout" aria-label="Link to this section">#</a></h3>
+<div class="code code-tree"><div class="code-bar"><span>Files</span></div><pre><code>/opt/studio/
+  current → releases/&lt;build&gt;           <span class="c">the live build of Studio</span>
+  releases/&lt;build&gt;/                    <span class="c">the last three: v2.0.0, or main-1a2b3c4 on the beta channel; owned by the studio user</span>
+  shared/.env, shared/storage/         <span class="c">what every release shares</span>
+/etc/studio/
+  studio.env                           <span class="c">the domain, paths, Studio's PHP, the repository, AUTO_UPDATE, UPDATE_CHANNEL, SYSTEM_UPDATE, SYSTEM_REBOOT; root only</span>
+  update-signers                       <span class="c">optional: SSH keys allowed to sign release tags</span>
+  projects/&lt;key&gt;.env                   <span class="c">the deploy token and database password of a site</span>
+  workspaces/&lt;user&gt;--&lt;key&gt;.env         <span class="c">one person's tokens for one workspace, readable by their Linux user only</span>
+  templates/                           <span class="c">Caddy, PHP-FPM and systemd templates the helper renders</span>
+/srv/studio/projects/&lt;key&gt;/app         <span class="c">a project site: user prj-&lt;key&gt;</span>
+/srv/studio/workspaces/&lt;user&gt;/&lt;key&gt;    <span class="c">a workspace: user ws-&lt;user&gt;, home /home/ws-&lt;user&gt;</span>
+/srv/studio/workspaces/&lt;user&gt;/.sandboxes/&lt;key&gt;/c&lt;id&gt;   <span class="c">a conversation's sandbox: a worktree of that workspace</span>
+/usr/local/lib/studio/browsers         <span class="c">the Chromium of the agent's browser</span>
+/etc/caddy/sites/*.caddy               <span class="c">one host matcher per site and per workspace</span>
+/etc/php/&lt;ver&gt;/fpm/pool.d/studio-*.conf
+/etc/systemd/system/studio-*.service   <span class="c">Studio's queue, Reverb and scheduler; a bridge per workspace; queue workers per site and preview (Horizon, Reverb, Pulse when on)</span>
+/etc/cron.d/studio-*                   <span class="c">schedule:run every minute, per site and per preview</span>
+/var/lib/studio-update/state.json      <span class="c">the updater's state and last log, read by the System page</span>
+/var/lib/studio-update/repo.git        <span class="c">a blob-less mirror of the repository: tags, main and which commit contains which</span>
+/var/backups/studio/                   <span class="c">the database dump taken before each update (the last five)</span>
+/var/log/studio-install.log            <span class="c">what apt printed during the installation and the updates</span>
+/var/log/studio-update.log             <span class="c">every update, in full</span></code></pre></div>
+<h3 id="quickstart-dns">DNS and certificates<a class="anchor" href="#quickstart-dns" aria-label="Link to this section">#</a></h3>
+<p>One wildcard record is enough: <code>*.&lt;domain&gt;</code> → the server. When a browser asks for
+  <code>maria-shop.&lt;domain&gt;</code> for the first time, Caddy calls
+  <code>http://127.0.0.1:8081/api/tls/ask?domain=…</code>; Studio answers 200 for its own host, a project key or a
+  workspace preview it knows, and Caddy issues the certificate. Any other name under the domain shows Studio's
+  welcome page; it gets a certificate too, but only for a few new names a day
+  (<code>STUDIO_WELCOME_CERTIFICATES_PER_DAY</code>, default 3), so that strangers typing random names cannot use up
+  the Let's Encrypt limits the real hosts need. Past that, an unknown name gets no certificate at all.</p>
+<details class="more-box">
+  <summary>Trying it on your Mac first?</summary>
+  <p>Studio runs without the server pieces: the <code>local</code> driver points every workspace at one bridge on
+    your machine, driving the <code>claude</code> you already use. <code>composer setup</code>, an admin,
+    <code>composer run dev</code>, then the bridge inside any Laravel project with Larapilot. The demo seeder gives
+    you an agency with five projects (two of them called "API"), four people with a role on each, and a live
+    conversation. See <a href="/docs/configuration/#deep-dive-local">Local development</a>.</p>
+</details>
+    </article>
+    <nav class="pager" aria-label="Next and previous">
+      <a class="prev" href="/docs/"><small>← Previous</small>Overview</a>      <a class="next" href="/docs/concepts/"><small>Next →</small>Concepts</a>    </nav>
+  </main>
+  <aside class="toc" aria-label="On this page">
+          <h5>On this page</h5>
+      <ul><li class="sub"><a href="#watch-it-run">Watch it run</a></li><li class="sub"><a href="#quickstart-installs">What it installs</a></li><li class="sub"><a href="#quickstart-layout">Where things land</a></li><li class="sub"><a href="#quickstart-dns">DNS and certificates</a></li></ul>
+        <a class="edit" href="https://github.com/andreapollastri/studio/edit/main/tools/docs-site/pages/quickstart.php"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Edit this page</a>
+  </aside>
+</div>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <a class="brand" href="/"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" class="logo-bg"/><g class="logo-fg"><circle cx="10.5" cy="17.5" r="5.5"/><circle cx="17" cy="13" r="7"/><circle cx="23.5" cy="17.5" r="5"/><rect x="5" y="18.5" width="23.5" height="6.5" rx="3.25"/></g><g class="logo-bg"><circle cx="17" cy="9.2" r="1.1"/><rect x="16.4" y="10" width="1.2" height="2.2" rx=".6"/><rect x="9.9" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="22.3" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="11.8" y="12" width="10.4" height="9.2" rx="2.4"/></g><g class="logo-fg"><circle cx="14.9" cy="15.6" r="1.25"/><circle cx="19.1" cy="15.6" r="1.25"/><rect x="14.6" y="18.4" width="4.8" height="1.15" rx=".575"/></g></svg><span>Studio</span></a>
+        <p>Your whole studio on one server.<br>Open source, MIT. Made in Milan by <a href="https://web.ap.it">Andrea Pollastri</a>.</p>
+      </div>
+      <div><h4>Start</h4><ul><li><a href="/docs/quickstart/">Quickstart</a></li><li><a href="/docs/how-it-works/">How it works</a></li><li><a href="/docs/roles/">Roles</a></li><li><a href="/docs/whats-new/">What’s new</a></li></ul></div>
+      <div><h4>Docs</h4><ul><li><a href="/docs/chat/">The chat</a></li><li><a href="/docs/accounts/">Your accounts</a></li><li><a href="/docs/connectors/">Connectors</a></li><li><a href="/docs/architecture/">Architecture</a></li></ul></div>
+      <div><h4>Project</h4><ul><li><a href="https://github.com/andreapollastri/studio">GitHub</a></li><li><a href="https://github.com/andreapollastri/studio/blob/main/CHANGELOG.md">Changelog</a></li><li><a href="https://github.com/andreapollastri/studio/releases">Releases</a></li><li><a href="https://github.com/andreapollastri/studio/issues">Issues</a></li></ul></div>
+      <div><h4>Family</h4><ul><li><a href="https://larapilot.web.ap.it/">Larapilot</a></li><li><a href="https://cipi.sh/">Cipi</a></li><li><a href="https://boogle.web.ap.it/">Boogle</a></li><li><a href="https://hackly.web.ap.it/">Hackly</a></li><li><a href="https://johnny.web.ap.it/">Johnny</a></li></ul></div>
+    </div>
+    <p class="footer-note">An independent project, not affiliated with or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic, PBC; Studio runs the Claude Code each person signs in to — see <a href="/docs/accounts/#setup-claude-terms">Anthropic’s terms</a>.</p>
+    <div class="footer-bottom"><span>© 2026 Andrea Pollastri · MIT License</span><span><a href="/llms.txt">llms.txt</a> · <a href="/sitemap.xml">Sitemap</a></span></div>
+  </div>
+</footer>
+<div class="search-dialog" role="dialog" aria-modal="true" aria-label="Search the docs" hidden>
+  <div class="search-panel">
+    <label class="search-input"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="sr-only">Search the docs</span><input type="search" placeholder="Search the docs — roles, connectors, commands…" autocomplete="off" spellcheck="false"></label>
+    <div class="search-results" role="listbox" aria-label="Results"></div>
+    <div class="search-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> to move</span><span><kbd>↵</kbd> to open</span><span><kbd>esc</kbd> to close</span></div>
+  </div>
+</div>
+<script src="/assets/site.js?v=ec1ea2fd53" defer></script>
+</body>
+</html>

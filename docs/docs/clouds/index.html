@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AWS, DigitalOcean, Hetzner and Cloudflare — Studio</title>
+<meta name="description" content="The cloud connectors of Studio: the credentials to create for AWS, DigitalOcean, Hetzner Cloud and Cloudflare, and the typical tasks on each.">
+<link rel="canonical" href="https://studio.web.ap.it/docs/clouds/">
+<meta name="author" content="Andrea Pollastri">
+<meta name="theme-color" content="#f7f9f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c1008" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Studio">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="AWS, DigitalOcean, Hetzner and Cloudflare">
+<meta property="og:description" content="The cloud connectors of Studio: the credentials to create for AWS, DigitalOcean, Hetzner Cloud and Cloudflare, and the typical tasks on each.">
+<meta property="og:url" content="https://studio.web.ap.it/docs/clouds/">
+<meta property="og:image" content="https://studio.web.ap.it/og/clouds.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="AWS, DigitalOcean, Hetzner and Cloudflare — Studio, your whole studio on one server">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="AWS, DigitalOcean, Hetzner and Cloudflare">
+<meta name="twitter:description" content="The cloud connectors of Studio: the credentials to create for AWS, DigitalOcean, Hetzner Cloud and Cloudflare, and the typical tasks on each.">
+<meta name="twitter:image" content="https://studio.web.ap.it/og/clouds.png">
+<meta name="twitter:image:alt" content="AWS, DigitalOcean, Hetzner and Cloudflare — Studio, your whole studio on one server">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
+<link rel="sitemap" type="application/xml" href="/sitemap.xml">
+<link rel="preload" href="/assets/fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=168ac9ab51">
+<script>(function(){try{var t=localStorage.getItem('studio-theme');}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://studio.web.ap.it/#website","url":"https://studio.web.ap.it/","name":"Studio","description":"Your whole studio on one server: each person’s own Claude Code, the team decides.","inLanguage":"en","publisher":{"@id":"https://web.ap.it/#andrea"}},{"@type":"Person","@id":"https://web.ap.it/#andrea","name":"Andrea Pollastri","url":"https://web.ap.it","sameAs":["https://github.com/andreapollastri"]},{"@type":"TechArticle","headline":"AWS, DigitalOcean, Hetzner and Cloudflare","description":"The cloud connectors of Studio: the credentials to create for AWS, DigitalOcean, Hetzner Cloud and Cloudflare, and the typical tasks on each.","url":"https://studio.web.ap.it/docs/clouds/","image":"https://studio.web.ap.it/og/clouds.png","inLanguage":"en","dateModified":"2026-12-03","author":{"@id":"https://web.ap.it/#andrea"},"isPartOf":{"@id":"https://studio.web.ap.it/#website"},"about":{"@type":"SoftwareApplication","name":"Studio"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Studio","item":"https://studio.web.ap.it/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://studio.web.ap.it/docs/"},{"@type":"ListItem","position":3,"name":"AWS, DigitalOcean, Hetzner, Cloudflare","item":"https://studio.web.ap.it/docs/clouds/"}]}]}</script></head>
+<body class="layout-docs">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="header-in">
+    <a class="brand" href="/" aria-label="Studio — home"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" class="logo-bg"/><g class="logo-fg"><circle cx="10.5" cy="17.5" r="5.5"/><circle cx="17" cy="13" r="7"/><circle cx="23.5" cy="17.5" r="5"/><rect x="5" y="18.5" width="23.5" height="6.5" rx="3.25"/></g><g class="logo-bg"><circle cx="17" cy="9.2" r="1.1"/><rect x="16.4" y="10" width="1.2" height="2.2" rx=".6"/><rect x="9.9" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="22.3" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="11.8" y="12" width="10.4" height="9.2" rx="2.4"/></g><g class="logo-fg"><circle cx="14.9" cy="15.6" r="1.25"/><circle cx="19.1" cy="15.6" r="1.25"/><rect x="14.6" y="18.4" width="4.8" height="1.15" rx=".575"/></g></svg><span>Studio</span><span class="ver">v2.4.17</span></a>
+    <nav class="main-nav" aria-label="Main">
+      <a href="/docs/" aria-current="page">Docs</a><a href="/docs/quickstart/">Quickstart</a><a href="/docs/how-it-works/">How it works</a><a href="/docs/connectors/">Infrastructure</a><a href="/docs/whats-new/">What’s new</a>    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-btn" data-search aria-label="Search the docs"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="label">Search the docs…</span><kbd data-kbd>Ctrl K</kbd></button>
+      <a class="icon-btn" href="https://github.com/andreapollastri/studio" aria-label="Studio on GitHub"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg></a>
+      <button type="button" class="icon-btn" data-theme-toggle aria-label="Switch between light and dark"><svg class="theme-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="theme-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+      <button type="button" class="icon-btn menu-btn" data-menu aria-label="Menu" aria-expanded="false"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    </div>
+  </div>
+</header>
+<div class="docs">
+  <nav class="docs-nav" aria-label="Documentation">
+          <h5>Start</h5>
+      <ul><li><a href="/docs/">Overview</a></li><li><a href="/docs/quickstart/">Quickstart</a></li><li><a href="/docs/concepts/">Concepts</a></li><li><a href="/docs/how-it-works/">How it works</a></li><li><a href="/docs/roles/">Roles</a></li><li><a href="/docs/whats-new/">What’s new</a></li></ul>
+          <h5>Set up</h5>
+      <ul><li><a href="/docs/git-hosts/">The git hosts</a></li><li><a href="/docs/projects/">Projects</a></li><li><a href="/docs/people/">People</a></li><li><a href="/docs/accounts/">Your accounts</a></li><li><a href="/docs/project-settings/">Project settings</a></li><li><a href="/docs/email/">Email</a></li><li><a href="/docs/updates/">Updates &amp; the server</a></li><li><a href="/docs/security/">Security</a></li></ul>
+          <h5>Work</h5>
+      <ul><li><a href="/docs/home-and-projects/">Home &amp; the project</a></li><li><a href="/docs/chat/">The chat</a></li><li><a href="/docs/right-pane/">The right pane</a></li><li><a href="/docs/agent/">Subagents, browser, sandboxes</a></li><li><a href="/docs/workspaces/">Workspaces &amp; clients</a></li></ul>
+          <h5>Infrastructure</h5>
+      <ul><li><a href="/docs/connectors/">Connectors</a></li><li><a href="/docs/attached-infrastructure/">Attached to projects</a></li><li><a href="/docs/clouds/" aria-current="page">AWS, DigitalOcean, Hetzner, Cloudflare</a></li><li><a href="/docs/cipi/">Cipi</a></li><li><a href="/docs/boogle-hackly-johnny/">Boogle, Hackly, Johnny</a></li></ul>
+          <h5>Tools</h5>
+      <ul><li><a href="/docs/git/">Git</a></li><li><a href="/docs/ssh/">SSH terminal</a></li><li><a href="/docs/databases/">Databases</a></li><li><a href="/docs/passwords-and-drive/">Passwords &amp; drive</a></li><li><a href="/docs/backups/">Backups</a></li></ul>
+          <h5>Deep dive</h5>
+      <ul><li><a href="/docs/architecture/">Architecture</a></li><li><a href="/docs/server/">On the server</a></li><li><a href="/docs/configuration/">Configuration</a></li></ul>
+      </nav>
+  <main id="main" class="docs-main">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a><span aria-hidden="true">/</span><span>Infrastructure</span></nav>
+    <header class="docs-head">
+      <h1>AWS, DigitalOcean, Hetzner and Cloudflare</h1>
+      <p class="lead">The clouds and the DNS your servers run on, each with any number of accounts. For each one: the credentials to create, and the tasks the team runs most.</p>    </header>
+    <article class="prose">
+<h2 id="infra-aws">AWS<a class="anchor" href="#infra-aws" aria-label="Link to this section">#</a></h2>
+<p>One Studio account per AWS account, signed with the access key of an IAM user made for Studio. Studio signs its requests itself (Signature Version 4), no SDK and no CLI on the server.</p>
+<div class="defs">
+  <dl><dt>EC2</dt><dd>Instances: launch (newest Ubuntu LTS or any AMI, type, key pair, security group, subnet, disk,
+    cloud-init), start, stop, reboot, terminate, change type, create an image, console output, termination
+    protection. Key pairs (generate, import), security groups (open and close ports), Elastic IPs, EBS volumes
+    (attach, detach, snapshot, resize), AMIs.</dd></dl>
+  <dl><dt>Lightsail, all of it</dt><dd>Instances (create, power, snapshots, firewall ports, SSH access details),
+    instance and disk snapshots (restore to a new instance or disk), static IPs, disks, key pairs, managed databases
+    (power, snapshot, master password, public access), load balancers, container services, buckets (public or
+    private, plan, access keys), DNS zones and records, distributions (CDN), certificates, alarms, the operations
+    log.</dd></dl>
+  <dl><dt>The rest</dt><dd>RDS (start, stop, reboot, snapshot, class), S3 buckets (create, delete, region), Route 53
+    zones and records, CloudFront (invalidate), and on <em>Overview</em> the identity and the cost of the month by
+    service (Cost Explorer charges $0.01 a request, so it is a button).</dd></dl>
+</div>
+<h3 id="the-credentials">The credentials<a class="anchor" href="#the-credentials" aria-label="Link to this section">#</a></h3>
+<ol>
+  <li>AWS console → <em>IAM → Users → Create user</em>, for instance <code>studio</code>, without access to the
+    console.</li>
+  <li><em>Permissions → Add permissions → Create inline policy → JSON</em>: paste the policy below, name it
+    <code>studio</code>. For an account the team only looks at, attach AWS's <code>ReadOnlyAccess</code> instead.</li>
+  <li>The user's <em>Security credentials → Create access key</em>, use case <em>Application running outside AWS</em>.
+    Copy the <strong>Access key ID</strong> (<code>AKIA…</code>) and the <strong>Secret access key</strong>: AWS
+    shows the secret once.</li>
+  <li>In Studio: both keys and the <strong>Default region</strong>, the one most of your servers are in (each tab's
+    region filter switches to another). The <strong>Session token</strong> is only for temporary credentials (STS,
+    IAM Identity Center), which expire within hours: prefer the IAM user.</li>
+</ol>
+<div class="code"><div class="code-bar"><span>JSON</span><button type="button" class="copy" data-copy aria-label="Copy"><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></div><pre><code>{
+  <span class="k">&quot;Version&quot;</span>: <span class="s">&quot;2012-10-17&quot;</span>,
+  <span class="k">&quot;Statement&quot;</span>: [{
+    <span class="k">&quot;Effect&quot;</span>: <span class="s">&quot;Allow&quot;</span>,
+    <span class="k">&quot;Action&quot;</span>: [
+      &quot;ec2:*&quot;, &quot;lightsail:*&quot;,
+      &quot;rds:Describe*&quot;, &quot;rds:StartDBInstance&quot;, &quot;rds:StopDBInstance&quot;, &quot;rds:RebootDBInstance&quot;,
+      &quot;rds:CreateDBSnapshot&quot;, &quot;rds:ModifyDBInstance&quot;,
+      &quot;s3:ListAllMyBuckets&quot;, &quot;s3:GetBucketLocation&quot;, &quot;s3:CreateBucket&quot;, &quot;s3:DeleteBucket&quot;,
+      &quot;route53:*&quot;,
+      &quot;cloudfront:ListDistributions&quot;, &quot;cloudfront:GetDistribution&quot;, &quot;cloudfront:CreateInvalidation&quot;,
+      &quot;ce:GetCostAndUsage&quot;
+    ],
+    <span class="k">&quot;Resource&quot;</span>: <span class="s">&quot;*&quot;</span>
+  }]
+}</code></pre></div><p>Keep only what the team uses: without the <code>rds:</code> lines the RDS tab shows AWS's refusal and everything
+  else works. The first Lightsail database or container service needs a service-linked role; if AWS refuses it, add
+  <code>"iam:CreateServiceLinkedRole"</code>. To rotate, create a second access key on the same user (AWS allows
+  two), edit the account in Studio, then deactivate and delete the old key.</p>
+<h3 id="typical-tasks">Typical tasks<a class="anchor" href="#typical-tasks" aria-label="Link to this section">#</a></h3>
+<ul>
+  <li><strong>A new EC2 server with a fixed IP</strong>: <em>EC2 → Key pairs → Import a public key</em> (once);
+    <em>Security groups → New security group</em>, then <em>Open a port</em> for 22, 80 and 443; <em>EC2 instances →
+    Launch an instance</em> with that key and group; <em>Elastic IPs → Allocate an IP</em>, then
+    <em>Associate</em> with the instance.</li>
+  <li><strong>A Lightsail server with its domain</strong>: <em>Lightsail → Instances → New instance</em>; <em>Static
+    IPs → Allocate a static IP → Attach</em>; <em>DNS zones → New DNS zone</em>, set the nameservers it shows at the
+    registrar, then <em>Records → New record</em> (A, the static IP).</li>
+  <li><strong>Before a risky change</strong>: <em>Snapshot</em> in the instance's menu (Lightsail), or <em>Create an
+    image (AMI)</em> (EC2); restore from <em>Instance snapshots → New instance from it</em>.</li>
+  <li><strong>After a deploy</strong>: <em>Storage &amp; CDN → CloudFront → Invalidate</em> with <code>/*</code>, or
+    <em>Lightsail → Distributions → Reset the cache</em>.</li>
+</ul>
+<h2 id="infra-digitalocean">DigitalOcean<a class="anchor" href="#infra-digitalocean" aria-label="Link to this section">#</a></h2>
+<p>One Studio account per team, with a personal access token of that team.</p>
+<p>Droplets (create with region, size, image, SSH keys, backups, IPv6, monitoring, tags, cloud-init; power on, shut
+  down, reboot, power cycle, power off, snapshot, resize, rename, rebuild, backups, root password reset, destroy),
+  domains and DNS records, SSH keys, firewalls (create, apply to Droplets), volumes (attach, detach, resize),
+  snapshots, reserved IPs, load balancers, managed databases (connection details, backups, databases inside), App
+  Platform (deploy, deployments, spec), Kubernetes (kubeconfig, node pools), the usage and balance of the month.</p>
+<h3 id="the-credentials-2">The credentials<a class="anchor" href="#the-credentials-2" aria-label="Link to this section">#</a></h3>
+<ol>
+  <li><a href="https://cloud.digitalocean.com/account/api/tokens">cloud.digitalocean.com → API → Tokens</a>:
+    switch to the team to drive first (top left), then <em>Generate New Token</em>.</li>
+  <li>A name (<code>studio</code>), an expiration, and <strong>Full Access</strong>; or <em>Custom Scopes</em> with
+    read and write on droplet, domain, ssh_key, firewall, block_storage, snapshot, reserved_ip, load_balancer,
+    database, app and kubernetes, plus read on account, billing, regions, sizes and image.</li>
+  <li>Copy the token (<code>dop_v1_…</code>, shown once) into <strong>Personal access token</strong>. One account per
+    team; when the token expires, generate a new one and edit the account.</li>
+</ol>
+<h3 id="typical-tasks-2">Typical tasks<a class="anchor" href="#typical-tasks-2" aria-label="Link to this section">#</a></h3>
+<ul>
+  <li><strong>A new server</strong>: <em>SSH keys → Add a key</em> (once); <em>Droplets → New Droplet</em> with
+    region, size, image and the key; <em>Firewalls → New firewall</em> with <code>22, 80, 443</code> and the
+    Droplet.</li>
+  <li><strong>Its domain</strong>: <em>Domains → Add a domain</em> (with the Droplet's IP for the apex), set the
+    nameservers <code>ns1–ns3.digitalocean.com</code> at the registrar, then <em>DNS records → New record</em> for
+    <code>www</code>.</li>
+  <li><strong>Bigger</strong>: <em>Shut down</em>, <em>Resize</em> (tick the disk only if you will never go back),
+    <em>Power on</em>.</li>
+</ul>
+<h2 id="infra-hetzner">Hetzner<a class="anchor" href="#infra-hetzner" aria-label="Link to this section">#</a></h2>
+<p>Hetzner Cloud. A token belongs to one project, so each project is a Studio account of its own.</p>
+<p>Servers (create with type, location, image, SSH keys, firewalls, IPv4/IPv6, backups, cloud-init; power on, shut
+  down, reboot, reset, power off, snapshot, change type, rename, rescue mode, root password reset, rebuild, backups,
+  protection, delete), SSH keys, firewalls (inbound ports and the servers they apply to), volumes, floating and
+  primary IPs, networks, load balancers, snapshots and backups, managed certificates, DNS zones and record sets.</p>
+<h3 id="the-credentials-3">The credentials<a class="anchor" href="#the-credentials-3" aria-label="Link to this section">#</a></h3>
+<ol>
+  <li><a href="https://console.hetzner.com/">console.hetzner.com</a> → the project →
+    <em>Security → API tokens → Generate API token</em>.</li>
+  <li>A description (<code>studio</code>) and <strong>Read &amp; Write</strong>; <em>Read</em> lists but cannot act.</li>
+  <li>Copy the token (shown once) into <strong>API token</strong>. Name the Studio account after the project.</li>
+</ol>
+<p>DNS zones are the project's zones in Hetzner Console (DNS inside the Cloud API). Zones still on the old
+  dns.hetzner.com do not show until they are moved to the Console.</p>
+<h3 id="typical-tasks-3">Typical tasks<a class="anchor" href="#typical-tasks-3" aria-label="Link to this section">#</a></h3>
+<ul>
+  <li><strong>A new server</strong>: <em>SSH keys → Add a key</em>; <em>Firewalls → New firewall</em> with
+    <code>22, 80, 443</code>; <em>Servers → New server</em> with type, location, image, the key and the firewall.
+    Without a key Hetzner sets a root password, which Studio shows once.</li>
+  <li><strong>Locked out of a server</strong>: <em>Rescue mode</em> (Studio shows the rescue root password), then
+    <em>Reboot</em>; fix it over SSH; <em>Leave rescue mode</em> and reboot again.</li>
+  <li><strong>Open one more port</strong>: <em>Firewalls → Inbound ports</em> and edit the list; it replaces the rules
+    of that firewall.</li>
+</ul>
+<h2 id="infra-cloudflare">Cloudflare<a class="anchor" href="#infra-cloudflare" aria-label="Link to this section">#</a></h2>
+<p>One Studio account per API token. A token can reach several Cloudflare accounts: the account tabs have a filter to pick one.</p>
+<p>Zones (add, with the nameservers to set; purge everything or some URLs; SSL/TLS mode, Always use HTTPS, minimum TLS,
+  security level and <em>I'm under attack</em>, development mode, Brotli; current settings; pause, activation check,
+  delete), DNS records (create, edit, proxy on and off, delete, export as BIND), Workers, Pages (deploy, recent
+  deployments), R2 buckets and tunnels (create, the command that runs them, public hostnames).</p>
+<h3 id="the-credentials-4">The credentials<a class="anchor" href="#the-credentials-4" aria-label="Link to this section">#</a></h3>
+<ol>
+  <li><a href="https://dash.cloudflare.com/profile/api-tokens">dash.cloudflare.com → My Profile → API Tokens</a>
+    → <em>Create Token → Create Custom Token</em>. Not the Global API Key, which Studio does not accept.</li>
+  <li>Permissions, keeping only the rows you need:
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Scope</th><th>Permission</th><th>For</th></tr></thead>
+        <tbody>
+          <tr><td>Zone</td><td>Zone: Edit · Zone Settings: Edit · DNS: Edit · Cache Purge: Purge</td><td>Zones, settings, records, purge</td></tr>
+          <tr><td>Account</td><td>Account Settings: Read</td><td>Listing the accounts (needed)</td></tr>
+          <tr><td>Account</td><td>Workers Scripts: Edit · Cloudflare Pages: Edit · Workers R2 Storage: Edit · Cloudflare Tunnel: Edit</td><td>The Workers, Pages, R2 and Tunnels tabs</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </li>
+  <li><em>Account Resources</em>: the account(s) to drive; <em>Zone Resources</em>: <em>All zones from an account</em>,
+    or only some zones. An expiry (<em>TTL</em>) is a good idea.</li>
+  <li>Copy the token (shown once) into <strong>API token</strong>.</li>
+</ol>
+<h3 id="typical-tasks-4">Typical tasks<a class="anchor" href="#typical-tasks-4" aria-label="Link to this section">#</a></h3>
+<ul>
+  <li><strong>Move a domain to Cloudflare</strong>: <em>Zones → Add a zone</em> (the existing records are imported);
+    set the two nameservers Studio shows at the registrar; <em>Check activation</em> until the zone is active; then
+    <em>Settings</em> → SSL/TLS <em>Full (strict)</em> and <em>Always use HTTPS</em>.</li>
+  <li><strong>Under attack</strong>: the zone's <em>Settings</em> → Security level <em>I'm under attack</em>; back to
+    <em>Medium</em> when it is over.</li>
+  <li><strong>After a deploy</strong>: <em>Purge everything</em>, or <em>Purge URLs</em> for a few files.</li>
+</ul>
+<p><em>Deploy</em> on Pages builds the production branch again, for projects connected to git; projects uploaded by
+  hand deploy from where they are built.</p>
+    </article>
+    <nav class="pager" aria-label="Next and previous">
+      <a class="prev" href="/docs/attached-infrastructure/"><small>← Previous</small>Attached to projects</a>      <a class="next" href="/docs/cipi/"><small>Next →</small>Cipi</a>    </nav>
+  </main>
+  <aside class="toc" aria-label="On this page">
+          <h5>On this page</h5>
+      <ul><li class=""><a href="#infra-aws">AWS</a></li><li class="sub"><a href="#the-credentials">The credentials</a></li><li class="sub"><a href="#typical-tasks">Typical tasks</a></li><li class=""><a href="#infra-digitalocean">DigitalOcean</a></li><li class="sub"><a href="#the-credentials-2">The credentials</a></li><li class="sub"><a href="#typical-tasks-2">Typical tasks</a></li><li class=""><a href="#infra-hetzner">Hetzner</a></li><li class="sub"><a href="#the-credentials-3">The credentials</a></li><li class="sub"><a href="#typical-tasks-3">Typical tasks</a></li><li class=""><a href="#infra-cloudflare">Cloudflare</a></li><li class="sub"><a href="#the-credentials-4">The credentials</a></li><li class="sub"><a href="#typical-tasks-4">Typical tasks</a></li></ul>
+        <a class="edit" href="https://github.com/andreapollastri/studio/edit/main/tools/docs-site/pages/clouds.php"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Edit this page</a>
+  </aside>
+</div>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <a class="brand" href="/"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" class="logo-bg"/><g class="logo-fg"><circle cx="10.5" cy="17.5" r="5.5"/><circle cx="17" cy="13" r="7"/><circle cx="23.5" cy="17.5" r="5"/><rect x="5" y="18.5" width="23.5" height="6.5" rx="3.25"/></g><g class="logo-bg"><circle cx="17" cy="9.2" r="1.1"/><rect x="16.4" y="10" width="1.2" height="2.2" rx=".6"/><rect x="9.9" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="22.3" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="11.8" y="12" width="10.4" height="9.2" rx="2.4"/></g><g class="logo-fg"><circle cx="14.9" cy="15.6" r="1.25"/><circle cx="19.1" cy="15.6" r="1.25"/><rect x="14.6" y="18.4" width="4.8" height="1.15" rx=".575"/></g></svg><span>Studio</span></a>
+        <p>Your whole studio on one server.<br>Open source, MIT. Made in Milan by <a href="https://web.ap.it">Andrea Pollastri</a>.</p>
+      </div>
+      <div><h4>Start</h4><ul><li><a href="/docs/quickstart/">Quickstart</a></li><li><a href="/docs/how-it-works/">How it works</a></li><li><a href="/docs/roles/">Roles</a></li><li><a href="/docs/whats-new/">What’s new</a></li></ul></div>
+      <div><h4>Docs</h4><ul><li><a href="/docs/chat/">The chat</a></li><li><a href="/docs/accounts/">Your accounts</a></li><li><a href="/docs/connectors/">Connectors</a></li><li><a href="/docs/architecture/">Architecture</a></li></ul></div>
+      <div><h4>Project</h4><ul><li><a href="https://github.com/andreapollastri/studio">GitHub</a></li><li><a href="https://github.com/andreapollastri/studio/blob/main/CHANGELOG.md">Changelog</a></li><li><a href="https://github.com/andreapollastri/studio/releases">Releases</a></li><li><a href="https://github.com/andreapollastri/studio/issues">Issues</a></li></ul></div>
+      <div><h4>Family</h4><ul><li><a href="https://larapilot.web.ap.it/">Larapilot</a></li><li><a href="https://cipi.sh/">Cipi</a></li><li><a href="https://boogle.web.ap.it/">Boogle</a></li><li><a href="https://hackly.web.ap.it/">Hackly</a></li><li><a href="https://johnny.web.ap.it/">Johnny</a></li></ul></div>
+    </div>
+    <p class="footer-note">An independent project, not affiliated with or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic, PBC; Studio runs the Claude Code each person signs in to — see <a href="/docs/accounts/#setup-claude-terms">Anthropic’s terms</a>.</p>
+    <div class="footer-bottom"><span>© 2026 Andrea Pollastri · MIT License</span><span><a href="/llms.txt">llms.txt</a> · <a href="/sitemap.xml">Sitemap</a></span></div>
+  </div>
+</footer>
+<div class="search-dialog" role="dialog" aria-modal="true" aria-label="Search the docs" hidden>
+  <div class="search-panel">
+    <label class="search-input"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="sr-only">Search the docs</span><input type="search" placeholder="Search the docs — roles, connectors, commands…" autocomplete="off" spellcheck="false"></label>
+    <div class="search-results" role="listbox" aria-label="Results"></div>
+    <div class="search-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> to move</span><span><kbd>↵</kbd> to open</span><span><kbd>esc</kbd> to close</span></div>
+  </div>
+</div>
+<script src="/assets/site.js?v=ec1ea2fd53" defer></script>
+</body>
+</html>

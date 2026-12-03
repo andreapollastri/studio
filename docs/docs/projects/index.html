@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Projects and their site — Studio</title>
+<meta name="description" content="Create a project from an existing repository or a new one, the key that names it, and the project site that deploys its branch on every push.">
+<link rel="canonical" href="https://studio.web.ap.it/docs/projects/">
+<meta name="author" content="Andrea Pollastri">
+<meta name="theme-color" content="#f7f9f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c1008" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Studio">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="A project">
+<meta property="og:description" content="Create a project from an existing repository or a new one, the key that names it, and the project site that deploys its branch on every push.">
+<meta property="og:url" content="https://studio.web.ap.it/docs/projects/">
+<meta property="og:image" content="https://studio.web.ap.it/og/projects.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A project — Studio, your whole studio on one server">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="A project">
+<meta name="twitter:description" content="Create a project from an existing repository or a new one, the key that names it, and the project site that deploys its branch on every push.">
+<meta name="twitter:image" content="https://studio.web.ap.it/og/projects.png">
+<meta name="twitter:image:alt" content="A project — Studio, your whole studio on one server">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
+<link rel="sitemap" type="application/xml" href="/sitemap.xml">
+<link rel="preload" href="/assets/fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=168ac9ab51">
+<script>(function(){try{var t=localStorage.getItem('studio-theme');}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://studio.web.ap.it/#website","url":"https://studio.web.ap.it/","name":"Studio","description":"Your whole studio on one server: each person’s own Claude Code, the team decides.","inLanguage":"en","publisher":{"@id":"https://web.ap.it/#andrea"}},{"@type":"Person","@id":"https://web.ap.it/#andrea","name":"Andrea Pollastri","url":"https://web.ap.it","sameAs":["https://github.com/andreapollastri"]},{"@type":"TechArticle","headline":"A project","description":"Create a project from an existing repository or a new one, the key that names it, and the project site that deploys its branch on every push.","url":"https://studio.web.ap.it/docs/projects/","image":"https://studio.web.ap.it/og/projects.png","inLanguage":"en","dateModified":"2026-12-03","author":{"@id":"https://web.ap.it/#andrea"},"isPartOf":{"@id":"https://studio.web.ap.it/#website"},"about":{"@type":"SoftwareApplication","name":"Studio"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Studio","item":"https://studio.web.ap.it/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://studio.web.ap.it/docs/"},{"@type":"ListItem","position":3,"name":"Projects","item":"https://studio.web.ap.it/docs/projects/"}]}]}</script></head>
+<body class="layout-docs">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="header-in">
+    <a class="brand" href="/" aria-label="Studio — home"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" class="logo-bg"/><g class="logo-fg"><circle cx="10.5" cy="17.5" r="5.5"/><circle cx="17" cy="13" r="7"/><circle cx="23.5" cy="17.5" r="5"/><rect x="5" y="18.5" width="23.5" height="6.5" rx="3.25"/></g><g class="logo-bg"><circle cx="17" cy="9.2" r="1.1"/><rect x="16.4" y="10" width="1.2" height="2.2" rx=".6"/><rect x="9.9" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="22.3" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="11.8" y="12" width="10.4" height="9.2" rx="2.4"/></g><g class="logo-fg"><circle cx="14.9" cy="15.6" r="1.25"/><circle cx="19.1" cy="15.6" r="1.25"/><rect x="14.6" y="18.4" width="4.8" height="1.15" rx=".575"/></g></svg><span>Studio</span><span class="ver">v2.4.17</span></a>
+    <nav class="main-nav" aria-label="Main">
+      <a href="/docs/" aria-current="page">Docs</a><a href="/docs/quickstart/">Quickstart</a><a href="/docs/how-it-works/">How it works</a><a href="/docs/connectors/">Infrastructure</a><a href="/docs/whats-new/">What’s new</a>    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-btn" data-search aria-label="Search the docs"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="label">Search the docs…</span><kbd data-kbd>Ctrl K</kbd></button>
+      <a class="icon-btn" href="https://github.com/andreapollastri/studio" aria-label="Studio on GitHub"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg></a>
+      <button type="button" class="icon-btn" data-theme-toggle aria-label="Switch between light and dark"><svg class="theme-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="theme-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+      <button type="button" class="icon-btn menu-btn" data-menu aria-label="Menu" aria-expanded="false"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    </div>
+  </div>
+</header>
+<div class="docs">
+  <nav class="docs-nav" aria-label="Documentation">
+          <h5>Start</h5>
+      <ul><li><a href="/docs/">Overview</a></li><li><a href="/docs/quickstart/">Quickstart</a></li><li><a href="/docs/concepts/">Concepts</a></li><li><a href="/docs/how-it-works/">How it works</a></li><li><a href="/docs/roles/">Roles</a></li><li><a href="/docs/whats-new/">What’s new</a></li></ul>
+          <h5>Set up</h5>
+      <ul><li><a href="/docs/git-hosts/">The git hosts</a></li><li><a href="/docs/projects/" aria-current="page">Projects</a></li><li><a href="/docs/people/">People</a></li><li><a href="/docs/accounts/">Your accounts</a></li><li><a href="/docs/project-settings/">Project settings</a></li><li><a href="/docs/email/">Email</a></li><li><a href="/docs/updates/">Updates &amp; the server</a></li><li><a href="/docs/security/">Security</a></li></ul>
+          <h5>Work</h5>
+      <ul><li><a href="/docs/home-and-projects/">Home &amp; the project</a></li><li><a href="/docs/chat/">The chat</a></li><li><a href="/docs/right-pane/">The right pane</a></li><li><a href="/docs/agent/">Subagents, browser, sandboxes</a></li><li><a href="/docs/workspaces/">Workspaces &amp; clients</a></li></ul>
+          <h5>Infrastructure</h5>
+      <ul><li><a href="/docs/connectors/">Connectors</a></li><li><a href="/docs/attached-infrastructure/">Attached to projects</a></li><li><a href="/docs/clouds/">AWS, DigitalOcean, Hetzner, Cloudflare</a></li><li><a href="/docs/cipi/">Cipi</a></li><li><a href="/docs/boogle-hackly-johnny/">Boogle, Hackly, Johnny</a></li></ul>
+          <h5>Tools</h5>
+      <ul><li><a href="/docs/git/">Git</a></li><li><a href="/docs/ssh/">SSH terminal</a></li><li><a href="/docs/databases/">Databases</a></li><li><a href="/docs/passwords-and-drive/">Passwords &amp; drive</a></li><li><a href="/docs/backups/">Backups</a></li></ul>
+          <h5>Deep dive</h5>
+      <ul><li><a href="/docs/architecture/">Architecture</a></li><li><a href="/docs/server/">On the server</a></li><li><a href="/docs/configuration/">Configuration</a></li></ul>
+      </nav>
+  <main id="main" class="docs-main">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a><span aria-hidden="true">/</span><span>Set up</span></nav>
+    <header class="docs-head">
+      <h1>A project</h1>
+      <p class="lead"><em>New project</em> in <em>Administration → Projects</em>. Saving it gives the project its key, clones the repository, creates its database, serves it at <code>&lt;key&gt;.&lt;domain&gt;</code> and registers the push webhook on the git host that redeploys it on every push. Everything else about it is on its own <a href="/docs/project-settings/">Settings</a> tab.</p>    </header>
+    <article class="prose">
+<figure class="shot clip-figure"><div class="clips clips-single" data-clips><figure class="clips-player"><div class="clips-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="clips-url" data-clips-url>studio.dev.agency.test</span><span class="clips-ctl"><button type="button" data-clips-prev aria-label="Previous screen"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><button type="button" data-clips-pp aria-label="Pause"><svg class="pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h3v16H7zM14 4h3v16h-3z"/></svg><svg class="play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></button><button type="button" data-clips-next aria-label="Next screen"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button><button type="button" data-clips-full aria-label="Full screen"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button></span></div><div class="clips-stage" role="img" aria-label="Run the place: Home, projects, updates"><img class="clips-img on" src="/img/shots/home.webp?v=dcd5fd36d9" alt="" decoding="async"><img class="clips-img" alt="" decoding="async"><div class="clips-cursor" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6.2 1.6L9.8 19 5 3z" fill="#fff" stroke="#111a08" stroke-width="1.4" stroke-linejoin="round"/></svg></div><button type="button" class="clips-big" data-clips-pp aria-label="Play"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></button></div><figcaption class="clips-cap"><span class="clips-steps" data-clips-steps></span><span class="clips-title" data-clips-title>Run the place</span><span class="clips-text" aria-live="polite" data-clips-cap>Home: what waits for you across every project and every git account.</span></figcaption></figure><ul class="clips-fallback"><li>Home: what waits for you across every project and every git account.</li><li>A new project: a repository on any of four git hosts, or a new one Studio creates.</li><li>Its deploy branch, its PHP, its database, and the people with their role on it.</li><li>Save it: the site deploys now and on every push.</li><li>System: Studio updates itself every night, on the channel you chose.</li><li>PHP 8.6 by default; 8.5, 8.4 and 8.3 when a project needs them.</li></ul><script type="application/json" class="clips-data">{"clips":{"admin":{"title":"Run the place","sub":"Home, projects, updates","shots":[{"img":"home","cam":[1,0.5,0],"cur":[0.42,0.175],"cap":"Home: what waits for you across every project and every git account.","ms":2800},{"img":"admin-project-new","cam":[1.25,0.5,0.2],"cur":[0.5,0.223],"cap":"A new project: a repository on any of four git hosts, or a new one Studio creates.","ms":3000},{"img":"admin-project-new","cam":[1.4,0.5,0.62],"cur":[0.6,0.573],"cap":"Its deploy branch, its PHP, its database, and the people with their role on it.","ms":2800},{"img":"admin-project-new","cam":[1.5,0.58,0.86],"cur":[0.63,0.894],"click":true,"cap":"Save it: the site deploys now and on every push.","ms":2400},{"img":"admin-system","cam":[1.4,0.6,0.16],"cur":[0.925,0.142],"click":true,"cap":"System: Studio updates itself every night, on the channel you chose.","ms":2800},{"img":"admin-system","cam":[1.5,0.58,0.78],"cur":[0.675,0.811],"click":true,"cap":"PHP 8.6 by default; 8.5, 8.4 and 8.3 when a project needs them.","ms":2800}]}},"order":["admin"],"imgs":{"home":{"src":"/img/shots/home.webp?v=dcd5fd36d9","ar":0.69444,"url":"studio.dev.agency.test"},"admin-project-new":{"src":"/img/shots/admin-project-new.webp?v=9368ed0782","ar":0.79861,"url":"studio.dev.agency.test/admin/projects"},"admin-system":{"src":"/img/shots/admin-system.webp?v=d5cef84a1c","ar":0.66667,"url":"studio.dev.agency.test/admin/system"}}}</script></div><figcaption><strong>In motion.</strong> Home, a new project with its repository, stack and people, and the System page that keeps it all up to date.</figcaption></figure>
+<figure class="shot"><div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>studio.dev.agency.test/admin/projects</span></div><a href="/img/shots/admin-projects.webp?v=30e1cb1cd9" data-zoom aria-label="Open the full screenshot: Administration → Projects: each project with its name and key, repository and deploy account badge, site status and team; two projects named API with different keys"><img src="/img/shots/admin-projects.webp?v=30e1cb1cd9" srcset="/img/shots/admin-projects-1080.webp?v=738530e4fa 1080w, /img/shots/admin-projects.webp?v=30e1cb1cd9 2880w" sizes="(max-width: 980px) 100vw, 780px" width="2880" height="1800" alt="Administration → Projects: each project with its name and key, repository and deploy account badge, site status and team; two projects named API with different keys" loading="lazy" decoding="async"></a></div><figcaption><strong>Administration → Projects.</strong> Every project with its name and key (the two called "API" are told apart by theirs), its repository and stack, the account that deploys it (<em>service · Agency deploy bot</em> in green, a person's own token in amber), the site's state and last deployed commit, and how many members and attached resources it has. <em>Deploy</em> redeploys by hand; the webhook does it on push. <em>Settings</em> opens the project's <em>Settings</em> tab.</figcaption></figure>
+<figure class="shot"><div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>studio.dev.agency.test/admin/projects</span></div><a href="/img/shots/admin-project-new.webp?v=9368ed0782" data-zoom aria-label="Open the full screenshot: The New project form: name with the note on the generated key, git account select with the service account first, repository, deploy branch, PHP, database, members and their roles"><img src="/img/shots/admin-project-new.webp?v=9368ed0782" srcset="/img/shots/admin-project-new-1080.webp?v=f3845bf9ef 1080w, /img/shots/admin-project-new.webp?v=9368ed0782 2880w" sizes="(max-width: 980px) 100vw, 780px" width="2880" height="2300" alt="The New project form: name with the note on the generated key, git account select with the service account first, repository, deploy branch, PHP, database, members and their roles" loading="lazy" decoding="async"></a></div><figcaption><strong>New project.</strong> A name, the git account that deploys it (the team's service accounts first, then yours), the repository, branch and stack, and each person's role on it. There is no key to type: the form says how Studio makes one.</figcaption></figure>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Field</th><th>Used for</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Name</strong></td><td>What people read. Free text: two projects may share it, such as an "API" for two clients.</td></tr>
+      <tr><td><strong>Key</strong></td><td>Not a field: Studio makes it from the name, cut short, a dash and six random characters without <code>0</code>, <code>o</code>, <code>1</code>, <code>l</code> or <code>i</code> (<code>api-9usaf9</code>). It names the site (<code>api-9usaf9.&lt;domain&gt;</code>), the previews (<code>maria-api-9usaf9.&lt;domain&gt;</code>), the Linux user, the databases and the folders, and never changes. Projects from before 2.0 keep the key they had.</td></tr>
+      <tr><td><strong>Git account</strong></td><td>The account that creates or reads the repository, registers the push webhook and deploys the site, on any host: a <a href="/docs/git-hosts/#setup-git-service">service account</a> of the team, offered first, or one of yours.</td></tr>
+      <tr><td><strong>Repository</strong></td><td>An existing one, or <em>Create it now</em> (below). The HTTPS address of a repository on the host of the chosen account: <code>https://github.com/owner/repo</code>, <code>https://gitlab.com/group/repo</code> (or your GitLab), <code>https://bitbucket.org/workspace/repo</code>, <code>https://dev.azure.com/org/project/_git/repo</code>. Cloned with that account for the site, with each member's own account on that host for their workspace.</td></tr>
+      <tr><td><strong>Deploy branch</strong></td><td>What the site runs and what workspaces start from. A push to it deploys the site.</td></tr>
+      <tr><td><strong>PHP</strong>, <strong>Database</strong></td><td>A PHP version installed on the server: 8.6, which new projects start on, or 8.5, 8.4 and 8.3 where an administrator <a href="/docs/updates/#setup-php">added them</a>, and MariaDB or PostgreSQL, for the site and for every workspace of the project.</td></tr>
+      <tr><td><strong>Members &amp; roles</strong></td><td>For each person, <em>Not on the project</em> or their role on it: PM, developer or client. Administrators see every project without being members.</td></tr>
+    </tbody>
+  </table>
+</div>
+<p>The rest is on the project's own <em>Settings</em> tab, for administrators (<code>p/&lt;key&gt;/settings</code>;
+  <em>Settings</em> in the list leads there). Name, repository, the account it is deployed with, branch and stack,
+  members and roles, server, access, agent and MCP servers are changed there; see
+  <a href="/docs/project-settings/">Project settings</a>.</p>
+<h3 id="setup-project-new">Or let Studio create the repository<a class="anchor" href="#setup-project-new" aria-label="Link to this section">#</a></h3>
+<figure class="shot"><div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>studio.dev.agency.test/admin/projects</span></div><a href="/img/shots/admin-project-new-repository.webp?v=679496f9d3" data-zoom aria-label="Open the full screenshot: The New project form with Create it now selected: owner, repository name and private, under the git account"><img src="/img/shots/admin-project-new-repository.webp?v=679496f9d3" srcset="/img/shots/admin-project-new-repository-1080.webp?v=f1345fae0e 1080w, /img/shots/admin-project-new-repository.webp?v=679496f9d3 2880w" sizes="(max-width: 980px) 100vw, 780px" width="2880" height="2300" alt="The New project form with Create it now selected: owner, repository name and private, under the git account" loading="lazy" decoding="async"></a></div><figcaption><strong>Create it now.</strong> Pick where it goes, a name and whether it is private. Studio creates the empty repository on the git host with the account chosen; the server installs the latest Laravel, Laravel Boost and Larapilot, commits, pushes the deploy branch, then provisions the site as for any other project.</figcaption></figure><p>Where a new repository can go depends on the host: the account or one of its organizations on GitHub, its
+  namespace or a group on GitLab, a workspace or one of its projects on Bitbucket, a project of the organization on
+  Azure DevOps. The chosen account's token needs the right to create repositories there; the scopes are in
+  <a href="/docs/git-hosts/">The git hosts</a>. What lands in the new repository: <code>composer create-project
+  laravel/laravel</code> at its current release; <code>laravel/boost</code> and <code>andreapollastri/larapilot</code>
+  as dev dependencies, with <code>larapilot:install</code> and <code>boost:install</code> run (Boost is always there:
+  if its install fails, the project stops with the reason instead of going on without it), Larapilot listed in
+  <code>boost.json</code> and <code>boost:update</code> run so its <code>/larapilot-*</code> skills and guidelines are
+  published in <code>.claude/skills</code> and <code>CLAUDE.md</code>; Larapilot's integration for
+  the host turned on in <code>.larapilot/config.yaml</code>; and one commit on the deploy branch (plus
+  <code>main</code> when the deploy branch is another name).</p>
+<h3 id="what-an-existing-repository-must-have">What an existing repository must have<a class="anchor" href="#what-an-existing-repository-must-have" aria-label="Link to this section">#</a></h3>
+<ul>
+  <li><a href="https://larapilot.web.ap.it/docs/getting-started/">Larapilot</a> installed and
+    <code>larapilot:install</code> run, so the skills, the <code>.larapilot/</code> workspace, the dashboard and the API
+    exist; Larapilot brings Laravel Boost with it, and <code>boost:install</code> gives the agent Boost's guidelines and
+    MCP server. Boost publishes a package's skills only when <code>boost.json</code> lists it under
+    <code>"packages"</code>: with <code>andreapollastri/larapilot</code> there and <code>boost:update</code> run, the
+    <code>/larapilot-*</code> skills land in <code>.claude/skills</code>; commit them. Without Larapilot the site still
+    deploys, but there is no dashboard and the chat has no skills to call.</li>
+  <li>A <code>.env.example</code>. The server copies it and sets the application URL, the database, redis and the
+    Larapilot API token; everything else you put there is kept.</li>
+  <li>Optionally a <code>.mcp.json</code> at the root for MCP servers every workspace should have, with secrets as
+    <code>${ENV}</code> references, and custom skills under <code>.larapilot/skills/</code>.</li>
+</ul>
+<h2 id="setup-site">The project site<a class="anchor" href="#setup-site" aria-label="Link to this section">#</a></h2>
+<p><code>&lt;key&gt;.&lt;domain&gt;</code> is the deploy branch, running on the same server. It is the project's staging, its dashboard and the source of every workspace's data.</p>
+<ol class="numbered">
+  <li><strong>Creation.</strong> When the project is saved, the helper creates a Linux user, clones the deploy branch
+    with the account that deploys it (a service account or an administrator's token), creates the database, writes the <code>.env</code> with <code>APP_ENV=staging</code>
+    and a fresh <code>LARAPILOT_API_TOKEN</code>, runs Composer (dev dependencies included: the site is a staging
+    environment, and Larapilot and Boost are dev dependencies whose dashboard and API it serves), npm, migrations, a
+    PHP-FPM pool, a Caddy host and a queue worker. Studio registers a push webhook on the repository.</li>
+  <li><strong>Every push to the deploy branch</strong> reaches <code>/api/git/webhook/&lt;key&gt;</code> with the
+    project's secret: an HMAC signature from GitHub and Bitbucket, the secret token in a header from GitLab and Azure
+    DevOps. Studio queues a deploy: fetch, reset to the branch, build, migrate, restart the worker.
+    <em>Deploy</em> in <em>Administration → Projects</em> does the same by hand.</li>
+  <li><strong>The Larapilot dashboard</strong> is <code>/larapilot</code> on that host, behind the Studio login like
+    every other address of the project. The PM's bookmark.</li>
+  <li><strong>New workspaces</strong> copy the site's database (a dump and a restore, MariaDB or PostgreSQL), so a
+    person starts from realistic data. Without a site database, migrations run instead.</li>
+</ol>
+<figure class="shot"><div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>studio.dev.agency.test/p/shop-acme</span></div><a href="/img/shots/client-view.webp?v=c80e18627f" data-zoom aria-label="Open the full screenshot: A client&#039;s view of the project: no chat, the project site as preview"><img src="/img/shots/client-view.webp?v=c80e18627f" srcset="/img/shots/client-view-1080.webp?v=138f4c5904 1080w, /img/shots/client-view.webp?v=c80e18627f 2880w" sizes="(max-width: 980px) 100vw, 780px" width="2880" height="1800" alt="A client&#039;s view of the project: no chat, the project site as preview" loading="lazy" decoding="async"></a></div><figcaption><strong>A client's view.</strong> No workspace, no chat: the project site in the preview pane.</figcaption></figure>
+<p class="aside">Deploys are a reset to the branch and a rebuild in place, not atomic releases: a failed migration
+  leaves the site on the previous code, a failed build may leave it mid-way for a moment. It is a staging site, kept
+  simple on purpose. For production use the pipeline your project already has.</p>
+    </article>
+    <nav class="pager" aria-label="Next and previous">
+      <a class="prev" href="/docs/git-hosts/"><small>← Previous</small>The git hosts</a>      <a class="next" href="/docs/people/"><small>Next →</small>People</a>    </nav>
+  </main>
+  <aside class="toc" aria-label="On this page">
+          <h5>On this page</h5>
+      <ul><li class="sub"><a href="#setup-project-new">Or let Studio create the repository</a></li><li class="sub"><a href="#what-an-existing-repository-must-have">What an existing repository must have</a></li><li class=""><a href="#setup-site">The project site</a></li></ul>
+        <a class="edit" href="https://github.com/andreapollastri/studio/edit/main/tools/docs-site/pages/projects.php"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Edit this page</a>
+  </aside>
+</div>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <a class="brand" href="/"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" class="logo-bg"/><g class="logo-fg"><circle cx="10.5" cy="17.5" r="5.5"/><circle cx="17" cy="13" r="7"/><circle cx="23.5" cy="17.5" r="5"/><rect x="5" y="18.5" width="23.5" height="6.5" rx="3.25"/></g><g class="logo-bg"><circle cx="17" cy="9.2" r="1.1"/><rect x="16.4" y="10" width="1.2" height="2.2" rx=".6"/><rect x="9.9" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="22.3" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="11.8" y="12" width="10.4" height="9.2" rx="2.4"/></g><g class="logo-fg"><circle cx="14.9" cy="15.6" r="1.25"/><circle cx="19.1" cy="15.6" r="1.25"/><rect x="14.6" y="18.4" width="4.8" height="1.15" rx=".575"/></g></svg><span>Studio</span></a>
+        <p>Your whole studio on one server.<br>Open source, MIT. Made in Milan by <a href="https://web.ap.it">Andrea Pollastri</a>.</p>
+      </div>
+      <div><h4>Start</h4><ul><li><a href="/docs/quickstart/">Quickstart</a></li><li><a href="/docs/how-it-works/">How it works</a></li><li><a href="/docs/roles/">Roles</a></li><li><a href="/docs/whats-new/">What’s new</a></li></ul></div>
+      <div><h4>Docs</h4><ul><li><a href="/docs/chat/">The chat</a></li><li><a href="/docs/accounts/">Your accounts</a></li><li><a href="/docs/connectors/">Connectors</a></li><li><a href="/docs/architecture/">Architecture</a></li></ul></div>
+      <div><h4>Project</h4><ul><li><a href="https://github.com/andreapollastri/studio">GitHub</a></li><li><a href="https://github.com/andreapollastri/studio/blob/main/CHANGELOG.md">Changelog</a></li><li><a href="https://github.com/andreapollastri/studio/releases">Releases</a></li><li><a href="https://github.com/andreapollastri/studio/issues">Issues</a></li></ul></div>
+      <div><h4>Family</h4><ul><li><a href="https://larapilot.web.ap.it/">Larapilot</a></li><li><a href="https://cipi.sh/">Cipi</a></li><li><a href="https://boogle.web.ap.it/">Boogle</a></li><li><a href="https://hackly.web.ap.it/">Hackly</a></li><li><a href="https://johnny.web.ap.it/">Johnny</a></li></ul></div>
+    </div>
+    <p class="footer-note">An independent project, not affiliated with or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic, PBC; Studio runs the Claude Code each person signs in to — see <a href="/docs/accounts/#setup-claude-terms">Anthropic’s terms</a>.</p>
+    <div class="footer-bottom"><span>© 2026 Andrea Pollastri · MIT License</span><span><a href="/llms.txt">llms.txt</a> · <a href="/sitemap.xml">Sitemap</a></span></div>
+  </div>
+</footer>
+<div class="search-dialog" role="dialog" aria-modal="true" aria-label="Search the docs" hidden>
+  <div class="search-panel">
+    <label class="search-input"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="sr-only">Search the docs</span><input type="search" placeholder="Search the docs — roles, connectors, commands…" autocomplete="off" spellcheck="false"></label>
+    <div class="search-results" role="listbox" aria-label="Results"></div>
+    <div class="search-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> to move</span><span><kbd>↵</kbd> to open</span><span><kbd>esc</kbd> to close</span></div>
+  </div>
+</div>
+<script src="/assets/site.js?v=ec1ea2fd53" defer></script>
+</body>
+</html>

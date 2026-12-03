@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>What’s new in Studio 2 — Studio</title>
+<meta name="description" content="What Studio 2 brought: roles per project, the project as a hub, several Claude and git accounts, the agent’s browser, sandboxes, connectors, and the 2.4 releases.">
+<link rel="canonical" href="https://studio.web.ap.it/docs/whats-new/">
+<meta name="author" content="Andrea Pollastri">
+<meta name="theme-color" content="#f7f9f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c1008" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Studio">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="What&#039;s new in 2.0">
+<meta property="og:description" content="What Studio 2 brought: roles per project, the project as a hub, several Claude and git accounts, the agent’s browser, sandboxes, connectors, and the 2.4 releases.">
+<meta property="og:url" content="https://studio.web.ap.it/docs/whats-new/">
+<meta property="og:image" content="https://studio.web.ap.it/og/whats-new.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="What&#039;s new in 2.0 — Studio, your whole studio on one server">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="What&#039;s new in 2.0">
+<meta name="twitter:description" content="What Studio 2 brought: roles per project, the project as a hub, several Claude and git accounts, the agent’s browser, sandboxes, connectors, and the 2.4 releases.">
+<meta name="twitter:image" content="https://studio.web.ap.it/og/whats-new.png">
+<meta name="twitter:image:alt" content="What&#039;s new in 2.0 — Studio, your whole studio on one server">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
+<link rel="sitemap" type="application/xml" href="/sitemap.xml">
+<link rel="preload" href="/assets/fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=168ac9ab51">
+<script>(function(){try{var t=localStorage.getItem('studio-theme');}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://studio.web.ap.it/#website","url":"https://studio.web.ap.it/","name":"Studio","description":"Your whole studio on one server: each person’s own Claude Code, the team decides.","inLanguage":"en","publisher":{"@id":"https://web.ap.it/#andrea"}},{"@type":"Person","@id":"https://web.ap.it/#andrea","name":"Andrea Pollastri","url":"https://web.ap.it","sameAs":["https://github.com/andreapollastri"]},{"@type":"TechArticle","headline":"What's new in 2.0","description":"What Studio 2 brought: roles per project, the project as a hub, several Claude and git accounts, the agent’s browser, sandboxes, connectors, and the 2.4 releases.","url":"https://studio.web.ap.it/docs/whats-new/","image":"https://studio.web.ap.it/og/whats-new.png","inLanguage":"en","dateModified":"2026-12-03","author":{"@id":"https://web.ap.it/#andrea"},"isPartOf":{"@id":"https://studio.web.ap.it/#website"},"about":{"@type":"SoftwareApplication","name":"Studio"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Studio","item":"https://studio.web.ap.it/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://studio.web.ap.it/docs/"},{"@type":"ListItem","position":3,"name":"What’s new","item":"https://studio.web.ap.it/docs/whats-new/"}]}]}</script></head>
+<body class="layout-docs">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="header-in">
+    <a class="brand" href="/" aria-label="Studio — home"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" class="logo-bg"/><g class="logo-fg"><circle cx="10.5" cy="17.5" r="5.5"/><circle cx="17" cy="13" r="7"/><circle cx="23.5" cy="17.5" r="5"/><rect x="5" y="18.5" width="23.5" height="6.5" rx="3.25"/></g><g class="logo-bg"><circle cx="17" cy="9.2" r="1.1"/><rect x="16.4" y="10" width="1.2" height="2.2" rx=".6"/><rect x="9.9" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="22.3" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="11.8" y="12" width="10.4" height="9.2" rx="2.4"/></g><g class="logo-fg"><circle cx="14.9" cy="15.6" r="1.25"/><circle cx="19.1" cy="15.6" r="1.25"/><rect x="14.6" y="18.4" width="4.8" height="1.15" rx=".575"/></g></svg><span>Studio</span><span class="ver">v2.4.17</span></a>
+    <nav class="main-nav" aria-label="Main">
+      <a href="/docs/">Docs</a><a href="/docs/quickstart/">Quickstart</a><a href="/docs/how-it-works/">How it works</a><a href="/docs/connectors/">Infrastructure</a><a href="/docs/whats-new/" aria-current="page">What’s new</a>    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-btn" data-search aria-label="Search the docs"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="label">Search the docs…</span><kbd data-kbd>Ctrl K</kbd></button>
+      <a class="icon-btn" href="https://github.com/andreapollastri/studio" aria-label="Studio on GitHub"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg></a>
+      <button type="button" class="icon-btn" data-theme-toggle aria-label="Switch between light and dark"><svg class="theme-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="theme-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+      <button type="button" class="icon-btn menu-btn" data-menu aria-label="Menu" aria-expanded="false"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    </div>
+  </div>
+</header>
+<div class="docs">
+  <nav class="docs-nav" aria-label="Documentation">
+          <h5>Start</h5>
+      <ul><li><a href="/docs/">Overview</a></li><li><a href="/docs/quickstart/">Quickstart</a></li><li><a href="/docs/concepts/">Concepts</a></li><li><a href="/docs/how-it-works/">How it works</a></li><li><a href="/docs/roles/">Roles</a></li><li><a href="/docs/whats-new/" aria-current="page">What’s new</a></li></ul>
+          <h5>Set up</h5>
+      <ul><li><a href="/docs/git-hosts/">The git hosts</a></li><li><a href="/docs/projects/">Projects</a></li><li><a href="/docs/people/">People</a></li><li><a href="/docs/accounts/">Your accounts</a></li><li><a href="/docs/project-settings/">Project settings</a></li><li><a href="/docs/email/">Email</a></li><li><a href="/docs/updates/">Updates &amp; the server</a></li><li><a href="/docs/security/">Security</a></li></ul>
+          <h5>Work</h5>
+      <ul><li><a href="/docs/home-and-projects/">Home &amp; the project</a></li><li><a href="/docs/chat/">The chat</a></li><li><a href="/docs/right-pane/">The right pane</a></li><li><a href="/docs/agent/">Subagents, browser, sandboxes</a></li><li><a href="/docs/workspaces/">Workspaces &amp; clients</a></li></ul>
+          <h5>Infrastructure</h5>
+      <ul><li><a href="/docs/connectors/">Connectors</a></li><li><a href="/docs/attached-infrastructure/">Attached to projects</a></li><li><a href="/docs/clouds/">AWS, DigitalOcean, Hetzner, Cloudflare</a></li><li><a href="/docs/cipi/">Cipi</a></li><li><a href="/docs/boogle-hackly-johnny/">Boogle, Hackly, Johnny</a></li></ul>
+          <h5>Tools</h5>
+      <ul><li><a href="/docs/git/">Git</a></li><li><a href="/docs/ssh/">SSH terminal</a></li><li><a href="/docs/databases/">Databases</a></li><li><a href="/docs/passwords-and-drive/">Passwords &amp; drive</a></li><li><a href="/docs/backups/">Backups</a></li></ul>
+          <h5>Deep dive</h5>
+      <ul><li><a href="/docs/architecture/">Architecture</a></li><li><a href="/docs/server/">On the server</a></li><li><a href="/docs/configuration/">Configuration</a></li></ul>
+      </nav>
+  <main id="main" class="docs-main">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a><span aria-hidden="true">/</span><span>Start</span></nav>
+    <header class="docs-head">
+      <h1>What's new in 2.0</h1>
+      <p class="lead">Studio becomes a place for the whole team. Administrators decide who sees what, project by project; each person works on a project with the role they have there; a project is a hub with its repository, its servers and its passwords next to the chat. The agent gets a browser and sandboxes, and Studio drives the clouds the servers run on. The full list is in <code>CHANGELOG.md</code>.</p>    </header>
+    <article class="prose">
+<h3 id="new-in-2-4-6-to-2-4-17">New in 2.4.6 to 2.4.17<a class="anchor" href="#new-in-2-4-6-to-2-4-17" aria-label="Link to this section">#</a></h3>
+<div class="defs">
+  <dl><dt>Files on the SSH page</dt><dd>A session switches between <em>Terminal</em> and <em>Files</em>: the file
+    manager of a project, on the server, over SFTP with your own key or password. See <a href="/docs/ssh/">SSH terminal</a>.</dd></dl>
+  <dl><dt>Doc and Db in the right pane</dt><dd>The README as a page, and the database client on your workspace's
+    database, the project site's or the project's connections. The tabs read <em>Doc, Preview, Git, Terminal,
+    Files, Db</em>. See <a href="/docs/right-pane/">The right pane</a>.</dd></dl>
+  <dl><dt>Fewer switches, more room (2.4.7)</dt><dd>The terminal's <em>Remote</em> shows only on a project with SSH
+    connections, as Db's does with database connections; in a short pane the Db client scrolls to the last row.</dd></dl>
+  <dl><dt>The Terminal after an update (2.4.8)</dt><dd>A workspace's shell no longer depends on the release its
+    bridge started in: it opens even after an update removed that release.</dd></dl>
+  <dl><dt>Public addresses (2.4.9)</dt><dd>A project's own addresses, the team's, are always behind the login; its
+    site can get a public address on a client's domain, public or behind the browser's sign-in, per project. See
+    <a href="/docs/project-settings/#setup-settings-server">Settings → Server</a>.</dd></dl>
+  <dl><dt>PHP with the October 2026 fixes (2.4.10)</dt><dd>PHP 8.3.36, 8.4.27 and 8.5.12 fix CVE-2026-109618 and
+    CVE-2026-109619, remote code execution without authentication. The update brings every older PHP on the server to
+    its newest package and restarts what runs on it, without waiting for the nightly server update. See
+    <a href="/docs/updates/#setup-server-updates">The server itself</a>.</dd></dl>
+  <dl><dt>PHP 8.5 by default, from sury.org (2.4.11)</dt><dd>Every server gets PHP 8.5, which runs Studio and which
+    new projects start on; 8.4 and 8.3 are added from <em>Administration → System</em> when a project needs them. Every
+    PHP comes from <code>packages.sury.org</code>, on Ubuntu 24.04 and 26.04 alike, and the fixes arrive as soon as
+    they are published. See <a href="/docs/updates/#setup-php">PHP versions</a>.</dd></dl>
+  <dl><dt>PHP 8.6 by default (2.4.17)</dt><dd>Every server gets PHP 8.6, which runs Studio and which new
+    projects start on; 8.5, 8.4 and 8.3 are added from <em>Administration → System</em> when a project needs them.
+    See <a href="/docs/updates/#setup-php">PHP versions</a>.</dd></dl>
+  <dl><dt>Chat follow-ups and scroll (2.4.17)</dt><dd>While the agent works, Enter queues the next message and
+    sends it when the turn ends; ⌘/Ctrl+Enter (or <em>Send now</em>) interrupts and sends as soon as the bridge is
+    free. The transcript no longer jumps to the bottom while you read above; a stuck “working…” state heals within
+    a minute. See <a href="/docs/chat/">The chat</a>.</dd></dl>
+  <dl><dt>Models from the chat agent (2.4.17)</dt><dd><em>Model &amp; mode</em> loads models from the provider in
+    use: Cursor via <code>agent models</code> for the signed-in account; Claude via the Anthropic Models API (API key),
+    a Claude Code gateway cache, or the <code>fable</code> / <code>opus</code> / <code>sonnet</code> / <code>haiku</code>
+    aliases. Effort gains <em>Extra high</em>. Cursor runs with MCP servers approved and the CLI sandbox off.
+    Studio adds a <code>test-runner</code> subagent. See <a href="/docs/chat/#work-settings">Model, effort, autopilot</a>.</dd></dl>
+  <dl><dt>Cipi API 1.36–1.39 (2.4.17)</dt><dd>Environment label per app, live deploy status (a Git push included),
+    deploy history with duration, redirects and proxies, databases linked to an app, backup profiles, Node runtimes,
+    and the API version on the server page. Needs Cipi 5.8+ / 5.9+ for each feature; on an older server each one says what it needs.
+    See <a href="/docs/cipi/">Cipi</a>.</dd></dl>
+  <dl><dt>Vite+ 1.3.0 (2.4.12)</dt><dd>The asset build moves to Vite+ 1.3.0, with Vitest 5.0.5, the release with
+    the fix for Vitest 5's dev servers serving <code>.env</code> and keys. No server was exposed: earlier releases built
+    with Vitest 4, and Studio runs no Vitest server.</dd></dl>
+  <dl><dt>Subscriptions on sury.org's PHP (2.4.13)</dt><dd>Adding or removing a Claude or Cursor subscription works
+    again: PHP-FPM's own sandbox kept Studio's root helper from writing in <code>/etc</code>. A subscription the
+    server cannot sign out now stays, with the reason, instead of an error page.</dd></dl>
+  <dl><dt>Uploads up to 512 MB (2.4.14)</dt><dd>The drive, the file managers and the imports of
+    <em>Databases</em> take files up to 512 MB: an SQL dump of that size imports from your computer or your
+    drive. See <a href="/docs/databases/">Databases</a>.</dd></dl>
+  <dl><dt>SSH sessions that stay open (2.4.15)</dt><dd>Leave the SSH page for another one, or reload it: the
+    terminals come back as they were, with what they wrote meanwhile, for half an hour. A database opens again on
+    the table, filters and order you left. See <a href="/docs/ssh/">SSH terminal</a>.</dd></dl>
+  <dl><dt>A Cipi app's cipi.yml (2.4.16)</dt><dd>The app's <em>cipi.yml</em> tab shows what applying the file of
+    the live release would change, applies it as a job with what it did, and turns auto-apply after every deploy on
+    or off. Needs Cipi 5.6.4 and a token with <code>yml-view</code> and <code>yml-manage</code>. See
+    <a href="/docs/cipi/#infra-cipi-project">A Cipi app in a project</a>.</dd></dl>
+  <dl><dt>SSH groups (2.4.14)</dt><dd>The SSH page's connections go in groups of your own with a colour, as the
+    databases', with a chip per group to show it alone and a search by name, host, project or group. See
+    <a href="/docs/ssh/">SSH terminal</a>.</dd></dl>
+</div>
+<h3 id="the-team-works-in-projects">The team works in projects<a class="anchor" href="#the-team-works-in-projects" aria-label="Link to this section">#</a></h3>
+<div class="defs">
+  <dl><dt>A role per project</dt><dd>A person is an administrator, who sees and runs everything, or a member with a
+    role on each project: a developer here may be the PM there and a client elsewhere. The chat, the presets, the MCP
+    servers, the shared passwords, folders and SSH connections and the attached infrastructure all read it. See
+    <a href="/docs/roles/#roles-per-project">A role per project</a>.</dd></dl>
+  <dl><dt>The project is a hub</dt><dd>Tabs on a row of their own under its header: <em>Workspace</em>, <em>Repository</em> (pull requests,
+    issues, branches, pipelines and releases, with your own account), <em>Infrastructure</em>, <em>Access</em> and,
+    for administrators, <em>Settings</em>, now a page of its own. See <a href="/docs/home-and-projects/#work-project">The project's
+    tabs</a>.</dd></dl>
+  <dl><dt>A key for every project</dt><dd>Studio makes it from the name and six random characters
+    (<code>api-9usaf9</code>). It names the site, the previews, the Linux user and the databases, and never changes;
+    the name is free, so two clients may both have an "API". See <a href="/docs/projects/">A project</a>.</dd></dl>
+  <dl><dt>Home</dt><dd>An inbox across every project: conversations that ask something, failed or finished since
+    you last looked; failed workspaces and sites; what waits on each git account. New people get the three steps
+    that make Studio work for them. See <a href="/docs/home-and-projects/">Home &amp; the menu</a>.</dd></dl>
+  <dl><dt>Infrastructure attached to projects</dt><dd>A Droplet, a server, a zone, a Cipi app or a Boogle project
+    goes into a project's <em>Infrastructure</em> tab, with the roles that see it, the roles that act on it and the
+    actions they may run. Members never see the account behind it. See <a href="/docs/attached-infrastructure/">Attached to
+    projects</a>.</dd></dl>
+  <dl><dt>Navigation</dt><dd>The menu keeps its groups: <em>Studio</em> (Home, Projects), <em>Infrastructure</em>,
+    <em>Tools</em> (Git, SSH terminal, Password manager, Drive) and <em>Administration</em>. See <a href="/docs/home-and-projects/">The
+    menu</a>.</dd></dl>
+</div>
+<h3 id="accounts-and-git">Accounts and git<a class="anchor" href="#accounts-and-git" aria-label="Link to this section">#</a></h3>
+<div class="defs">
+  <dl><dt>Settings → Accounts</dt><dd>Your Claude, Git and SSH keys in one page, three tabs. Add, check and remove
+    your git accounts there, as many as you work with. See <a href="/docs/accounts/">Your accounts</a>.</dd></dl>
+  <dl><dt>Every git host, always</dt><dd>GitHub, GitLab, Bitbucket Cloud and Azure DevOps are all there for everyone,
+    and a project may live on any of them. A workspace commits with your account on the host of its repository, with
+    that account's name and email. See <a href="/docs/git-hosts/">The git hosts</a>.</dd></dl>
+  <dl><dt>Service accounts</dt><dd>The team's own tokens, in <em>Administration → Connectors → Git hosting</em>,
+    create repositories, register webhooks and deploy the sites, and keep doing it when an administrator leaves. See
+    <a href="/docs/git-hosts/#setup-git-service">Service accounts</a>.</dd></dl>
+  <dl><dt>Tools → Git</dt><dd>One dashboard across all your git accounts: pull requests waiting for your review,
+    issues, notifications, repositories with their branches, pipelines and releases. Review, merge, create. See
+    <a href="/docs/git/">Git</a>.</dd></dl>
+  <dl><dt>Several Claude accounts</dt><dd>Subscriptions, each signed in with Claude Code's own
+    <code>claude auth login</code> in your home on the server, and API keys, side by side; one is your default. The
+    account goes with every message, so a change needs no restart. See <a href="/docs/accounts/#setup-accounts-claude">Claude
+    accounts</a>.</dd></dl>
+  <dl><dt>Groups of projects</dt><dd>Your own groups (Personal, Work, Clients…), each with the Claude account and
+    the git account its projects use; a project may pick others. See <a href="/docs/accounts/#setup-groups">Groups of
+    projects</a>.</dd></dl>
+</div>
+<h3 id="the-agent-sees-delegates-and-works-apart">The agent sees, delegates and works apart<a class="anchor" href="#the-agent-sees-delegates-and-works-apart" aria-label="Link to this section">#</a></h3>
+<div class="defs">
+  <dl><dt>A browser for the agent</dt><dd>A headless Chromium on the server, signed in to the preview as you: Claude
+    opens pages, takes screenshots, reads the console and the failed requests. See <a href="/docs/agent/#work-browser">The
+    agent's browser</a>.</dd></dl>
+  <dl><dt>Screenshots in the chat</dt><dd>Images in tool results show as thumbnails under their call, full size on
+    a click, served only to who may read the conversation.</dd></dl>
+  <dl><dt>Subagents as cards</dt><dd>Each subagent is a card with its status, steps, time, screenshots and report;
+    those started together sit side by side. Studio adds <code>code-reviewer</code> and <code>browser-qa</code>. See
+    <a href="/docs/agent/">Subagents</a>.</dd></dl>
+  <dl><dt>Conversations in a sandbox</dt><dd>A git worktree of your workspace on its own branch, with a copy of the
+    database and a preview of its own. Several run at once; merge the one you keep, or push its branch. See
+    <a href="/docs/agent/#work-sandboxes">Sandboxes</a>.</dd></dl>
+  <dl><dt>A more readable Changes tab</dt><dd>Each file with an icon for its kind, its name in the colour of what
+    happened to it, and the lines it adds and removes. See <a href="/docs/right-pane/#work-history">Changes, history &amp;
+    branches</a>.</dd></dl>
+</div>
+<h3 id="infrastructure">Infrastructure<a class="anchor" href="#infrastructure" aria-label="Link to this section">#</a></h3>
+<div class="defs">
+  <dl><dt>Connectors</dt><dd>AWS, DigitalOcean, Hetzner Cloud, Cloudflare, Cipi, Boogle, Hackly and Johnny, driven through
+    their APIs, each with any number of accounts: servers, DNS, firewalls, volumes, databases, apps, deploys,
+    exceptions and security findings. For administrators. See <a href="/docs/connectors/">Connectors</a>.</dd></dl>
+  <dl><dt>Safe by default</dt><dd>Credentials are checked against the provider and stored encrypted; the pages ask
+    for the password again; every action is logged with who did it. Every connector starts off.</dd></dl>
+</div>
+<p>Upgrading from 1.1 needs nothing by hand. The update migrates: every membership keeps the role its person had,
+  existing projects keep their keys and their hosts, and the Claude account and git token each person had become
+  their first accounts in <em>Settings → Accounts</em>. It installs Playwright MCP and its Chromium, and gives every
+  bridge its new variables (<code>installer/upgrades/2.0.0.sh</code>). Worth doing once it is live: add a
+  <a href="/docs/git-hosts/#setup-git-service">service account</a> and choose it in each project's <em>Settings → General</em>, then
+  attach each project's servers and zones from the connectors' pages.</p>
+    </article>
+    <nav class="pager" aria-label="Next and previous">
+      <a class="prev" href="/docs/roles/"><small>← Previous</small>Roles</a>      <a class="next" href="/docs/git-hosts/"><small>Next →</small>The git hosts</a>    </nav>
+  </main>
+  <aside class="toc" aria-label="On this page">
+          <h5>On this page</h5>
+      <ul><li class="sub"><a href="#new-in-2-4-6-to-2-4-17">New in 2.4.6 to 2.4.17</a></li><li class="sub"><a href="#the-team-works-in-projects">The team works in projects</a></li><li class="sub"><a href="#accounts-and-git">Accounts and git</a></li><li class="sub"><a href="#the-agent-sees-delegates-and-works-apart">The agent sees, delegates and works apart</a></li><li class="sub"><a href="#infrastructure">Infrastructure</a></li></ul>
+        <a class="edit" href="https://github.com/andreapollastri/studio/edit/main/tools/docs-site/pages/whats-new.php"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Edit this page</a>
+  </aside>
+</div>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <a class="brand" href="/"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" class="logo-bg"/><g class="logo-fg"><circle cx="10.5" cy="17.5" r="5.5"/><circle cx="17" cy="13" r="7"/><circle cx="23.5" cy="17.5" r="5"/><rect x="5" y="18.5" width="23.5" height="6.5" rx="3.25"/></g><g class="logo-bg"><circle cx="17" cy="9.2" r="1.1"/><rect x="16.4" y="10" width="1.2" height="2.2" rx=".6"/><rect x="9.9" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="22.3" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="11.8" y="12" width="10.4" height="9.2" rx="2.4"/></g><g class="logo-fg"><circle cx="14.9" cy="15.6" r="1.25"/><circle cx="19.1" cy="15.6" r="1.25"/><rect x="14.6" y="18.4" width="4.8" height="1.15" rx=".575"/></g></svg><span>Studio</span></a>
+        <p>Your whole studio on one server.<br>Open source, MIT. Made in Milan by <a href="https://web.ap.it">Andrea Pollastri</a>.</p>
+      </div>
+      <div><h4>Start</h4><ul><li><a href="/docs/quickstart/">Quickstart</a></li><li><a href="/docs/how-it-works/">How it works</a></li><li><a href="/docs/roles/">Roles</a></li><li><a href="/docs/whats-new/">What’s new</a></li></ul></div>
+      <div><h4>Docs</h4><ul><li><a href="/docs/chat/">The chat</a></li><li><a href="/docs/accounts/">Your accounts</a></li><li><a href="/docs/connectors/">Connectors</a></li><li><a href="/docs/architecture/">Architecture</a></li></ul></div>
+      <div><h4>Project</h4><ul><li><a href="https://github.com/andreapollastri/studio">GitHub</a></li><li><a href="https://github.com/andreapollastri/studio/blob/main/CHANGELOG.md">Changelog</a></li><li><a href="https://github.com/andreapollastri/studio/releases">Releases</a></li><li><a href="https://github.com/andreapollastri/studio/issues">Issues</a></li></ul></div>
+      <div><h4>Family</h4><ul><li><a href="https://larapilot.web.ap.it/">Larapilot</a></li><li><a href="https://cipi.sh/">Cipi</a></li><li><a href="https://boogle.web.ap.it/">Boogle</a></li><li><a href="https://hackly.web.ap.it/">Hackly</a></li><li><a href="https://johnny.web.ap.it/">Johnny</a></li></ul></div>
+    </div>
+    <p class="footer-note">An independent project, not affiliated with or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic, PBC; Studio runs the Claude Code each person signs in to — see <a href="/docs/accounts/#setup-claude-terms">Anthropic’s terms</a>.</p>
+    <div class="footer-bottom"><span>© 2026 Andrea Pollastri · MIT License</span><span><a href="/llms.txt">llms.txt</a> · <a href="/sitemap.xml">Sitemap</a></span></div>
+  </div>
+</footer>
+<div class="search-dialog" role="dialog" aria-modal="true" aria-label="Search the docs" hidden>
+  <div class="search-panel">
+    <label class="search-input"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="sr-only">Search the docs</span><input type="search" placeholder="Search the docs — roles, connectors, commands…" autocomplete="off" spellcheck="false"></label>
+    <div class="search-results" role="listbox" aria-label="Results"></div>
+    <div class="search-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> to move</span><span><kbd>↵</kbd> to open</span><span><kbd>esc</kbd> to close</span></div>
+  </div>
+</div>
+<script src="/assets/site.js?v=ec1ea2fd53" defer></script>
+</body>
+</html>

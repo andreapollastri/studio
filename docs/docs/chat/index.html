@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The chat, permissions and skills — Studio</title>
+<meta name="description" content="The chat is Claude Code or Cursor with a face: permission cards, model, effort and mode, autopilot, plan only, skills as slash commands and Claude’s questions.">
+<link rel="canonical" href="https://studio.web.ap.it/docs/chat/">
+<meta name="author" content="Andrea Pollastri">
+<meta name="theme-color" content="#f7f9f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c1008" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Studio">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="The chat">
+<meta property="og:description" content="The chat is Claude Code or Cursor with a face: permission cards, model, effort and mode, autopilot, plan only, skills as slash commands and Claude’s questions.">
+<meta property="og:url" content="https://studio.web.ap.it/docs/chat/">
+<meta property="og:image" content="https://studio.web.ap.it/og/chat.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The chat — Studio, your whole studio on one server">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="The chat">
+<meta name="twitter:description" content="The chat is Claude Code or Cursor with a face: permission cards, model, effort and mode, autopilot, plan only, skills as slash commands and Claude’s questions.">
+<meta name="twitter:image" content="https://studio.web.ap.it/og/chat.png">
+<meta name="twitter:image:alt" content="The chat — Studio, your whole studio on one server">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
+<link rel="sitemap" type="application/xml" href="/sitemap.xml">
+<link rel="preload" href="/assets/fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=168ac9ab51">
+<script>(function(){try{var t=localStorage.getItem('studio-theme');}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://studio.web.ap.it/#website","url":"https://studio.web.ap.it/","name":"Studio","description":"Your whole studio on one server: each person’s own Claude Code, the team decides.","inLanguage":"en","publisher":{"@id":"https://web.ap.it/#andrea"}},{"@type":"Person","@id":"https://web.ap.it/#andrea","name":"Andrea Pollastri","url":"https://web.ap.it","sameAs":["https://github.com/andreapollastri"]},{"@type":"TechArticle","headline":"The chat","description":"The chat is Claude Code or Cursor with a face: permission cards, model, effort and mode, autopilot, plan only, skills as slash commands and Claude’s questions.","url":"https://studio.web.ap.it/docs/chat/","image":"https://studio.web.ap.it/og/chat.png","inLanguage":"en","dateModified":"2026-12-03","author":{"@id":"https://web.ap.it/#andrea"},"isPartOf":{"@id":"https://studio.web.ap.it/#website"},"about":{"@type":"SoftwareApplication","name":"Studio"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Studio","item":"https://studio.web.ap.it/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://studio.web.ap.it/docs/"},{"@type":"ListItem","position":3,"name":"The chat","item":"https://studio.web.ap.it/docs/chat/"}]}]}</script></head>
+<body class="layout-docs">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="header-in">
+    <a class="brand" href="/" aria-label="Studio — home"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" class="logo-bg"/><g class="logo-fg"><circle cx="10.5" cy="17.5" r="5.5"/><circle cx="17" cy="13" r="7"/><circle cx="23.5" cy="17.5" r="5"/><rect x="5" y="18.5" width="23.5" height="6.5" rx="3.25"/></g><g class="logo-bg"><circle cx="17" cy="9.2" r="1.1"/><rect x="16.4" y="10" width="1.2" height="2.2" rx=".6"/><rect x="9.9" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="22.3" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="11.8" y="12" width="10.4" height="9.2" rx="2.4"/></g><g class="logo-fg"><circle cx="14.9" cy="15.6" r="1.25"/><circle cx="19.1" cy="15.6" r="1.25"/><rect x="14.6" y="18.4" width="4.8" height="1.15" rx=".575"/></g></svg><span>Studio</span><span class="ver">v2.4.17</span></a>
+    <nav class="main-nav" aria-label="Main">
+      <a href="/docs/" aria-current="page">Docs</a><a href="/docs/quickstart/">Quickstart</a><a href="/docs/how-it-works/">How it works</a><a href="/docs/connectors/">Infrastructure</a><a href="/docs/whats-new/">What’s new</a>    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-btn" data-search aria-label="Search the docs"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="label">Search the docs…</span><kbd data-kbd>Ctrl K</kbd></button>
+      <a class="icon-btn" href="https://github.com/andreapollastri/studio" aria-label="Studio on GitHub"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg></a>
+      <button type="button" class="icon-btn" data-theme-toggle aria-label="Switch between light and dark"><svg class="theme-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="theme-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+      <button type="button" class="icon-btn menu-btn" data-menu aria-label="Menu" aria-expanded="false"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    </div>
+  </div>
+</header>
+<div class="docs">
+  <nav class="docs-nav" aria-label="Documentation">
+          <h5>Start</h5>
+      <ul><li><a href="/docs/">Overview</a></li><li><a href="/docs/quickstart/">Quickstart</a></li><li><a href="/docs/concepts/">Concepts</a></li><li><a href="/docs/how-it-works/">How it works</a></li><li><a href="/docs/roles/">Roles</a></li><li><a href="/docs/whats-new/">What’s new</a></li></ul>
+          <h5>Set up</h5>
+      <ul><li><a href="/docs/git-hosts/">The git hosts</a></li><li><a href="/docs/projects/">Projects</a></li><li><a href="/docs/people/">People</a></li><li><a href="/docs/accounts/">Your accounts</a></li><li><a href="/docs/project-settings/">Project settings</a></li><li><a href="/docs/email/">Email</a></li><li><a href="/docs/updates/">Updates &amp; the server</a></li><li><a href="/docs/security/">Security</a></li></ul>
+          <h5>Work</h5>
+      <ul><li><a href="/docs/home-and-projects/">Home &amp; the project</a></li><li><a href="/docs/chat/" aria-current="page">The chat</a></li><li><a href="/docs/right-pane/">The right pane</a></li><li><a href="/docs/agent/">Subagents, browser, sandboxes</a></li><li><a href="/docs/workspaces/">Workspaces &amp; clients</a></li></ul>
+          <h5>Infrastructure</h5>
+      <ul><li><a href="/docs/connectors/">Connectors</a></li><li><a href="/docs/attached-infrastructure/">Attached to projects</a></li><li><a href="/docs/clouds/">AWS, DigitalOcean, Hetzner, Cloudflare</a></li><li><a href="/docs/cipi/">Cipi</a></li><li><a href="/docs/boogle-hackly-johnny/">Boogle, Hackly, Johnny</a></li></ul>
+          <h5>Tools</h5>
+      <ul><li><a href="/docs/git/">Git</a></li><li><a href="/docs/ssh/">SSH terminal</a></li><li><a href="/docs/databases/">Databases</a></li><li><a href="/docs/passwords-and-drive/">Passwords &amp; drive</a></li><li><a href="/docs/backups/">Backups</a></li></ul>
+          <h5>Deep dive</h5>
+      <ul><li><a href="/docs/architecture/">Architecture</a></li><li><a href="/docs/server/">On the server</a></li><li><a href="/docs/configuration/">Configuration</a></li></ul>
+      </nav>
+  <main id="main" class="docs-main">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a><span aria-hidden="true">/</span><span>Work</span></nav>
+    <header class="docs-head">
+      <h1>The chat</h1>
+      <p class="lead">Three panes: your conversations, the chat, and the right pane with the preview, the changes, the terminal and the files. The chat is Claude Code or Cursor, with a face.</p>    </header>
+    <article class="prose">
+<figure class="shot"><div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>studio.dev.agency.test/p/shop-acme</span></div><a href="/img/shots/chat-tools-open.webp?v=ce72ea6022" data-zoom aria-label="Open the full screenshot: The chat with Details on: every command and its result expanded"><img src="/img/shots/chat-tools-open.webp?v=ce72ea6022" srcset="/img/shots/chat-tools-open-1080.webp?v=380e3a28ec 1080w, /img/shots/chat-tools-open.webp?v=ce72ea6022 2880w" sizes="(max-width: 980px) 100vw, 780px" width="2880" height="1920" alt="The chat with Details on: every command and its result expanded" loading="lazy" decoding="async"></a></div><figcaption><strong>Details.</strong> Each tool call is a row with the command or the file; <em>Details</em> expands them all with their results, and shows the agent's reasoning when the model emits it.</figcaption></figure>
+<div class="defs">
+  <dl><dt>Messages</dt><dd>Yours on the right. The agent's as prose, with Markdown rendered and code inline. System
+    notices, in red when something failed, say what to do.</dd></dl>
+  <dl><dt>Streaming</dt><dd>Text arrives as it is typed over Reverb and grows in the browser without asking the server.
+    Without a websocket the chat polls every few seconds while the agent works; when Reverb's socket drops, a short
+    banner says so. Nothing is lost either way.</dd></dl>
+  <dl><dt>Follow-ups</dt><dd>While a turn still runs, Enter (or <em>Queue</em>) keeps your next message on the
+    conversation and sends it when the turn ends; a further message joins the one waiting, after it. A chip shows
+    what is waiting: <em>Send now</em> (or ⌘/Ctrl+Enter) interrupts and sends it, with the draft after it, as soon as
+    the bridge is free; × drops it. The draft no longer comes back after a refresh.</dd></dl>
+  <dl><dt>Scroll</dt><dd>The transcript sticks to the bottom only when you were already near it. Reading earlier
+    messages while tools stream is left alone; <em>Jump to latest</em> brings you back.</dd></dl>
+  <dl><dt>Speed</dt><dd>A message reaches the bridge as soon as it is sent, never through the queue where workspaces
+    are built and sites deploy. Focusing the input starts Claude Code for the next turn already, with the model,
+    mode and account it will run on, so the first message after a pause does not wait for it to boot; the process
+    stays ten minutes after the last turn (<code>BRIDGE_IDLE_TTL</code>). The model and the effort of <em>Model &amp;
+    mode</em> weigh most on the rest: Sonnet or Haiku with a low effort answer quickest.</dd></dl>
+  <dl><dt>Sessions</dt><dd>A conversation keeps its agent session id. Close the laptop, come back tomorrow: the next
+    message resumes with the same memory (Claude keeps it across model or mode changes; switching between Claude and
+    Cursor starts the other CLI fresh). The title is the first message, trimmed.</dd></dl>
+  <dl><dt>Interrupt</dt><dd>Stops the current turn. The process is released; the next message resumes the session. If
+    Studio still said “working…” while the bridge had nothing running, the chat frees the conversation on its own
+    within a minute, with or without a websocket, and sends any queued follow-up.</dd></dl>
+  <dl><dt>Status bar</dt><dd>Chips for the state, the Claude or Cursor account the next message runs on, the model, the
+    effort (Claude) and the mode; a click opens <a href="#work-settings">Model &amp; mode</a>. A Claude subscription
+    shows its plan's usage (the five-hour window and the week); an API key, the estimated cost of the last turn.</dd></dl>
+  <dl><dt>Several at once</dt><dd>Open a new conversation for a separate topic. Conversations in your workspace share
+    its branch, so keep one piece of work per conversation, or start it in a <a href="/docs/agent/#work-sandboxes">sandbox</a>
+    of its own.</dd></dl>
+  <dl><dt>Screenshots</dt><dd>Images in a tool's result, such as a <a href="/docs/agent/#work-browser">browser</a> screenshot or
+    a picture the agent read, show as thumbnails under the call; a click opens one full size.</dd></dl>
+  <dl><dt>The list</dt><dd>A dot per conversation: amber while the agent works, blue when it asks you something, red
+    when it failed, green when it finished since you last opened it. The bin deletes one, after a confirmation; only
+    its owner can.</dd></dl>
+</div>
+<figure class="shot"><div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>studio.dev.agency.test/p/shop-acme</span></div><a href="/img/shots/chat-dark.webp?v=3d1b31df5a" data-zoom aria-label="Open the full screenshot: The same conversation in dark mode"><img src="/img/shots/chat-dark.webp?v=3d1b31df5a" srcset="/img/shots/chat-dark-1080.webp?v=1f57344b40 1080w, /img/shots/chat-dark.webp?v=3d1b31df5a 2880w" sizes="(max-width: 980px) 100vw, 780px" width="2880" height="1920" alt="The same conversation in dark mode" loading="lazy" decoding="async"></a></div><figcaption><strong>Light or dark.</strong> Studio follows the system appearance, or the choice in <em>Settings → Appearance</em>; the editor in the Files tab follows it too.</figcaption></figure>
+<h2 id="work-permissions">Permissions<a class="anchor" href="#work-permissions" aria-label="Link to this section">#</a></h2>
+<figure class="shot clip-figure"><div class="clips clips-single" data-clips><figure class="clips-player"><div class="clips-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="clips-url" data-clips-url>studio.dev.agency.test/p/shop-acme</span><span class="clips-ctl"><button type="button" data-clips-prev aria-label="Previous screen"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><button type="button" data-clips-pp aria-label="Pause"><svg class="pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h3v16H7zM14 4h3v16h-3z"/></svg><svg class="play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></button><button type="button" data-clips-next aria-label="Next screen"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button><button type="button" data-clips-full aria-label="Full screen"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button></span></div><div class="clips-stage" role="img" aria-label="Approve what matters: A permission card before anything risky"><img class="clips-img on" src="/img/shots/chat-permission.webp?v=07e9fae838" alt="" decoding="async"><img class="clips-img" alt="" decoding="async"><div class="clips-cursor" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6.2 1.6L9.8 19 5 3z" fill="#fff" stroke="#111a08" stroke-width="1.4" stroke-linejoin="round"/></svg></div><button type="button" class="clips-big" data-clips-pp aria-label="Play"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></button></div><figcaption class="clips-cap"><span class="clips-steps" data-clips-steps></span><span class="clips-title" data-clips-title>Approve what matters</span><span class="clips-text" aria-live="polite" data-clips-cap>Implementation starts on a branch. Tests, linters and the asset build run on their own.</span></figcaption></figure><ul class="clips-fallback"><li>Implementation starts on a branch. Tests, linters and the asset build run on their own.</li><li>Before wiping the workspace database, Claude asks: migrate:fresh --seed.</li><li>Allow runs it once. Always allow, for good on this project. Deny says no.</li><li>Model &amp; mode: the agent, the model and the effort, per conversation.</li><li>And how much it may do before asking: ask first, edits allowed, autopilot, or plan only.</li></ul><script type="application/json" class="clips-data">{"clips":{"approve":{"title":"Approve what matters","sub":"A permission card before anything risky","shots":[{"img":"chat-permission","cam":[1,0.5,0],"cur":[0.5,0.62],"cap":"Implementation starts on a branch. Tests, linters and the asset build run on their own.","ms":2600},{"img":"chat-permission","cam":[1.7,0.42,0.8],"cur":[0.4,0.785],"cap":"Before wiping the workspace database, Claude asks: migrate:fresh --seed.","ms":2800},{"img":"chat-permission","cam":[1.8,0.4,0.82],"cur":[0.252,0.854],"click":true,"cap":"Allow runs it once. Always allow, for good on this project. Deny says no.","ms":2800},{"img":"chat-settings","cam":[1.3,0.5,0.4],"cur":[0.6,0.49],"cap":"Model & mode: the agent, the model and the effort, per conversation.","ms":2800},{"img":"chat-settings","cam":[1.6,0.5,0.82],"cur":[0.367,0.873],"click":true,"cap":"And how much it may do before asking: ask first, edits allowed, autopilot, or plan only.","ms":3000}]}},"order":["approve"],"imgs":{"chat-permission":{"src":"/img/shots/chat-permission.webp?v=07e9fae838","ar":0.66667,"url":"studio.dev.agency.test/p/shop-acme"},"chat-settings":{"src":"/img/shots/chat-settings.webp?v=603c133d61","ar":0.66667,"url":"studio.dev.agency.test/p/shop-acme"}}}</script></div><figcaption><strong>In motion.</strong> A permission card before <code>migrate:fresh --seed</code>, and the modes of <em>Model &amp; mode</em> that decide what asks first.</figcaption></figure><p>Claude Code asks before running a tool its mode does not allow outright. In Studio the question is a card.</p>
+<p>The card names the tool, shows the command or the file, and the reason when Claude gives one. <strong>Allow</strong>
+  runs it with the input shown; <strong>Deny</strong> tells Claude the person declined, and the turn continues from
+  there. While a question is open the conversation is marked <em>waiting for permission</em> in the sidebar, so a
+  teammate glancing at the list sees who is blocked on whom.</p>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Preset</th><th>Claude Code mode</th><th>What runs without asking</th></tr></thead>
+    <tbody>
+      <tr><td>PM</td><td><code>default</code></td><td>Reads and the tools Claude Code auto-approves; edits and commands ask</td></tr>
+      <tr><td>Developer, Administrator</td><td><code>acceptEdits</code></td><td>File edits in the workspace; commands ask</td></tr>
+      <tr><td>Client</td><td><code>plan</code></td><td>Nothing: a client cannot chat, the preset only applies if the role changes</td></tr>
+    </tbody>
+  </table>
+</div>
+<p>Bypass mode is disabled in every workspace by the managed settings. A question left unanswered when a turn ends is
+  closed as denied. The decision, who took it and when, is stored with the conversation. The
+  <a href="/docs/agent/#work-browser">agent's browser</a> never asks to look (open a page, take a screenshot, read the console);
+  clicking and typing in it ask unless the mode allows edits.</p>
+<h2 id="work-settings">Model, effort, autopilot<a class="anchor" href="#work-settings" aria-label="Link to this section">#</a></h2>
+<p>Each conversation chooses the agent (Claude or Cursor) and how it runs. <em>Model &amp; mode</em> in the chat header opens the dialog; the choice applies from the next message. Claude keeps the conversation’s memory when you change model or mode; switching between Claude and Cursor starts the other CLI fresh.</p>
+<figure class="shot"><div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>studio.dev.agency.test/p/shop-acme</span></div><a href="/img/shots/chat-settings.webp?v=603c133d61" data-zoom aria-label="Open the full screenshot: The Model &amp; mode dialog: model select, effort select, four modes"><img src="/img/shots/chat-settings.webp?v=603c133d61" srcset="/img/shots/chat-settings-1080.webp?v=1a4eed5482 1080w, /img/shots/chat-settings.webp?v=603c133d61 2880w" sizes="(max-width: 980px) 100vw, 780px" width="2880" height="1920" alt="The Model &amp; mode dialog: model select, effort select, four modes" loading="lazy" decoding="async"></a></div><figcaption><strong>Model &amp; mode.</strong> Agent, models from that agent, effort (Claude) and the permission mode of this conversation; below, the MCP servers and Studio tools this chat gets.</figcaption></figure>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Setting</th><th>Choices</th><th>Becomes</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Agent</strong></td><td>Claude Code, or Cursor’s CLI on your Cursor subscription</td><td>the bridge’s agent for the turn</td></tr>
+      <tr><td><strong>Model (Claude)</strong></td><td>Loaded live from the workspace bridge: Anthropic’s Models API when the conversation uses an API key, else a Claude Code gateway cache if present, else Default plus the <code>fable</code> / <code>opus</code> / <code>sonnet</code> / <code>haiku</code> aliases. <code>config/studio.php</code> is the fallback and label hints when the bridge cannot list</td><td><code>--model</code></td></tr>
+      <tr><td><strong>Effort</strong></td><td>Default, low, medium, high, extra high (<code>xhigh</code>), max: how much Claude thinks before it answers. Cursor has no separate effort here</td><td><code>--effort</code> (Claude only)</td></tr>
+      <tr><td><strong>Model (Cursor)</strong></td><td>Loaded live with <code>agent models</code> for the signed-in Cursor account (Auto first). Your plan still decides what the CLI will accept; <code>cursor_models</code> in <code>config/studio.php</code> is only the fallback</td><td><code>--model</code>, with <code>--approve-mcps</code> and <code>--sandbox disabled</code></td></tr>
+      <tr><td><strong>Ask before actions</strong></td><td>Claude asks before edits and before commands it may not run on its own (below); on Cursor, ask mode</td><td><code>--permission-mode default</code> / Cursor <code>--mode ask</code></td></tr>
+      <tr><td><strong>Ask, edits allowed</strong></td><td>File edits in the workspace run; commands still ask (Claude). On Cursor, the CLI acts with <code>--force</code></td><td><code>acceptEdits</code></td></tr>
+      <tr><td><strong>Autopilot</strong></td><td>No questions: Claude Code's classifier reviews each action before it runs; the turn goes to the end on its own</td><td><code>auto</code></td></tr>
+      <tr><td><strong>Plan only</strong></td><td>Reads, reasons and proposes; changes nothing</td><td><code>plan</code></td></tr>
+    </tbody>
+  </table>
+</div>
+<p>Which modes a person may pick follows their role on the project: <code>modes_by_role</code> in
+  <code>config/studio.php</code>; the role's starting mode is <code>permission_mode</code>. Bypass mode, the one with no review at all, is not offered and is disabled in
+  every workspace by the managed settings: autopilot is as far as it goes.</p>
+<h3 id="studio-tools">Studio tools<a class="anchor" href="#studio-tools" aria-label="Link to this section">#</a></h3>
+<p>Claude Code gets Studio’s own subagents on every turn: <code>code-reviewer</code> on the diff,
+  <code>test-runner</code> on Pest / PHPUnit / npm / Vitest / Playwright when present, and
+  <code>browser-qa</code> when the project’s <a href="/docs/project-settings/#setup-settings-agent">browser</a> is on. The repository’s
+  <code>.claude/agents</code> still apply and win on a shared name. Browser and sandboxes are project settings under
+  <em>Agent</em>, on by default.</p>
+<h3 id="what-runs-without-asking">What runs without asking<a class="anchor" href="#what-runs-without-asking" aria-label="Link to this section">#</a></h3>
+<p>In every mode but <em>Plan only</em>, three things run without a card: Claude Code's own read-only commands
+  (<code>ls</code>, <code>cat</code>, <code>grep</code>, <code>git status</code>, <code>git diff</code>…); the everyday
+  commands of the person's role, <code>allowed_tools</code> in <code>config/studio.php</code> (Pest, PHPUnit, Dusk,
+  Pint, PHPStan, Vitest, Playwright, Cypress, <code>composer install</code>, <code>npm ci</code>,
+  <code>npm run build</code>, <code>git add</code> / <code>commit</code> / <code>status</code> / <code>diff</code> /
+  <code>log</code>, nothing that leaves the workspace); and what the person allowed for good.</p>
+<p><strong>Always allow</strong> on a permission card runs the command and stops asking for it on that project, for
+  that person: the rule Claude Code suggests (<code>composer require …</code>, any package), or, for a plain command,
+  its runner and name with any arguments. A line with shell syntax (<code>&amp;&amp;</code>, pipes, redirections) gets no
+  such button: it asks each time. The running conversation stops asking at once, and every later one gets the rule
+  as <code>--allowedTools</code>. The rules are listed under <em>Runs without asking</em> in <em>Model &amp; mode</em>,
+  where <strong>×</strong> takes one back.</p>
+<h2 id="work-skills">Skills &amp; Claude's questions<a class="anchor" href="#work-skills" aria-label="Link to this section">#</a></h2>
+<p>The chat is Claude Code: a skill is a slash command typed in the input, and Claude's questions come back as a card to answer.</p>
+<h3 id="skills">Skills<a class="anchor" href="#skills" aria-label="Link to this section">#</a></h3>
+<p>Type <code>/larapilot-inception</code>, <code>/larapilot-triage</code>, <code>/larapilot-plan</code>,
+  <code>/larapilot-implement</code>, <code>/larapilot-review</code> or any other skill, with the request after it, as
+  you would in the terminal. Larapilot projects keep their own skills in
+  <code>.larapilot/skills/&lt;name&gt;/SKILL.md</code>, committed with the code, and skills in Claude Code's own
+  <code>.claude/skills/</code> count too: <code>/acme-predeploy-gate</code> works the same way. Add one from the chat
+  with <code>/larapilot-custom-skill</code>; commit, and every workspace has it at the next start.</p>
+<figure class="shot"><div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>studio.dev.agency.test/p/shop-acme</span></div><a href="/img/shots/chat-skills.webp?v=bbd88905ff" data-zoom aria-label="Open the full screenshot: The chat input with /lara typed and the menu of the Larapilot skills above it, each with its description"><img src="/img/shots/chat-skills.webp?v=bbd88905ff" srcset="/img/shots/chat-skills-1080.webp?v=a99f9cdfe7 1080w, /img/shots/chat-skills.webp?v=bbd88905ff 2880w" sizes="(max-width: 980px) 100vw, 780px" width="2880" height="1920" alt="The chat input with /lara typed and the menu of the Larapilot skills above it, each with its description" loading="lazy" decoding="async"></a></div><figcaption><strong>"/" lists them.</strong> Typed at the start of the input, a slash opens what this conversation can start, filtered as you type: <kbd>⏎</kbd> or a click starts the highlighted one, <kbd>Tab</kbd> writes it so a request can follow, <kbd>Esc</kbd> closes the list.</figcaption></figure><p>The list holds the repository's skills (<code>.larapilot/skills</code>, <code>.claude/skills</code>) and commands
+  (<code>.claude/commands/*.md</code>, a folder giving <code>folder:name</code>), then your own in your Claude folder
+  (<code>~/.claude/skills</code>, <code>~/.claude/commands</code>) on the server, those Claude Code syncs from your
+  account included (<code>~/.claude/skills/synced</code>); in a sandbox, the sandbox's. When none can be read, the
+  menu says why. Studio
+  reads it through the bridge the first time you type a slash, and again after a minute. Everywhere else in the input,
+  <kbd>⏎</kbd> sends and <kbd>⇧</kbd>+<kbd>⏎</kbd> starts a new line.</p>
+<h3 id="claude-s-questions">Claude's questions<a class="anchor" href="#claude-s-questions" aria-label="Link to this section">#</a></h3>
+<p>When a skill needs a decision (the effort of a Larapilot setup, how fine the backlog is, the Git mode), Claude asks
+  with its question tool and the chat shows a card: each question with its options and what they mean, one choice or
+  several where the question allows it, and a field for an answer of your own. <em>Answer</em> sends the choices back to
+  the same turn and Claude goes on; <em>Skip</em> lets it go on with its own judgement and say what it chose. The
+  conversation waits for the card like it waits for a permission.</p>
+<p>Questions reach you in <em>Ask before actions</em>, <em>Ask, edits allowed</em> and <em>Plan only</em>. Two cases
+  keep them from you, both Claude Code's own: in <em>Autopilot</em> nothing waits for a person, so a question is
+  refused and Claude goes on with its own choice; and a subagent cannot ask at all, so a skill that hands its
+  interview to a subagent never shows the card. When Claude Code refuses a question, the chat says so in a notice,
+  with what to do, instead of going on in silence; in Autopilot it also says which tools the classifier stopped.</p>
+    </article>
+    <nav class="pager" aria-label="Next and previous">
+      <a class="prev" href="/docs/home-and-projects/"><small>← Previous</small>Home &amp; the project</a>      <a class="next" href="/docs/right-pane/"><small>Next →</small>The right pane</a>    </nav>
+  </main>
+  <aside class="toc" aria-label="On this page">
+          <h5>On this page</h5>
+      <ul><li class=""><a href="#work-permissions">Permissions</a></li><li class=""><a href="#work-settings">Model, effort, autopilot</a></li><li class="sub"><a href="#studio-tools">Studio tools</a></li><li class="sub"><a href="#what-runs-without-asking">What runs without asking</a></li><li class=""><a href="#work-skills">Skills &amp; Claude&#039;s questions</a></li><li class="sub"><a href="#skills">Skills</a></li><li class="sub"><a href="#claude-s-questions">Claude&#039;s questions</a></li></ul>
+        <a class="edit" href="https://github.com/andreapollastri/studio/edit/main/tools/docs-site/pages/chat.php"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Edit this page</a>
+  </aside>
+</div>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <a class="brand" href="/"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" class="logo-bg"/><g class="logo-fg"><circle cx="10.5" cy="17.5" r="5.5"/><circle cx="17" cy="13" r="7"/><circle cx="23.5" cy="17.5" r="5"/><rect x="5" y="18.5" width="23.5" height="6.5" rx="3.25"/></g><g class="logo-bg"><circle cx="17" cy="9.2" r="1.1"/><rect x="16.4" y="10" width="1.2" height="2.2" rx=".6"/><rect x="9.9" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="22.3" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="11.8" y="12" width="10.4" height="9.2" rx="2.4"/></g><g class="logo-fg"><circle cx="14.9" cy="15.6" r="1.25"/><circle cx="19.1" cy="15.6" r="1.25"/><rect x="14.6" y="18.4" width="4.8" height="1.15" rx=".575"/></g></svg><span>Studio</span></a>
+        <p>Your whole studio on one server.<br>Open source, MIT. Made in Milan by <a href="https://web.ap.it">Andrea Pollastri</a>.</p>
+      </div>
+      <div><h4>Start</h4><ul><li><a href="/docs/quickstart/">Quickstart</a></li><li><a href="/docs/how-it-works/">How it works</a></li><li><a href="/docs/roles/">Roles</a></li><li><a href="/docs/whats-new/">What’s new</a></li></ul></div>
+      <div><h4>Docs</h4><ul><li><a href="/docs/chat/">The chat</a></li><li><a href="/docs/accounts/">Your accounts</a></li><li><a href="/docs/connectors/">Connectors</a></li><li><a href="/docs/architecture/">Architecture</a></li></ul></div>
+      <div><h4>Project</h4><ul><li><a href="https://github.com/andreapollastri/studio">GitHub</a></li><li><a href="https://github.com/andreapollastri/studio/blob/main/CHANGELOG.md">Changelog</a></li><li><a href="https://github.com/andreapollastri/studio/releases">Releases</a></li><li><a href="https://github.com/andreapollastri/studio/issues">Issues</a></li></ul></div>
+      <div><h4>Family</h4><ul><li><a href="https://larapilot.web.ap.it/">Larapilot</a></li><li><a href="https://cipi.sh/">Cipi</a></li><li><a href="https://boogle.web.ap.it/">Boogle</a></li><li><a href="https://hackly.web.ap.it/">Hackly</a></li><li><a href="https://johnny.web.ap.it/">Johnny</a></li></ul></div>
+    </div>
+    <p class="footer-note">An independent project, not affiliated with or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic, PBC; Studio runs the Claude Code each person signs in to — see <a href="/docs/accounts/#setup-claude-terms">Anthropic’s terms</a>.</p>
+    <div class="footer-bottom"><span>© 2026 Andrea Pollastri · MIT License</span><span><a href="/llms.txt">llms.txt</a> · <a href="/sitemap.xml">Sitemap</a></span></div>
+  </div>
+</footer>
+<div class="search-dialog" role="dialog" aria-modal="true" aria-label="Search the docs" hidden>
+  <div class="search-panel">
+    <label class="search-input"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="sr-only">Search the docs</span><input type="search" placeholder="Search the docs — roles, connectors, commands…" autocomplete="off" spellcheck="false"></label>
+    <div class="search-results" role="listbox" aria-label="Results"></div>
+    <div class="search-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> to move</span><span><kbd>↵</kbd> to open</span><span><kbd>esc</kbd> to close</span></div>
+  </div>
+</div>
+<script src="/assets/site.js?v=ec1ea2fd53" defer></script>
+</body>
+</html>
