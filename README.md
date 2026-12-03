@@ -15,7 +15,8 @@
 <a href="#install-on-a-vps">Install</a> ·
 <a href="#screenshots">Screenshots</a> ·
 <a href="https://studio.web.ap.it/docs/whats-new/">What's new</a> ·
-<a href="#claude-code-and-anthropics-terms">Anthropic's terms</a>
+<a href="#claude-code-and-anthropics-terms">Anthropic's terms</a> ·
+<a href="#cursor-and-its-terms">Cursor's terms</a>
 </p>
 
 One Ubuntu server, one script, one wildcard DNS record. Studio is where an agency or a product team runs its

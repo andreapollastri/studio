@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Your accounts: Claude, git and SSH keys — Studio</title>
-<meta name="description" content="Each person brings their own Claude subscription or API key, git accounts and SSH keys, stored encrypted and handed only to their own workspaces.">
+<title>Your accounts: Claude, Cursor, git and SSH keys — Studio</title>
+<meta name="description" content="Each person brings their own Claude subscription or API key, Cursor subscription, git accounts and SSH keys, stored encrypted and handed only to their own workspaces.">
 <link rel="canonical" href="https://studio.web.ap.it/docs/accounts/">
 <meta name="author" content="Andrea Pollastri">
 <meta name="theme-color" content="#f7f9f2" media="(prefers-color-scheme: light)">
@@ -13,7 +13,7 @@
 <meta property="og:site_name" content="Studio">
 <meta property="og:locale" content="en_US">
 <meta property="og:title" content="Your accounts">
-<meta property="og:description" content="Each person brings their own Claude subscription or API key, git accounts and SSH keys, stored encrypted and handed only to their own workspaces.">
+<meta property="og:description" content="Each person brings their own Claude subscription or API key, Cursor subscription, git accounts and SSH keys, stored encrypted and handed only to their own workspaces.">
 <meta property="og:url" content="https://studio.web.ap.it/docs/accounts/">
 <meta property="og:image" content="https://studio.web.ap.it/og/accounts.png">
 <meta property="og:image:type" content="image/png">
@@ -22,7 +22,7 @@
 <meta property="og:image:alt" content="Your accounts — Studio, your whole studio on one server">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Your accounts">
-<meta name="twitter:description" content="Each person brings their own Claude subscription or API key, git accounts and SSH keys, stored encrypted and handed only to their own workspaces.">
+<meta name="twitter:description" content="Each person brings their own Claude subscription or API key, Cursor subscription, git accounts and SSH keys, stored encrypted and handed only to their own workspaces.">
 <meta name="twitter:image" content="https://studio.web.ap.it/og/accounts.png">
 <meta name="twitter:image:alt" content="Your accounts — Studio, your whole studio on one server">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -34,7 +34,7 @@
 <link rel="preload" href="/assets/fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v=168ac9ab51">
 <script>(function(){try{var t=localStorage.getItem('studio-theme');}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://studio.web.ap.it/#website","url":"https://studio.web.ap.it/","name":"Studio","description":"Your whole studio on one server: each person’s own Claude Code, the team decides.","inLanguage":"en","publisher":{"@id":"https://web.ap.it/#andrea"}},{"@type":"Person","@id":"https://web.ap.it/#andrea","name":"Andrea Pollastri","url":"https://web.ap.it","sameAs":["https://github.com/andreapollastri"]},{"@type":"TechArticle","headline":"Your accounts","description":"Each person brings their own Claude subscription or API key, git accounts and SSH keys, stored encrypted and handed only to their own workspaces.","url":"https://studio.web.ap.it/docs/accounts/","image":"https://studio.web.ap.it/og/accounts.png","inLanguage":"en","dateModified":"2026-12-03","author":{"@id":"https://web.ap.it/#andrea"},"isPartOf":{"@id":"https://studio.web.ap.it/#website"},"about":{"@type":"SoftwareApplication","name":"Studio"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Studio","item":"https://studio.web.ap.it/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://studio.web.ap.it/docs/"},{"@type":"ListItem","position":3,"name":"Your accounts","item":"https://studio.web.ap.it/docs/accounts/"}]}]}</script></head>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://studio.web.ap.it/#website","url":"https://studio.web.ap.it/","name":"Studio","description":"Your whole studio on one server: each person’s own Claude Code, the team decides.","inLanguage":"en","publisher":{"@id":"https://web.ap.it/#andrea"}},{"@type":"Person","@id":"https://web.ap.it/#andrea","name":"Andrea Pollastri","url":"https://web.ap.it","sameAs":["https://github.com/andreapollastri"]},{"@type":"TechArticle","headline":"Your accounts","description":"Each person brings their own Claude subscription or API key, Cursor subscription, git accounts and SSH keys, stored encrypted and handed only to their own workspaces.","url":"https://studio.web.ap.it/docs/accounts/","image":"https://studio.web.ap.it/og/accounts.png","inLanguage":"en","dateModified":"2026-12-03","author":{"@id":"https://web.ap.it/#andrea"},"isPartOf":{"@id":"https://studio.web.ap.it/#website"},"about":{"@type":"SoftwareApplication","name":"Studio"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Studio","item":"https://studio.web.ap.it/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://studio.web.ap.it/docs/"},{"@type":"ListItem","position":3,"name":"Your accounts","item":"https://studio.web.ap.it/docs/accounts/"}]}]}</script></head>
 <body class="layout-docs">
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
@@ -69,7 +69,7 @@
     <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a><span aria-hidden="true">/</span><span>Set up</span></nav>
     <header class="docs-head">
       <h1>Your accounts</h1>
-      <p class="lead">Each person brings their own accounts, as many as they work with, stored encrypted and handed only to their own workspaces. <em>Settings → Accounts</em> (<em>My accounts</em> in the user menu; the old address <code>settings/connections</code> redirects there) has three tabs: <em>Claude</em>, <em>Git</em> and <em>SSH keys</em>. Groups of projects say which accounts each project uses.</p>    </header>
+      <p class="lead">Each person brings their own accounts, as many as they work with, stored encrypted and handed only to their own workspaces. <em>Settings → Accounts</em> (<em>My accounts</em> in the user menu; the old address <code>settings/connections</code> redirects there) has a tab for each: <em>Claude</em>, <em>Cursor</em>, <em>Git</em> and <em>SSH keys</em>. Groups of projects say which accounts each project uses.</p>    </header>
     <article class="prose">
 <h3 id="setup-accounts-claude">Claude accounts<a class="anchor" href="#setup-accounts-claude" aria-label="Link to this section">#</a></h3>
 <figure class="shot"><div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>studio.dev.agency.test/settings/accounts</span></div><a href="/img/shots/accounts.webp?v=2b978a3359" data-zoom aria-label="Open the full screenshot: Settings → Accounts, Claude tab: subscriptions and an API key, one marked default, with their state"><img src="/img/shots/accounts.webp?v=2b978a3359" srcset="/img/shots/accounts-1080.webp?v=017f7c6dce 1080w, /img/shots/accounts.webp?v=2b978a3359 2880w" sizes="(max-width: 980px) 100vw, 780px" width="2880" height="2200" alt="Settings → Accounts, Claude tab: subscriptions and an API key, one marked default, with their state" loading="lazy" decoding="async"></a></div><figcaption><strong>Settings → Accounts → Claude.</strong> Every subscription and API key, which one is the default, and whether each is signed in.</figcaption></figure><p>Subscriptions and API keys, side by side; one is your <strong>default</strong>. For a Claude Pro, Max or Team plan,
@@ -111,6 +111,36 @@
     Claude Code are trademarks of Anthropic, PBC, named here to say what Studio runs.</li>
 </ul>
 <p>This is not legal advice: for an installation others will use, read the page above and, in doubt, ask Anthropic.</p>
+<h3 id="setup-accounts-cursor">Cursor subscriptions<a class="anchor" href="#setup-accounts-cursor" aria-label="Link to this section">#</a></h3>
+<p>A conversation can run on Cursor instead of Claude, chosen in <a href="/docs/chat/#work-settings">Model &amp; mode</a>.
+  <em>Settings → Accounts → Cursor</em> keeps your Cursor subscriptions, as many as you have, each one yours alone.
+  <em>Add a Cursor subscription</em> asks for a name and opens a terminal with Cursor's own <code>agent login</code>,
+  running as you in your home on the server, in a folder of its own for that subscription (<code>~/.cursor</code> for
+  the first, <code>~/.cursor-&lt;name&gt;</code> for the others). Open the sign-in page the terminal prints, approve with
+  the Cursor account of that subscription, and come back: the terminal finishes on its own when Cursor has accepted
+  the sign-in, and nothing is pasted into Studio. Studio shows the terminal and takes no part in the sign-in; it asks
+  the CLI (<code>agent status</code>) whether you are signed in, and that is all it knows. An API key is not a
+  subscription: it is billed apart, and Studio does not keep one.</p>
+<h3 id="setup-cursor-terms">Cursor's terms<a class="anchor" href="#setup-cursor-terms" aria-label="Link to this section">#</a></h3>
+<p>Studio runs the unmodified Cursor CLI that Cursor publishes (<code>agent login</code>, <code>agent status</code>,
+  <code>agent logout</code>), and nothing stands between the person, that binary and Cursor. What that asks of
+  everyone involved:</p>
+<ul>
+  <li><strong>Each person authenticates with their own account, and their use is billed to them.</strong> The sign-in
+    is their own <code>agent login</code> in their own home. Studio never pays for, resells or brokers Cursor on
+    anyone's behalf: it holds no subscription and no API key.</li>
+  <li><strong>A subscription is personal.</strong> One plan used by several people through Studio would be sharing the
+    login. For a team, a seat per person.</li>
+  <li><strong>Nothing in the CLI is modified.</strong> The server installs it from Cursor's own installer, and the login
+    in every <code>~/.cursor*</code> folder is read by the CLI alone: denied to the agent, never read, copied or logged
+    by Studio, its bridge or its helper.</li>
+  <li><strong>Studio is an independent project</strong>, not affiliated with or endorsed by Anysphere. Cursor is a
+    trademark of Anysphere, Inc., named here to say what Studio runs.</li>
+</ul>
+<p>Cursor has not published a page that says, as Anthropic does for Claude Code, that the CLI may run on a hosted
+  platform. The CLI is documented for the machine it runs on, including a remote one, and its use draws on the
+  subscription: that is the shape Studio follows. This is not legal advice: for an installation others will use, read
+  <a href="https://cursor.com/terms-of-service">Cursor's terms</a> and, in doubt, ask Cursor.</p>
 <h3 id="setup-accounts-git">Git accounts<a class="anchor" href="#setup-accounts-git" aria-label="Link to this section">#</a></h3>
 <figure class="shot"><div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>studio.dev.agency.test/settings/accounts</span></div><a href="/img/shots/accounts-git.webp?v=c8d38b03f8" data-zoom aria-label="Open the full screenshot: Settings → Accounts, Git tab: git accounts with their host, login and commit identity"><img src="/img/shots/accounts-git.webp?v=c8d38b03f8" srcset="/img/shots/accounts-git-1080.webp?v=9da26b960f 1080w, /img/shots/accounts-git.webp?v=c8d38b03f8 2880w" sizes="(max-width: 980px) 100vw, 780px" width="2880" height="1800" alt="Settings → Accounts, Git tab: git accounts with their host, login and commit identity" loading="lazy" decoding="async"></a></div><figcaption><strong>Settings → Accounts → Git.</strong> Each account with its host, its login, the name and email its commits carry, and the state of its token.</figcaption></figure><p><em>Add an account</em>: the host (GitHub, GitLab, Bitbucket Cloud or Azure DevOps), a name and the token, with
   the scopes in <a href="/docs/git-hosts/">The git hosts</a> (and the address of a self-managed GitLab or of the Azure
@@ -148,7 +178,7 @@
   </main>
   <aside class="toc" aria-label="On this page">
           <h5>On this page</h5>
-      <ul><li class="sub"><a href="#setup-accounts-claude">Claude accounts</a></li><li class="sub"><a href="#setup-claude-terms">Anthropic&#039;s terms</a></li><li class="sub"><a href="#setup-accounts-git">Git accounts</a></li><li class="sub"><a href="#setup-ssh-keys">SSH keys</a></li><li class="sub"><a href="#setup-groups">Groups of projects</a></li></ul>
+      <ul><li class="sub"><a href="#setup-accounts-claude">Claude accounts</a></li><li class="sub"><a href="#setup-claude-terms">Anthropic&#039;s terms</a></li><li class="sub"><a href="#setup-accounts-cursor">Cursor subscriptions</a></li><li class="sub"><a href="#setup-cursor-terms">Cursor&#039;s terms</a></li><li class="sub"><a href="#setup-accounts-git">Git accounts</a></li><li class="sub"><a href="#setup-ssh-keys">SSH keys</a></li><li class="sub"><a href="#setup-groups">Groups of projects</a></li></ul>
         <a class="edit" href="https://github.com/andreapollastri/studio/edit/main/tools/docs-site/pages/accounts.php"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Edit this page</a>
   </aside>
 </div>
@@ -164,7 +194,7 @@
       <div><h4>Project</h4><ul><li><a href="https://github.com/andreapollastri/studio">GitHub</a></li><li><a href="https://github.com/andreapollastri/studio/blob/main/CHANGELOG.md">Changelog</a></li><li><a href="https://github.com/andreapollastri/studio/releases">Releases</a></li><li><a href="https://github.com/andreapollastri/studio/issues">Issues</a></li></ul></div>
       <div><h4>Family</h4><ul><li><a href="https://larapilot.web.ap.it/">Larapilot</a></li><li><a href="https://cipi.sh/">Cipi</a></li><li><a href="https://boogle.web.ap.it/">Boogle</a></li><li><a href="https://hackly.web.ap.it/">Hackly</a></li><li><a href="https://johnny.web.ap.it/">Johnny</a></li></ul></div>
     </div>
-    <p class="footer-note">An independent project, not affiliated with or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic, PBC; Studio runs the Claude Code each person signs in to — see <a href="/docs/accounts/#setup-claude-terms">Anthropic’s terms</a>.</p>
+    <p class="footer-note">An independent project, not affiliated with or endorsed by Anthropic or Anysphere. Claude and Claude Code are trademarks of Anthropic, PBC; Cursor is a trademark of Anysphere, Inc. Studio runs the Claude Code or the Cursor CLI each person signs in to with their own account — see <a href="/docs/accounts/#setup-claude-terms">Anthropic’s terms</a> and <a href="/docs/accounts/#setup-cursor-terms">Cursor’s terms</a>.</p>
     <div class="footer-bottom"><span>© 2026 Andrea Pollastri · MIT License</span><span><a href="/llms.txt">llms.txt</a> · <a href="/sitemap.xml">Sitemap</a></span></div>
   </div>
 </footer>
