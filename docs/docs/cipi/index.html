@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cipi — Studio</title>
+<meta name="description" content="Servers run with Cipi, driven from Studio through the Cipi API: apps, deploys and rollbacks, .env, cipi.yml, logs, databases, backups and the Cipi agent.">
+<link rel="canonical" href="https://studio.web.ap.it/docs/cipi/">
+<meta name="author" content="Andrea Pollastri">
+<meta name="theme-color" content="#f7f9f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c1008" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Studio">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Cipi">
+<meta property="og:description" content="Servers run with Cipi, driven from Studio through the Cipi API: apps, deploys and rollbacks, .env, cipi.yml, logs, databases, backups and the Cipi agent.">
+<meta property="og:url" content="https://studio.web.ap.it/docs/cipi/">
+<meta property="og:image" content="https://studio.web.ap.it/og/cipi.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Cipi — Studio, your whole studio on one server">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Cipi">
+<meta name="twitter:description" content="Servers run with Cipi, driven from Studio through the Cipi API: apps, deploys and rollbacks, .env, cipi.yml, logs, databases, backups and the Cipi agent.">
+<meta name="twitter:image" content="https://studio.web.ap.it/og/cipi.png">
+<meta name="twitter:image:alt" content="Cipi — Studio, your whole studio on one server">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
+<link rel="sitemap" type="application/xml" href="/sitemap.xml">
+<link rel="preload" href="/assets/fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=168ac9ab51">
+<script>(function(){try{var t=localStorage.getItem('studio-theme');}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://studio.web.ap.it/#website","url":"https://studio.web.ap.it/","name":"Studio","description":"Your whole studio on one server: each person’s own Claude Code, the team decides.","inLanguage":"en","publisher":{"@id":"https://web.ap.it/#andrea"}},{"@type":"Person","@id":"https://web.ap.it/#andrea","name":"Andrea Pollastri","url":"https://web.ap.it","sameAs":["https://github.com/andreapollastri"]},{"@type":"TechArticle","headline":"Cipi","description":"Servers run with Cipi, driven from Studio through the Cipi API: apps, deploys and rollbacks, .env, cipi.yml, logs, databases, backups and the Cipi agent.","url":"https://studio.web.ap.it/docs/cipi/","image":"https://studio.web.ap.it/og/cipi.png","inLanguage":"en","dateModified":"2026-12-03","author":{"@id":"https://web.ap.it/#andrea"},"isPartOf":{"@id":"https://studio.web.ap.it/#website"},"about":{"@type":"SoftwareApplication","name":"Studio"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Studio","item":"https://studio.web.ap.it/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://studio.web.ap.it/docs/"},{"@type":"ListItem","position":3,"name":"Cipi","item":"https://studio.web.ap.it/docs/cipi/"}]}]}</script></head>
+<body class="layout-docs">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="header-in">
+    <a class="brand" href="/" aria-label="Studio — home"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" class="logo-bg"/><g class="logo-fg"><circle cx="10.5" cy="17.5" r="5.5"/><circle cx="17" cy="13" r="7"/><circle cx="23.5" cy="17.5" r="5"/><rect x="5" y="18.5" width="23.5" height="6.5" rx="3.25"/></g><g class="logo-bg"><circle cx="17" cy="9.2" r="1.1"/><rect x="16.4" y="10" width="1.2" height="2.2" rx=".6"/><rect x="9.9" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="22.3" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="11.8" y="12" width="10.4" height="9.2" rx="2.4"/></g><g class="logo-fg"><circle cx="14.9" cy="15.6" r="1.25"/><circle cx="19.1" cy="15.6" r="1.25"/><rect x="14.6" y="18.4" width="4.8" height="1.15" rx=".575"/></g></svg><span>Studio</span><span class="ver">v2.4.17</span></a>
+    <nav class="main-nav" aria-label="Main">
+      <a href="/docs/" aria-current="page">Docs</a><a href="/docs/quickstart/">Quickstart</a><a href="/docs/how-it-works/">How it works</a><a href="/docs/connectors/">Infrastructure</a><a href="/docs/whats-new/">What’s new</a>    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-btn" data-search aria-label="Search the docs"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="label">Search the docs…</span><kbd data-kbd>Ctrl K</kbd></button>
+      <a class="icon-btn" href="https://github.com/andreapollastri/studio" aria-label="Studio on GitHub"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg></a>
+      <button type="button" class="icon-btn" data-theme-toggle aria-label="Switch between light and dark"><svg class="theme-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="theme-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+      <button type="button" class="icon-btn menu-btn" data-menu aria-label="Menu" aria-expanded="false"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    </div>
+  </div>
+</header>
+<div class="docs">
+  <nav class="docs-nav" aria-label="Documentation">
+          <h5>Start</h5>
+      <ul><li><a href="/docs/">Overview</a></li><li><a href="/docs/quickstart/">Quickstart</a></li><li><a href="/docs/concepts/">Concepts</a></li><li><a href="/docs/how-it-works/">How it works</a></li><li><a href="/docs/roles/">Roles</a></li><li><a href="/docs/whats-new/">What’s new</a></li></ul>
+          <h5>Set up</h5>
+      <ul><li><a href="/docs/git-hosts/">The git hosts</a></li><li><a href="/docs/projects/">Projects</a></li><li><a href="/docs/people/">People</a></li><li><a href="/docs/accounts/">Your accounts</a></li><li><a href="/docs/project-settings/">Project settings</a></li><li><a href="/docs/email/">Email</a></li><li><a href="/docs/updates/">Updates &amp; the server</a></li><li><a href="/docs/security/">Security</a></li></ul>
+          <h5>Work</h5>
+      <ul><li><a href="/docs/home-and-projects/">Home &amp; the project</a></li><li><a href="/docs/chat/">The chat</a></li><li><a href="/docs/right-pane/">The right pane</a></li><li><a href="/docs/agent/">Subagents, browser, sandboxes</a></li><li><a href="/docs/workspaces/">Workspaces &amp; clients</a></li></ul>
+          <h5>Infrastructure</h5>
+      <ul><li><a href="/docs/connectors/">Connectors</a></li><li><a href="/docs/attached-infrastructure/">Attached to projects</a></li><li><a href="/docs/clouds/">AWS, DigitalOcean, Hetzner, Cloudflare</a></li><li><a href="/docs/cipi/" aria-current="page">Cipi</a></li><li><a href="/docs/boogle-hackly-johnny/">Boogle, Hackly, Johnny</a></li></ul>
+          <h5>Tools</h5>
+      <ul><li><a href="/docs/git/">Git</a></li><li><a href="/docs/ssh/">SSH terminal</a></li><li><a href="/docs/databases/">Databases</a></li><li><a href="/docs/passwords-and-drive/">Passwords &amp; drive</a></li><li><a href="/docs/backups/">Backups</a></li></ul>
+          <h5>Deep dive</h5>
+      <ul><li><a href="/docs/architecture/">Architecture</a></li><li><a href="/docs/server/">On the server</a></li><li><a href="/docs/configuration/">Configuration</a></li></ul>
+      </nav>
+  <main id="main" class="docs-main">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a><span aria-hidden="true">/</span><span>Infrastructure</span></nav>
+    <header class="docs-head">
+      <h1>Cipi</h1>
+      <p class="lead">Servers run with <a href="https://cipi.sh/">Cipi</a>: one Studio account per server, through the Cipi API, the same the Cipi GUI uses to manage a fleet.</p>    </header>
+    <article class="prose">
+<p>The server's status (Cipi and, from cipi/api 1.39.1, the API package), services, PHP, Node runtimes, disk by app
+  and backup profiles; apps (create Laravel, custom, Octane or Node apps; environment label; deploy, roll back,
+  unlock, live deploy status, deploy history, aliases, path and whole-app redirects, prefix proxies, SSL over HTTP or
+  Cloudflare DNS-01 with wildcards, force HTTPS, www redirect, Artisan, whitelisted commands, logs,
+  <code>.env</code> read and set, edit domain, environment, PHP, repository and branch, password protection, health
+  check, limits, cipi.yml plan, apply and auto-apply, Node status and restart, fix permissions, suspend, delete),
+  databases (create, link to an app, backup, restore from a file on the server, new password), services (restart),
+  the cipi user's SSH keys, PHP versions (install).</p>
+<h3 id="the-credentials">The credentials<a class="anchor" href="#the-credentials" aria-label="Link to this section">#</a></h3>
+<ol>
+  <li>Point a host of the server to it in DNS, for instance <code>api.server1.example.com</code>.</li>
+  <li>On the server, as root: <code>cipi api api.server1.example.com</code>, then <code>cipi api ssl</code> for its
+    certificate.</li>
+  <li><code>cipi api token create</code>, choosing the abilities when asked (<code>php artisan cipi:token-abilities</code>
+    lists them). From Cipi 5.9 / cipi/api 1.39, <code>cipi api token create --full-access</code> covers everything,
+    including abilities later versions add. Otherwise pick at least: apps-view, apps-create, apps-edit, apps-delete,
+    apps-suspend, apps-basicauth, apps-env, apps-artisan, apps-run, deploy-manage, aliases-view, aliases-create,
+    aliases-delete, redirects-view, redirects-manage, proxies-view, proxies-manage, ssl-manage, www-manage, dbs-view,
+    dbs-create, dbs-manage, backups-view, backups-manage, node-view, node-manage, node-runtimes-manage, services-view,
+    services-manage, ssh-view, ssh-manage, php-view, php-manage, health-view, status-view, disk-view, yml-view,
+    yml-manage. With fewer, the matching tabs and actions answer 403; without yml-view or yml-manage (tokens created
+    before Cipi 5.6.4 lack them) the <em>cipi.yml</em> tab says so; without the 1.39 abilities, Backups and Node say which
+    one the token lacks.</li>
+  <li>If the API's IP allowlist is in use, add Studio's server: <code>cipi api ip-whitelist add &lt;Studio's IP&gt;</code>.</li>
+  <li>In Studio: the <strong>API address</strong> (<code>https://api.server1.example.com</code>) and the
+    <strong>API token</strong>. Name the account after the server. Revoke an old token with
+    <code>cipi api token list</code> and <code>cipi api token revoke &lt;id&gt;</code>.</li>
+</ol>
+<h3 id="typical-tasks">Typical tasks<a class="anchor" href="#typical-tasks" aria-label="Link to this section">#</a></h3>
+<ul>
+  <li><strong>A new Laravel app</strong>: <em>Apps → New app</em> with user, domain, optional environment label
+    (<code>production</code>, <code>staging</code>… — from Cipi 5.8 / cipi/api 1.36 the release may carry
+    <code>cipi-{env}.yml</code>), repository (SSH address), branch, PHP and database. The result window holds the
+    app's SSH and database passwords, the deploy key and the webhook: save them, add the deploy key to the
+    repository, the webhook to the git host. Then <em>Deploy</em>, then <em>Install SSL</em>.</li>
+  <li><strong>One more domain</strong>: the app's <em>Aliases → Add an alias</em>, then <em>Install SSL</em> again so
+    the certificate covers it; <em>www redirect</em> chooses between www and the bare domain;
+    <em>Redirects</em> and <em>Proxies</em> add path redirects and prefix reverse proxies.</li>
+  <li><strong>Something broke after a deploy</strong>: <em>Logs</em> (Laravel, nginx, PHP-FPM, workers, deploy), then
+    <em>Roll back</em>; <em>Deploy status</em> shows a deploy in flight (a Git push included); <em>Unlock the
+    deploy</em> only when it is stuck (<code>interrupted</code>).</li>
+  <li><strong>A setting</strong>: <em>Set .env keys</em> (<code>KEY=value</code> per line), then deploy or run
+    <em>Artisan</em> <code>config:cache</code>.</li>
+  <li><strong>Backups and Node</strong> (Cipi 5.9 / cipi/api 1.39): <em>Backups</em> lists profiles, runs and verifies
+    them; destinations stay on the server (<code>cipi backup configure</code>). <em>Node</em> lists majors, installs,
+    upgrades, sets the default and removes one.</li>
+</ul>
+<p>Most changes run as jobs on the server: Studio waits a few seconds and shows the result; for longer ones (a first
+  deploy, an SSL certificate) the window offers <em>Check again</em>.</p>
+<h3 id="infra-cipi-project">A Cipi app in a project<a class="anchor" href="#infra-cipi-project" aria-label="Link to this section">#</a></h3>
+<p>Attach the app to its project (<a href="/docs/attached-infrastructure/">Attached to projects</a>) and it opens there as one place,
+  each part shown to the roles its actions are handed to:</p>
+<figure class="shot"><div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>studio.dev.agency.test/p/shop-acme/infrastructure</span></div><a href="/img/shots/cipi-hub.webp?v=72ef95ae84" data-zoom aria-label="Open the full screenshot: A Cipi app in its project: releases on the server with the live one and Roll back here, the deploy history, the server load and the app’s disk"><img src="/img/shots/cipi-hub.webp?v=72ef95ae84" srcset="/img/shots/cipi-hub-1080.webp?v=be17f064e5 1080w, /img/shots/cipi-hub.webp?v=72ef95ae84 2880w" sizes="(max-width: 980px) 100vw, 780px" width="2880" height="2300" alt="A Cipi app in its project: releases on the server with the live one and Roll back here, the deploy history, the server load and the app’s disk" loading="lazy" decoding="async"></a></div><figcaption><strong>Releases.</strong> What runs, what ran before, who deployed it, and the server it runs on.</figcaption></figure><div class="defs">
+  <dl><dt>Releases</dt><dd>The releases on disk with their commits and which one is live (read from the Cipi agent),
+    a live deploy card when one is running or queued whoever started it (Git push, CLI, panel, rollback — Cipi 5.8.4
+    / cipi/api 1.37), the deploy history with duration when the server has it (Cipi 5.9 / cipi/api 1.39) or the audit
+    ledger otherwise, the app's environment label, <em>Deploy</em> and <em>Roll back</em> (Cipi goes back one release
+    at a time), the job's output as it runs, the server's CPU, memory and disk, the app's share of the disk and its
+    limit, stopped services.</dd></dl>
+  <dl><dt>Logs and .env</dt><dd>Laravel, nginx, PHP-FPM, workers and deploy logs, page by page, filtered, refreshed
+    every ten seconds if you like. The <code>.env</code> with secrets hidden until shown, and a form that sets and
+    removes keys.</dd></dl>
+  <dl><dt>cipi.yml</dt><dd>The <code>cipi.yml</code> of the live release (aliases, PHP and its settings, limits,
+    workers, scheduled commands, databases, backups, deploy steps) and its plan: no file, not valid with the
+    parser's lines, blocked with what to solve first, or the changes one per line, with warnings and notes. From
+    Cipi 5.8 / cipi/api 1.36 the plan shows the app's environment and may point at
+    <code>cipi-{env}.yml</code> instead. <em>Apply cipi.yml</em> runs as a job and ends with what it did (applied,
+    nothing to change, partly applied, blocked, not valid, no file). <em>Turn auto-apply on</em> applies the file
+    after every successful deploy, CLI, panel and Git webhook alike, and asks first: anyone who can commit to the
+    repository then changes the app's server configuration. Needs Cipi 5.6.4 and cipi/api 1.35, and a token with
+    <code>yml-view</code> and <code>yml-manage</code>; an older server or token gets a note, not an error.</dd></dl>
+  <dl><dt>An anonymized database</dt><dd>With the <a href="https://cipi.sh/docs/agent#agent-anonymizer">Cipi
+    agent's anonymizer</a> on, a developer asks for a copy of the production database with names, emails, phones
+    and passwords replaced: the app dumps it, transforms it and mails a download link, valid a few minutes. Real
+    data never leaves the server as it is.</dd></dl>
+  <dl><dt>The anonymization file</dt><dd><code>~/.db/anonymization.json</code>, edited in a table: start from the
+    file on the server, from a proposal read from the live schema, or from a Laravel start; pick each column's
+    transformation (fakeEmail, mask:3,2, password…, unique, consistent), the tables to empty, the locale; write it
+    back over SFTP as the app's user, or download it, or let Cipi write one from the schema; then the agent's
+    audit says what is covered and what is not.</dd></dl>
+  <dl><dt>MCP in the chats</dt><dd>The Cipi agent's MCP server (<code>/cipi/mcp</code>: health, deploys and releases,
+    logs, Artisan, database queries and schema, the anonymizer) reaches the chats of the project as
+    <code>cipi-&lt;app&gt;</code> with no setup, for those who act on the app; its token is read from the app's
+    <code>.env</code>, or typed in. The server's own MCP server (<code>/mcp</code> on the API host, every app of
+    the server) is off unless an administrator turns it on, and needs a token with the <code>mcp-access</code>
+    ability. They show in <em>Settings → MCP servers</em> too.</dd></dl>
+  <dl><dt>SSH</dt><dd>An administrator adds the app's user (<code>&lt;app&gt;@&lt;server&gt;</code>, with its password
+    or a system key) as an SSH connection of the project: its developers open it from the workspace's terminal
+    (<em>Remote</em>) and the SSH page, each with a credential of their own.</dd></dl>
+</div>
+<figure class="shot"><div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>studio.dev.agency.test/p/shop-acme/infrastructure</span></div><a href="/img/shots/cipi-anonymizer.webp?v=31b19d8514" data-zoom aria-label="Open the full screenshot: The Database tab of a Cipi app: an anonymized copy requested by email, a backup on the server, and the anonymization file proposed from the schema in an editable table"><img src="/img/shots/cipi-anonymizer.webp?v=31b19d8514" srcset="/img/shots/cipi-anonymizer-1080.webp?v=cb45330620 1080w, /img/shots/cipi-anonymizer.webp?v=31b19d8514 2880w" sizes="(max-width: 980px) 100vw, 780px" width="2880" height="3000" alt="The Database tab of a Cipi app: an anonymized copy requested by email, a backup on the server, and the anonymization file proposed from the schema in an editable table" loading="lazy" decoding="async"></a></div><figcaption><strong>Database.</strong> An anonymized copy for developers, and the anonymization file from the live schema, edited and written back.</figcaption></figure><figure class="shot"><div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>studio.dev.agency.test/p/shop-acme/infrastructure</span></div><a href="/img/shots/cipi-agent.webp?v=adabbf396b" data-zoom aria-label="Open the full screenshot: Agent and access of a Cipi app: the agent’s MCP server on, the server’s off, tokens for administrators, the app’s user as an SSH connection of the project"><img src="/img/shots/cipi-agent.webp?v=adabbf396b" srcset="/img/shots/cipi-agent-1080.webp?v=b0d0feb0fa 1080w, /img/shots/cipi-agent.webp?v=adabbf396b 2880w" sizes="(max-width: 980px) 100vw, 780px" width="2880" height="2300" alt="Agent and access of a Cipi app: the agent’s MCP server on, the server’s off, tokens for administrators, the app’s user as an SSH connection of the project" loading="lazy" decoding="async"></a></div><figcaption><strong>Agent &amp; access.</strong> The MCP servers the chats get, and SSH as the app’s user.</figcaption></figure><p>In the app, the agent: <code>composer require cipi/agent</code>, then <code>php artisan cipi:service mcp --enable</code>
+  and <code>cipi:generate-token mcp</code>, and the same with <code>anonymize</code>; the API token needs
+  <code>apps-env</code> for Studio to read their tokens. <em>Check the MCP server</em> lists the tools the agent
+  answers with.</p>
+    </article>
+    <nav class="pager" aria-label="Next and previous">
+      <a class="prev" href="/docs/clouds/"><small>← Previous</small>AWS, DigitalOcean, Hetzner, Cloudflare</a>      <a class="next" href="/docs/boogle-hackly-johnny/"><small>Next →</small>Boogle, Hackly, Johnny</a>    </nav>
+  </main>
+  <aside class="toc" aria-label="On this page">
+          <h5>On this page</h5>
+      <ul><li class="sub"><a href="#the-credentials">The credentials</a></li><li class="sub"><a href="#typical-tasks">Typical tasks</a></li><li class="sub"><a href="#infra-cipi-project">A Cipi app in a project</a></li></ul>
+        <a class="edit" href="https://github.com/andreapollastri/studio/edit/main/tools/docs-site/pages/cipi.php"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Edit this page</a>
+  </aside>
+</div>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <a class="brand" href="/"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" class="logo-bg"/><g class="logo-fg"><circle cx="10.5" cy="17.5" r="5.5"/><circle cx="17" cy="13" r="7"/><circle cx="23.5" cy="17.5" r="5"/><rect x="5" y="18.5" width="23.5" height="6.5" rx="3.25"/></g><g class="logo-bg"><circle cx="17" cy="9.2" r="1.1"/><rect x="16.4" y="10" width="1.2" height="2.2" rx=".6"/><rect x="9.9" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="22.3" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="11.8" y="12" width="10.4" height="9.2" rx="2.4"/></g><g class="logo-fg"><circle cx="14.9" cy="15.6" r="1.25"/><circle cx="19.1" cy="15.6" r="1.25"/><rect x="14.6" y="18.4" width="4.8" height="1.15" rx=".575"/></g></svg><span>Studio</span></a>
+        <p>Your whole studio on one server.<br>Open source, MIT. Made in Milan by <a href="https://web.ap.it">Andrea Pollastri</a>.</p>
+      </div>
+      <div><h4>Start</h4><ul><li><a href="/docs/quickstart/">Quickstart</a></li><li><a href="/docs/how-it-works/">How it works</a></li><li><a href="/docs/roles/">Roles</a></li><li><a href="/docs/whats-new/">What’s new</a></li></ul></div>
+      <div><h4>Docs</h4><ul><li><a href="/docs/chat/">The chat</a></li><li><a href="/docs/accounts/">Your accounts</a></li><li><a href="/docs/connectors/">Connectors</a></li><li><a href="/docs/architecture/">Architecture</a></li></ul></div>
+      <div><h4>Project</h4><ul><li><a href="https://github.com/andreapollastri/studio">GitHub</a></li><li><a href="https://github.com/andreapollastri/studio/blob/main/CHANGELOG.md">Changelog</a></li><li><a href="https://github.com/andreapollastri/studio/releases">Releases</a></li><li><a href="https://github.com/andreapollastri/studio/issues">Issues</a></li></ul></div>
+      <div><h4>Family</h4><ul><li><a href="https://larapilot.web.ap.it/">Larapilot</a></li><li><a href="https://cipi.sh/">Cipi</a></li><li><a href="https://boogle.web.ap.it/">Boogle</a></li><li><a href="https://hackly.web.ap.it/">Hackly</a></li><li><a href="https://johnny.web.ap.it/">Johnny</a></li></ul></div>
+    </div>
+    <p class="footer-note">An independent project, not affiliated with or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic, PBC; Studio runs the Claude Code each person signs in to — see <a href="/docs/accounts/#setup-claude-terms">Anthropic’s terms</a>.</p>
+    <div class="footer-bottom"><span>© 2026 Andrea Pollastri · MIT License</span><span><a href="/llms.txt">llms.txt</a> · <a href="/sitemap.xml">Sitemap</a></span></div>
+  </div>
+</footer>
+<div class="search-dialog" role="dialog" aria-modal="true" aria-label="Search the docs" hidden>
+  <div class="search-panel">
+    <label class="search-input"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="sr-only">Search the docs</span><input type="search" placeholder="Search the docs — roles, connectors, commands…" autocomplete="off" spellcheck="false"></label>
+    <div class="search-results" role="listbox" aria-label="Results"></div>
+    <div class="search-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> to move</span><span><kbd>↵</kbd> to open</span><span><kbd>esc</kbd> to close</span></div>
+  </div>
+</div>
+<script src="/assets/site.js?v=ec1ea2fd53" defer></script>
+</body>
+</html>

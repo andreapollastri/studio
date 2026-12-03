@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Your accounts: Claude, git and SSH keys — Studio</title>
+<meta name="description" content="Each person brings their own Claude subscription or API key, git accounts and SSH keys, stored encrypted and handed only to their own workspaces.">
+<link rel="canonical" href="https://studio.web.ap.it/docs/accounts/">
+<meta name="author" content="Andrea Pollastri">
+<meta name="theme-color" content="#f7f9f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c1008" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Studio">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Your accounts">
+<meta property="og:description" content="Each person brings their own Claude subscription or API key, git accounts and SSH keys, stored encrypted and handed only to their own workspaces.">
+<meta property="og:url" content="https://studio.web.ap.it/docs/accounts/">
+<meta property="og:image" content="https://studio.web.ap.it/og/accounts.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Your accounts — Studio, your whole studio on one server">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Your accounts">
+<meta name="twitter:description" content="Each person brings their own Claude subscription or API key, git accounts and SSH keys, stored encrypted and handed only to their own workspaces.">
+<meta name="twitter:image" content="https://studio.web.ap.it/og/accounts.png">
+<meta name="twitter:image:alt" content="Your accounts — Studio, your whole studio on one server">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
+<link rel="sitemap" type="application/xml" href="/sitemap.xml">
+<link rel="preload" href="/assets/fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=168ac9ab51">
+<script>(function(){try{var t=localStorage.getItem('studio-theme');}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://studio.web.ap.it/#website","url":"https://studio.web.ap.it/","name":"Studio","description":"Your whole studio on one server: each person’s own Claude Code, the team decides.","inLanguage":"en","publisher":{"@id":"https://web.ap.it/#andrea"}},{"@type":"Person","@id":"https://web.ap.it/#andrea","name":"Andrea Pollastri","url":"https://web.ap.it","sameAs":["https://github.com/andreapollastri"]},{"@type":"TechArticle","headline":"Your accounts","description":"Each person brings their own Claude subscription or API key, git accounts and SSH keys, stored encrypted and handed only to their own workspaces.","url":"https://studio.web.ap.it/docs/accounts/","image":"https://studio.web.ap.it/og/accounts.png","inLanguage":"en","dateModified":"2026-12-03","author":{"@id":"https://web.ap.it/#andrea"},"isPartOf":{"@id":"https://studio.web.ap.it/#website"},"about":{"@type":"SoftwareApplication","name":"Studio"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Studio","item":"https://studio.web.ap.it/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://studio.web.ap.it/docs/"},{"@type":"ListItem","position":3,"name":"Your accounts","item":"https://studio.web.ap.it/docs/accounts/"}]}]}</script></head>
+<body class="layout-docs">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="header-in">
+    <a class="brand" href="/" aria-label="Studio — home"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" class="logo-bg"/><g class="logo-fg"><circle cx="10.5" cy="17.5" r="5.5"/><circle cx="17" cy="13" r="7"/><circle cx="23.5" cy="17.5" r="5"/><rect x="5" y="18.5" width="23.5" height="6.5" rx="3.25"/></g><g class="logo-bg"><circle cx="17" cy="9.2" r="1.1"/><rect x="16.4" y="10" width="1.2" height="2.2" rx=".6"/><rect x="9.9" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="22.3" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="11.8" y="12" width="10.4" height="9.2" rx="2.4"/></g><g class="logo-fg"><circle cx="14.9" cy="15.6" r="1.25"/><circle cx="19.1" cy="15.6" r="1.25"/><rect x="14.6" y="18.4" width="4.8" height="1.15" rx=".575"/></g></svg><span>Studio</span><span class="ver">v2.4.17</span></a>
+    <nav class="main-nav" aria-label="Main">
+      <a href="/docs/" aria-current="page">Docs</a><a href="/docs/quickstart/">Quickstart</a><a href="/docs/how-it-works/">How it works</a><a href="/docs/connectors/">Infrastructure</a><a href="/docs/whats-new/">What’s new</a>    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-btn" data-search aria-label="Search the docs"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="label">Search the docs…</span><kbd data-kbd>Ctrl K</kbd></button>
+      <a class="icon-btn" href="https://github.com/andreapollastri/studio" aria-label="Studio on GitHub"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg></a>
+      <button type="button" class="icon-btn" data-theme-toggle aria-label="Switch between light and dark"><svg class="theme-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="theme-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+      <button type="button" class="icon-btn menu-btn" data-menu aria-label="Menu" aria-expanded="false"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    </div>
+  </div>
+</header>
+<div class="docs">
+  <nav class="docs-nav" aria-label="Documentation">
+          <h5>Start</h5>
+      <ul><li><a href="/docs/">Overview</a></li><li><a href="/docs/quickstart/">Quickstart</a></li><li><a href="/docs/concepts/">Concepts</a></li><li><a href="/docs/how-it-works/">How it works</a></li><li><a href="/docs/roles/">Roles</a></li><li><a href="/docs/whats-new/">What’s new</a></li></ul>
+          <h5>Set up</h5>
+      <ul><li><a href="/docs/git-hosts/">The git hosts</a></li><li><a href="/docs/projects/">Projects</a></li><li><a href="/docs/people/">People</a></li><li><a href="/docs/accounts/" aria-current="page">Your accounts</a></li><li><a href="/docs/project-settings/">Project settings</a></li><li><a href="/docs/email/">Email</a></li><li><a href="/docs/updates/">Updates &amp; the server</a></li><li><a href="/docs/security/">Security</a></li></ul>
+          <h5>Work</h5>
+      <ul><li><a href="/docs/home-and-projects/">Home &amp; the project</a></li><li><a href="/docs/chat/">The chat</a></li><li><a href="/docs/right-pane/">The right pane</a></li><li><a href="/docs/agent/">Subagents, browser, sandboxes</a></li><li><a href="/docs/workspaces/">Workspaces &amp; clients</a></li></ul>
+          <h5>Infrastructure</h5>
+      <ul><li><a href="/docs/connectors/">Connectors</a></li><li><a href="/docs/attached-infrastructure/">Attached to projects</a></li><li><a href="/docs/clouds/">AWS, DigitalOcean, Hetzner, Cloudflare</a></li><li><a href="/docs/cipi/">Cipi</a></li><li><a href="/docs/boogle-hackly-johnny/">Boogle, Hackly, Johnny</a></li></ul>
+          <h5>Tools</h5>
+      <ul><li><a href="/docs/git/">Git</a></li><li><a href="/docs/ssh/">SSH terminal</a></li><li><a href="/docs/databases/">Databases</a></li><li><a href="/docs/passwords-and-drive/">Passwords &amp; drive</a></li><li><a href="/docs/backups/">Backups</a></li></ul>
+          <h5>Deep dive</h5>
+      <ul><li><a href="/docs/architecture/">Architecture</a></li><li><a href="/docs/server/">On the server</a></li><li><a href="/docs/configuration/">Configuration</a></li></ul>
+      </nav>
+  <main id="main" class="docs-main">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a><span aria-hidden="true">/</span><span>Set up</span></nav>
+    <header class="docs-head">
+      <h1>Your accounts</h1>
+      <p class="lead">Each person brings their own accounts, as many as they work with, stored encrypted and handed only to their own workspaces. <em>Settings → Accounts</em> (<em>My accounts</em> in the user menu; the old address <code>settings/connections</code> redirects there) has three tabs: <em>Claude</em>, <em>Git</em> and <em>SSH keys</em>. Groups of projects say which accounts each project uses.</p>    </header>
+    <article class="prose">
+<h3 id="setup-accounts-claude">Claude accounts<a class="anchor" href="#setup-accounts-claude" aria-label="Link to this section">#</a></h3>
+<figure class="shot"><div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>studio.dev.agency.test/settings/accounts</span></div><a href="/img/shots/accounts.webp?v=2b978a3359" data-zoom aria-label="Open the full screenshot: Settings → Accounts, Claude tab: subscriptions and an API key, one marked default, with their state"><img src="/img/shots/accounts.webp?v=2b978a3359" srcset="/img/shots/accounts-1080.webp?v=017f7c6dce 1080w, /img/shots/accounts.webp?v=2b978a3359 2880w" sizes="(max-width: 980px) 100vw, 780px" width="2880" height="2200" alt="Settings → Accounts, Claude tab: subscriptions and an API key, one marked default, with their state" loading="lazy" decoding="async"></a></div><figcaption><strong>Settings → Accounts → Claude.</strong> Every subscription and API key, which one is the default, and whether each is signed in.</figcaption></figure><p>Subscriptions and API keys, side by side; one is your <strong>default</strong>. For a Claude Pro, Max or Team plan,
+  <em>Add a Claude account → Subscription</em> opens a terminal with Claude Code's own <code>claude auth login</code>,
+  running as you in your home on the server, in a folder of its own for that account (<code>~/.claude</code> for the
+  first, <code>~/.claude-&lt;name&gt;</code> for the others; they share your sessions, agents and skills). Open
+  Anthropic's sign-in page, approve with the Claude account of that plan, and paste the code into the terminal, where
+  Claude Code waits for it: Studio is the terminal and nothing more, it has no field of its own for the code and never
+  sees or keeps the login. Anthropic does not let a platform collect, store or forward claude.ai credentials, which is
+  why Studio takes no <code>setup-token</code>; signing in to the unmodified Claude Code where a platform hosts it is
+  what its terms allow. With an Anthropic Console account, add the API key: Studio keeps it encrypted and sends it with
+  each message of the projects that use it. The login folders and the kept keys are denied to the agent itself.</p>
+<p>The account goes with every message: changing it needs no restart, and a conversation resumes where it was on the
+  new account. The status bar of the chat says which account the next message runs on and why; a subscription shows
+  its plan's usage, as Claude Code itself reports it, kept per account.</p>
+<h3 id="setup-claude-terms">Anthropic's terms<a class="anchor" href="#setup-claude-terms" aria-label="Link to this section">#</a></h3>
+<p>Studio runs the unmodified Claude Code that Anthropic publishes, and nothing stands between the person, that
+  binary and Anthropic: the way Anthropic's <a href="https://code.claude.com/docs/en/legal-and-compliance"
+ >Legal and compliance</a> page allows Claude Code on a hosted platform. What that asks
+  of everyone involved:</p>
+<ul>
+  <li><strong>Whoever runs a Studio for a team accepts Anthropic's Commercial Terms of Service.</strong> Preinstalling
+    or running Claude Code in a product or service of yours, hosted sandboxes included, is covered by them. The
+    author of Studio is not a party to it: the operator of each installation is.</li>
+  <li><strong>Each person authenticates with their own credentials, and their use is billed to them</strong>: a
+    subscription signed in to Claude Code in their own home, or an API key of their own Console account (or one
+    their organisation's Console hands them). Studio never pays for, resells or brokers Claude on anyone's behalf:
+    it holds no subscription, accepts no <code>setup-token</code>, and keeps a key only to hand it to that person's
+    own Claude Code.</li>
+  <li><strong>A subscription is personal.</strong> One Pro or Max plan used by several people through Studio would be
+    both brokering and a breach of Anthropic's consumer terms. For a team, a Claude Team or Enterprise plan (a seat
+    per person) or API keys are the natural choice; the limits of Pro and Max assume ordinary individual use, and
+    parallel sandboxes, subagents and autopilot spend them fast.</li>
+  <li><strong>Nothing in Claude Code is modified or restricted.</strong> Both of its sign-in methods stay available,
+    the server updates it from npm as Anthropic publishes it, and the login in every <code>~/.claude*</code> folder is
+    read by the CLI alone: denied to the agent, never read, copied or logged by Studio, its bridge or its helper.
+    Studio asks the CLI (<code>claude auth status</code>) whether someone is signed in, and that is all it knows.</li>
+  <li><strong>Studio is an independent project</strong>, not affiliated with or endorsed by Anthropic. Claude and
+    Claude Code are trademarks of Anthropic, PBC, named here to say what Studio runs.</li>
+</ul>
+<p>This is not legal advice: for an installation others will use, read the page above and, in doubt, ask Anthropic.</p>
+<h3 id="setup-accounts-git">Git accounts<a class="anchor" href="#setup-accounts-git" aria-label="Link to this section">#</a></h3>
+<figure class="shot"><div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>studio.dev.agency.test/settings/accounts</span></div><a href="/img/shots/accounts-git.webp?v=c8d38b03f8" data-zoom aria-label="Open the full screenshot: Settings → Accounts, Git tab: git accounts with their host, login and commit identity"><img src="/img/shots/accounts-git.webp?v=c8d38b03f8" srcset="/img/shots/accounts-git-1080.webp?v=9da26b960f 1080w, /img/shots/accounts-git.webp?v=c8d38b03f8 2880w" sizes="(max-width: 980px) 100vw, 780px" width="2880" height="1800" alt="Settings → Accounts, Git tab: git accounts with their host, login and commit identity" loading="lazy" decoding="async"></a></div><figcaption><strong>Settings → Accounts → Git.</strong> Each account with its host, its login, the name and email its commits carry, and the state of its token.</figcaption></figure><p><em>Add an account</em>: the host (GitHub, GitLab, Bitbucket Cloud or Azure DevOps), a name and the token, with
+  the scopes in <a href="/docs/git-hosts/">The git hosts</a> (and the address of a self-managed GitLab or of the Azure
+  DevOps organization). Checked, edited and removed there too; <em>Tools → Git</em> opens them all in one
+  <a href="/docs/git/">dashboard</a>. Add as many as you work with: a personal GitHub, the company's Azure DevOps
+  organization, a client's self-managed GitLab, another GitHub for work. Each one keeps its token and the
+  <strong>identity its commits carry</strong>: the name and email the provider gives (or the address it accepts for
+  commits), which you can change, so the company account commits as <code>you@company.com</code> and the personal one
+  with your own address. Studio verifies the token and reads the login; the first account's login also gives your
+  handle, once: your previews are <code>&lt;handle&gt;-&lt;key&gt;.&lt;domain&gt;</code> and your Linux user on the
+  server is <code>ws-&lt;handle&gt;</code>, whatever accounts come and go.</p>
+<p>A workspace works with <strong>your account on the host of the project's repository</strong>: the one chosen for the
+  project, else the one of its group, else your account on that host. Git pushes and the host's CLI opens pull
+  requests as that account, and the clone's <code>git config user.name / user.email</code> is its identity. The CLI of
+  a host is installed on the server the first time a workspace needs it. The token never sits in a file git can read:
+  an askpass helper hands it to git from the environment, with the user name the host expects.</p>
+<h3 id="setup-ssh-keys">SSH keys<a class="anchor" href="#setup-ssh-keys" aria-label="Link to this section">#</a></h3>
+<figure class="shot"><div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>studio.dev.agency.test/settings/accounts</span></div><a href="/img/shots/accounts-ssh.webp?v=0a51ebea06" data-zoom aria-label="Open the full screenshot: Settings → Accounts, SSH keys tab: keys with their type and public half"><img src="/img/shots/accounts-ssh.webp?v=0a51ebea06" srcset="/img/shots/accounts-ssh-1080.webp?v=a250251272 1080w, /img/shots/accounts-ssh.webp?v=0a51ebea06 2880w" sizes="(max-width: 980px) 100vw, 780px" width="2880" height="1800" alt="Settings → Accounts, SSH keys tab: keys with their type and public half" loading="lazy" decoding="async"></a></div><figcaption><strong>Settings → Accounts → SSH keys.</strong> Your keys, with the public half to copy to a server.</figcaption></figure><p>The keys the <a href="/docs/ssh/">SSH terminal</a> opens your connections with, and those of the projects where
+  you are a developer. <em>New key</em> generates an Ed25519 or RSA key, or imports one you already use; the public
+  half is there to copy to the server. Removing a key asks first, and says how many connections use it. Keys are
+  stored encrypted and reach only the SSH gateway.</p>
+<h3 id="setup-groups">Groups of projects<a class="anchor" href="#setup-groups" aria-label="Link to this section">#</a></h3>
+<p>On <em>Projects</em>, <em>New group</em>: Personal, Open source, Work, Clients… Each person's groups are their own, in
+  the order they give them; a project moves in with <em>Move to group</em> in its menu. A group picks the
+  <strong>Claude account</strong> its projects run on and the <strong>git account</strong> they push with; a git account
+  applies only to the projects whose repository lives on its host, the others keep the account on theirs. A project
+  may pick its own accounts (<em>Accounts for this project</em>), only for you: the other members work on it with
+  theirs. Every card shows what the project runs on, and why (chosen for the project, from the group, your default,
+  your account on that host).</p>
+<div class="callout note"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg><div><p><strong>Changing a git account</strong> (its token, or which one a project or group uses) restarts the
+          bridge of the workspaces it moves, and only those; a running conversation picks up where it was. Removing an account
+          stops what depends on it: no account on a project's host, no workspace there; no Claude account, no chat.</p></div></div>    </article>
+    <nav class="pager" aria-label="Next and previous">
+      <a class="prev" href="/docs/people/"><small>← Previous</small>People</a>      <a class="next" href="/docs/project-settings/"><small>Next →</small>Project settings</a>    </nav>
+  </main>
+  <aside class="toc" aria-label="On this page">
+          <h5>On this page</h5>
+      <ul><li class="sub"><a href="#setup-accounts-claude">Claude accounts</a></li><li class="sub"><a href="#setup-claude-terms">Anthropic&#039;s terms</a></li><li class="sub"><a href="#setup-accounts-git">Git accounts</a></li><li class="sub"><a href="#setup-ssh-keys">SSH keys</a></li><li class="sub"><a href="#setup-groups">Groups of projects</a></li></ul>
+        <a class="edit" href="https://github.com/andreapollastri/studio/edit/main/tools/docs-site/pages/accounts.php"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Edit this page</a>
+  </aside>
+</div>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <a class="brand" href="/"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" class="logo-bg"/><g class="logo-fg"><circle cx="10.5" cy="17.5" r="5.5"/><circle cx="17" cy="13" r="7"/><circle cx="23.5" cy="17.5" r="5"/><rect x="5" y="18.5" width="23.5" height="6.5" rx="3.25"/></g><g class="logo-bg"><circle cx="17" cy="9.2" r="1.1"/><rect x="16.4" y="10" width="1.2" height="2.2" rx=".6"/><rect x="9.9" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="22.3" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="11.8" y="12" width="10.4" height="9.2" rx="2.4"/></g><g class="logo-fg"><circle cx="14.9" cy="15.6" r="1.25"/><circle cx="19.1" cy="15.6" r="1.25"/><rect x="14.6" y="18.4" width="4.8" height="1.15" rx=".575"/></g></svg><span>Studio</span></a>
+        <p>Your whole studio on one server.<br>Open source, MIT. Made in Milan by <a href="https://web.ap.it">Andrea Pollastri</a>.</p>
+      </div>
+      <div><h4>Start</h4><ul><li><a href="/docs/quickstart/">Quickstart</a></li><li><a href="/docs/how-it-works/">How it works</a></li><li><a href="/docs/roles/">Roles</a></li><li><a href="/docs/whats-new/">What’s new</a></li></ul></div>
+      <div><h4>Docs</h4><ul><li><a href="/docs/chat/">The chat</a></li><li><a href="/docs/accounts/">Your accounts</a></li><li><a href="/docs/connectors/">Connectors</a></li><li><a href="/docs/architecture/">Architecture</a></li></ul></div>
+      <div><h4>Project</h4><ul><li><a href="https://github.com/andreapollastri/studio">GitHub</a></li><li><a href="https://github.com/andreapollastri/studio/blob/main/CHANGELOG.md">Changelog</a></li><li><a href="https://github.com/andreapollastri/studio/releases">Releases</a></li><li><a href="https://github.com/andreapollastri/studio/issues">Issues</a></li></ul></div>
+      <div><h4>Family</h4><ul><li><a href="https://larapilot.web.ap.it/">Larapilot</a></li><li><a href="https://cipi.sh/">Cipi</a></li><li><a href="https://boogle.web.ap.it/">Boogle</a></li><li><a href="https://hackly.web.ap.it/">Hackly</a></li><li><a href="https://johnny.web.ap.it/">Johnny</a></li></ul></div>
+    </div>
+    <p class="footer-note">An independent project, not affiliated with or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic, PBC; Studio runs the Claude Code each person signs in to — see <a href="/docs/accounts/#setup-claude-terms">Anthropic’s terms</a>.</p>
+    <div class="footer-bottom"><span>© 2026 Andrea Pollastri · MIT License</span><span><a href="/llms.txt">llms.txt</a> · <a href="/sitemap.xml">Sitemap</a></span></div>
+  </div>
+</footer>
+<div class="search-dialog" role="dialog" aria-modal="true" aria-label="Search the docs" hidden>
+  <div class="search-panel">
+    <label class="search-input"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="sr-only">Search the docs</span><input type="search" placeholder="Search the docs — roles, connectors, commands…" autocomplete="off" spellcheck="false"></label>
+    <div class="search-results" role="listbox" aria-label="Results"></div>
+    <div class="search-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> to move</span><span><kbd>↵</kbd> to open</span><span><kbd>esc</kbd> to close</span></div>
+  </div>
+</div>
+<script src="/assets/site.js?v=ec1ea2fd53" defer></script>
+</body>
+</html>

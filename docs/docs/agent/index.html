@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Subagents, the agent’s browser and sandboxes — Studio</title>
+<meta name="description" content="The full Claude Code CLI in the workspace: subagents as cards, plan mode, a headless browser signed in to the preview, and conversations in a sandbox.">
+<link rel="canonical" href="https://studio.web.ap.it/docs/agent/">
+<meta name="author" content="Andrea Pollastri">
+<meta name="theme-color" content="#f7f9f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c1008" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Studio">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Subagents, plan mode, skills">
+<meta property="og:description" content="The full Claude Code CLI in the workspace: subagents as cards, plan mode, a headless browser signed in to the preview, and conversations in a sandbox.">
+<meta property="og:url" content="https://studio.web.ap.it/docs/agent/">
+<meta property="og:image" content="https://studio.web.ap.it/og/agent.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Subagents, plan mode, skills — Studio, your whole studio on one server">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Subagents, plan mode, skills">
+<meta name="twitter:description" content="The full Claude Code CLI in the workspace: subagents as cards, plan mode, a headless browser signed in to the preview, and conversations in a sandbox.">
+<meta name="twitter:image" content="https://studio.web.ap.it/og/agent.png">
+<meta name="twitter:image:alt" content="Subagents, plan mode, skills — Studio, your whole studio on one server">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
+<link rel="sitemap" type="application/xml" href="/sitemap.xml">
+<link rel="preload" href="/assets/fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=168ac9ab51">
+<script>(function(){try{var t=localStorage.getItem('studio-theme');}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://studio.web.ap.it/#website","url":"https://studio.web.ap.it/","name":"Studio","description":"Your whole studio on one server: each person’s own Claude Code, the team decides.","inLanguage":"en","publisher":{"@id":"https://web.ap.it/#andrea"}},{"@type":"Person","@id":"https://web.ap.it/#andrea","name":"Andrea Pollastri","url":"https://web.ap.it","sameAs":["https://github.com/andreapollastri"]},{"@type":"TechArticle","headline":"Subagents, plan mode, skills","description":"The full Claude Code CLI in the workspace: subagents as cards, plan mode, a headless browser signed in to the preview, and conversations in a sandbox.","url":"https://studio.web.ap.it/docs/agent/","image":"https://studio.web.ap.it/og/agent.png","inLanguage":"en","dateModified":"2026-12-03","author":{"@id":"https://web.ap.it/#andrea"},"isPartOf":{"@id":"https://studio.web.ap.it/#website"},"about":{"@type":"SoftwareApplication","name":"Studio"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Studio","item":"https://studio.web.ap.it/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://studio.web.ap.it/docs/"},{"@type":"ListItem","position":3,"name":"Subagents, browser, sandboxes","item":"https://studio.web.ap.it/docs/agent/"}]}]}</script></head>
+<body class="layout-docs">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="header-in">
+    <a class="brand" href="/" aria-label="Studio — home"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" class="logo-bg"/><g class="logo-fg"><circle cx="10.5" cy="17.5" r="5.5"/><circle cx="17" cy="13" r="7"/><circle cx="23.5" cy="17.5" r="5"/><rect x="5" y="18.5" width="23.5" height="6.5" rx="3.25"/></g><g class="logo-bg"><circle cx="17" cy="9.2" r="1.1"/><rect x="16.4" y="10" width="1.2" height="2.2" rx=".6"/><rect x="9.9" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="22.3" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="11.8" y="12" width="10.4" height="9.2" rx="2.4"/></g><g class="logo-fg"><circle cx="14.9" cy="15.6" r="1.25"/><circle cx="19.1" cy="15.6" r="1.25"/><rect x="14.6" y="18.4" width="4.8" height="1.15" rx=".575"/></g></svg><span>Studio</span><span class="ver">v2.4.17</span></a>
+    <nav class="main-nav" aria-label="Main">
+      <a href="/docs/" aria-current="page">Docs</a><a href="/docs/quickstart/">Quickstart</a><a href="/docs/how-it-works/">How it works</a><a href="/docs/connectors/">Infrastructure</a><a href="/docs/whats-new/">What’s new</a>    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-btn" data-search aria-label="Search the docs"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="label">Search the docs…</span><kbd data-kbd>Ctrl K</kbd></button>
+      <a class="icon-btn" href="https://github.com/andreapollastri/studio" aria-label="Studio on GitHub"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg></a>
+      <button type="button" class="icon-btn" data-theme-toggle aria-label="Switch between light and dark"><svg class="theme-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="theme-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+      <button type="button" class="icon-btn menu-btn" data-menu aria-label="Menu" aria-expanded="false"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    </div>
+  </div>
+</header>
+<div class="docs">
+  <nav class="docs-nav" aria-label="Documentation">
+          <h5>Start</h5>
+      <ul><li><a href="/docs/">Overview</a></li><li><a href="/docs/quickstart/">Quickstart</a></li><li><a href="/docs/concepts/">Concepts</a></li><li><a href="/docs/how-it-works/">How it works</a></li><li><a href="/docs/roles/">Roles</a></li><li><a href="/docs/whats-new/">What’s new</a></li></ul>
+          <h5>Set up</h5>
+      <ul><li><a href="/docs/git-hosts/">The git hosts</a></li><li><a href="/docs/projects/">Projects</a></li><li><a href="/docs/people/">People</a></li><li><a href="/docs/accounts/">Your accounts</a></li><li><a href="/docs/project-settings/">Project settings</a></li><li><a href="/docs/email/">Email</a></li><li><a href="/docs/updates/">Updates &amp; the server</a></li><li><a href="/docs/security/">Security</a></li></ul>
+          <h5>Work</h5>
+      <ul><li><a href="/docs/home-and-projects/">Home &amp; the project</a></li><li><a href="/docs/chat/">The chat</a></li><li><a href="/docs/right-pane/">The right pane</a></li><li><a href="/docs/agent/" aria-current="page">Subagents, browser, sandboxes</a></li><li><a href="/docs/workspaces/">Workspaces &amp; clients</a></li></ul>
+          <h5>Infrastructure</h5>
+      <ul><li><a href="/docs/connectors/">Connectors</a></li><li><a href="/docs/attached-infrastructure/">Attached to projects</a></li><li><a href="/docs/clouds/">AWS, DigitalOcean, Hetzner, Cloudflare</a></li><li><a href="/docs/cipi/">Cipi</a></li><li><a href="/docs/boogle-hackly-johnny/">Boogle, Hackly, Johnny</a></li></ul>
+          <h5>Tools</h5>
+      <ul><li><a href="/docs/git/">Git</a></li><li><a href="/docs/ssh/">SSH terminal</a></li><li><a href="/docs/databases/">Databases</a></li><li><a href="/docs/passwords-and-drive/">Passwords &amp; drive</a></li><li><a href="/docs/backups/">Backups</a></li></ul>
+          <h5>Deep dive</h5>
+      <ul><li><a href="/docs/architecture/">Architecture</a></li><li><a href="/docs/server/">On the server</a></li><li><a href="/docs/configuration/">Configuration</a></li></ul>
+      </nav>
+  <main id="main" class="docs-main">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a><span aria-hidden="true">/</span><span>Work</span></nav>
+    <header class="docs-head">
+      <h1>Subagents, plan mode, skills</h1>
+      <p class="lead">The chat is the full Claude Code CLI running in the workspace. What works in the terminal works here.</p>    </header>
+    <article class="prose">
+<figure class="shot clip-figure"><div class="clips clips-single" data-clips><figure class="clips-player"><div class="clips-bar"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="clips-url" data-clips-url>studio.dev.agency.test/p/shop-acme</span><span class="clips-ctl"><button type="button" data-clips-prev aria-label="Previous screen"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><button type="button" data-clips-pp aria-label="Pause"><svg class="pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h3v16H7zM14 4h3v16h-3z"/></svg><svg class="play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></button><button type="button" data-clips-next aria-label="Next screen"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button><button type="button" data-clips-full aria-label="Full screen"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></button></span></div><div class="clips-stage" role="img" aria-label="Plan with subagents: Skills, plan mode, work in parallel"><img class="clips-img on" src="/img/shots/chat-skills.webp?v=bbd88905ff" alt="" decoding="async"><img class="clips-img" alt="" decoding="async"><div class="clips-cursor" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6.2 1.6L9.8 19 5 3z" fill="#fff" stroke="#111a08" stroke-width="1.4" stroke-linejoin="round"/></svg></div><button type="button" class="clips-big" data-clips-pp aria-label="Play"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></button></div><figcaption class="clips-cap"><span class="clips-steps" data-clips-steps></span><span class="clips-title" data-clips-title>Plan with subagents</span><span class="clips-text" aria-live="polite" data-clips-cap>“/” lists the skills of the project: Larapilot’s and the repository’s own.</span></figcaption></figure><ul class="clips-fallback"><li>“/” lists the skills of the project: Larapilot’s and the repository’s own.</li><li>/larapilot-plan, /larapilot-implement, /larapilot-review: a click starts one.</li><li>Plan only: Claude reads and proposes, and changes nothing.</li><li>Two subagents in parallel, each a card with its steps, its time and its report.</li><li>What is still missing for release 1.4, story by story.</li></ul><script type="application/json" class="clips-data">{"clips":{"plan":{"title":"Plan with subagents","sub":"Skills, plan mode, work in parallel","shots":[{"img":"chat-skills","cam":[1.6,0.4,0.86],"cur":[0.215,0.943],"cap":"“/” lists the skills of the project: Larapilot’s and the repository’s own.","ms":2800},{"img":"chat-skills","cam":[1.7,0.4,0.78],"cur":[0.24,0.8],"click":true,"cap":"/larapilot-plan, /larapilot-implement, /larapilot-review: a click starts one.","ms":2600},{"img":"chat-plan","cam":[1.6,0.42,0.16],"cur":[0.46,0.136],"cap":"Plan only: Claude reads and proposes, and changes nothing.","ms":2600},{"img":"chat-plan","cam":[1.6,0.42,0.34],"cur":[0.3,0.32],"cap":"Two subagents in parallel, each a card with its steps, its time and its report.","ms":3000},{"img":"chat-plan","cam":[1.5,0.42,0.6],"cur":[0.5,0.6],"cap":"What is still missing for release 1.4, story by story.","ms":2800}]}},"order":["plan"],"imgs":{"chat-skills":{"src":"/img/shots/chat-skills.webp?v=bbd88905ff","ar":0.66667,"url":"studio.dev.agency.test/p/shop-acme"},"chat-plan":{"src":"/img/shots/chat-plan.webp?v=3b82bd7d34","ar":0.66667,"url":"studio.dev.agency.test/p/shop-acme"}}}</script></div><figcaption><strong>In motion.</strong> A slash lists the skills; a conversation in <em>Plan only</em> starts two subagents side by side and changes nothing.</figcaption></figure>
+<figure class="shot"><div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>studio.dev.agency.test/p/shop-acme</span></div><a href="/img/shots/chat-plan.webp?v=3b82bd7d34" data-zoom aria-label="Open the full screenshot: A Plan only conversation: two subagent cards side by side, one on the backlog and one on the open branches, then Claude&#039;s answer as a table"><img src="/img/shots/chat-plan.webp?v=3b82bd7d34" srcset="/img/shots/chat-plan-1080.webp?v=703a6b9c5c 1080w, /img/shots/chat-plan.webp?v=3b82bd7d34 2880w" sizes="(max-width: 980px) 100vw, 780px" width="2880" height="1920" alt="A Plan only conversation: two subagent cards side by side, one on the backlog and one on the open branches, then Claude&#039;s answer as a table" loading="lazy" decoding="async"></a></div><figcaption><strong>Plan only, with subagents.</strong> "What is still missing for release 1.4?" Claude starts two subagents at once, one on the backlog and one on the open branches and pull requests: two cards side by side, each with its status, steps, time and report. The answer is a plan; nothing was changed.</figcaption></figure><div class="defs">
+  <dl><dt>Subagents</dt><dd>Each subagent Claude starts is a card: what it was asked, its type, whether it is
+    running, done, failed or stopped, its steps and time, the screenshots it took and its report. Those started
+    together sit side by side. <em>Details</em> opens each step. Larapilot's personas and the autopilot worker use
+    them.</dd></dl>
+  <dl><dt>Studio's own</dt><dd>Every chat also gets <code>code-reviewer</code>, which reviews the diff, and, with the
+    <a href="#work-browser">browser</a>, <code>browser-qa</code>, which checks a flow in the running app like a tester
+    would (one per flow, in parallel). A short paragraph tells Claude about the preview and the sandbox it works in.
+    The repository's own <code>.claude/agents</code> still apply.</dd></dl>
+  <dl><dt>Plan mode</dt><dd><em>Plan only</em> in <a href="/docs/chat/#work-settings">Model &amp; mode</a>: Claude reads and
+    proposes, touches nothing. Switch to another mode when the plan looks right.</dd></dl>
+  <dl><dt>Skills and slash commands</dt><dd>Every <code>/larapilot-*</code> skill, the project's custom skills and
+    any other skill in the repository: type the command.</dd></dl>
+  <dl><dt>MCP servers</dt><dd>Those in the repository's <code>.mcp.json</code> are loaded, with secrets from the
+    workspace environment, Laravel Boost and Larapilot's own server included; plus the remote servers added in the
+    project's settings (see <a href="/docs/project-settings/#setup-mcp">MCP servers</a>) and Studio's <code>browser</code>.</dd></dl>
+  <dl><dt>Hooks</dt><dd>Larapilot's workflow hooks and Claude Code hooks run as they would in an editor; their output
+    is kept out of the chat.</dd></dl>
+  <dl><dt>Not available</dt><dd>What needs a screen: images pasted into the prompt, the interactive command palette,
+    voice. Interrupt replaces Escape.</dd></dl>
+</div>
+<h2 id="work-browser">The agent's browser<a class="anchor" href="#work-browser" aria-label="Link to this section">#</a></h2>
+<p>Claude can look at what it builds. Every chat gets a headless Chromium on the server, signed in to the preview it works on as you.</p>
+<div class="defs">
+  <dl><dt>What it is</dt><dd><a href="https://github.com/microsoft/playwright-mcp">Playwright
+    MCP</a>, the MCP server <code>browser</code> of the conversation. Studio installs it with its Chromium on the
+    server; nothing runs in your own browser.</dd></dl>
+  <dl><dt>What it sees</dt><dd>The preview of your workspace, or of the conversation's sandbox, with your own pass for
+    that host: the same gatekeeper and access rules as you. A fresh pass comes with every message. It never gets
+    Studio's own cookie.</dd></dl>
+  <dl><dt>What it does</dt><dd>Opens pages, takes screenshots, reads the console and the failed requests: that never
+    asks. Clicking, typing and filling forms ask for permission unless the mode allows edits.</dd></dl>
+  <dl><dt>Screenshots</dt><dd>Kept on Studio's disk with the conversation, shown as thumbnails under the call that took
+    them (and on the subagent's card), full size on a click. They are served only to who may read the conversation,
+    and removed with it.</dd></dl>
+</div>
+<p>On by default; an administrator turns it off for a project in <a href="/docs/project-settings/#setup-settings-agent">Settings → Agent</a>.
+  Ask for it in plain words ("open the orders page and check the filter on a phone") or let <code>browser-qa</code>
+  do it after a change, in parallel with <code>code-reviewer</code> and <code>test-runner</code>. Looking never asks;
+  clicking asks unless the mode allows edits. Cursor chats do not get this Playwright server: they use the project’s
+  <code>.cursor</code> MCP and Studio’s <code>--approve-mcps</code> instead.</p>
+<h2 id="work-sandboxes">Conversations in a sandbox<a class="anchor" href="#work-sandboxes" aria-label="Link to this section">#</a></h2>
+<p>Try two ideas at once, or let Claude work on something long while you go on in your workspace. <em>New → Conversation in a sandbox</em> starts a conversation in a copy of your workspace of its own.</p>
+<ol class="numbered">
+  <li><strong>The copy.</strong> A git worktree of your workspace on its own branch
+    (<code>sandbox/&lt;handle&gt;-&lt;id&gt;</code>), with a copy of the workspace's database, its own build and its own
+    preview at <code>&lt;handle&gt;-&lt;key&gt;--c&lt;id&gt;.&lt;domain&gt;</code>. It takes a moment to prepare; the
+    chat says so.</li>
+  <li><strong>The work.</strong> The conversation runs there, and the <em>Preview</em>, <em>Git</em>,
+    <em>Terminal</em> and <em>Files</em> tabs follow it: open another conversation and they follow that one. Several
+    sandboxes run at once without touching the workspace or each other. Queues run inline there; the scheduler and
+    Reverb are off.</li>
+  <li><strong>Keep it.</strong> <em>Merge into my workspace</em>, on the bar above the chat, commits what the sandbox
+    holds and merges its branch into the branch of your workspace, all or nothing: a conflict leaves both as they
+    are. Or <em>Push the branch</em>, in the same bar's menu, to open a pull request from it.</li>
+  <li><strong>Drop it.</strong> <em>Remove the sandbox</em> deletes the worktree, its database and its preview, and
+    asks whether to keep its branch or discard it too. Work not committed is lost. The conversation stays, to
+    read.</li>
+</ol>
+<p>Up to 3 sandboxes per person by default; an administrator changes the number, or turns sandboxes off for a project,
+  in <a href="/docs/project-settings/#setup-settings-agent">Settings → Agent</a>. Deleting a workspace deletes its sandboxes.</p>
+    </article>
+    <nav class="pager" aria-label="Next and previous">
+      <a class="prev" href="/docs/right-pane/"><small>← Previous</small>The right pane</a>      <a class="next" href="/docs/workspaces/"><small>Next →</small>Workspaces &amp; clients</a>    </nav>
+  </main>
+  <aside class="toc" aria-label="On this page">
+          <h5>On this page</h5>
+      <ul><li class=""><a href="#work-browser">The agent&#039;s browser</a></li><li class=""><a href="#work-sandboxes">Conversations in a sandbox</a></li></ul>
+        <a class="edit" href="https://github.com/andreapollastri/studio/edit/main/tools/docs-site/pages/agent.php"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Edit this page</a>
+  </aside>
+</div>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <a class="brand" href="/"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" class="logo-bg"/><g class="logo-fg"><circle cx="10.5" cy="17.5" r="5.5"/><circle cx="17" cy="13" r="7"/><circle cx="23.5" cy="17.5" r="5"/><rect x="5" y="18.5" width="23.5" height="6.5" rx="3.25"/></g><g class="logo-bg"><circle cx="17" cy="9.2" r="1.1"/><rect x="16.4" y="10" width="1.2" height="2.2" rx=".6"/><rect x="9.9" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="22.3" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="11.8" y="12" width="10.4" height="9.2" rx="2.4"/></g><g class="logo-fg"><circle cx="14.9" cy="15.6" r="1.25"/><circle cx="19.1" cy="15.6" r="1.25"/><rect x="14.6" y="18.4" width="4.8" height="1.15" rx=".575"/></g></svg><span>Studio</span></a>
+        <p>Your whole studio on one server.<br>Open source, MIT. Made in Milan by <a href="https://web.ap.it">Andrea Pollastri</a>.</p>
+      </div>
+      <div><h4>Start</h4><ul><li><a href="/docs/quickstart/">Quickstart</a></li><li><a href="/docs/how-it-works/">How it works</a></li><li><a href="/docs/roles/">Roles</a></li><li><a href="/docs/whats-new/">What’s new</a></li></ul></div>
+      <div><h4>Docs</h4><ul><li><a href="/docs/chat/">The chat</a></li><li><a href="/docs/accounts/">Your accounts</a></li><li><a href="/docs/connectors/">Connectors</a></li><li><a href="/docs/architecture/">Architecture</a></li></ul></div>
+      <div><h4>Project</h4><ul><li><a href="https://github.com/andreapollastri/studio">GitHub</a></li><li><a href="https://github.com/andreapollastri/studio/blob/main/CHANGELOG.md">Changelog</a></li><li><a href="https://github.com/andreapollastri/studio/releases">Releases</a></li><li><a href="https://github.com/andreapollastri/studio/issues">Issues</a></li></ul></div>
+      <div><h4>Family</h4><ul><li><a href="https://larapilot.web.ap.it/">Larapilot</a></li><li><a href="https://cipi.sh/">Cipi</a></li><li><a href="https://boogle.web.ap.it/">Boogle</a></li><li><a href="https://hackly.web.ap.it/">Hackly</a></li><li><a href="https://johnny.web.ap.it/">Johnny</a></li></ul></div>
+    </div>
+    <p class="footer-note">An independent project, not affiliated with or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic, PBC; Studio runs the Claude Code each person signs in to — see <a href="/docs/accounts/#setup-claude-terms">Anthropic’s terms</a>.</p>
+    <div class="footer-bottom"><span>© 2026 Andrea Pollastri · MIT License</span><span><a href="/llms.txt">llms.txt</a> · <a href="/sitemap.xml">Sitemap</a></span></div>
+  </div>
+</footer>
+<div class="search-dialog" role="dialog" aria-modal="true" aria-label="Search the docs" hidden>
+  <div class="search-panel">
+    <label class="search-input"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="sr-only">Search the docs</span><input type="search" placeholder="Search the docs — roles, connectors, commands…" autocomplete="off" spellcheck="false"></label>
+    <div class="search-results" role="listbox" aria-label="Results"></div>
+    <div class="search-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> to move</span><span><kbd>↵</kbd> to open</span><span><kbd>esc</kbd> to close</span></div>
+  </div>
+</div>
+<script src="/assets/site.js?v=ec1ea2fd53" defer></script>
+</body>
+</html>

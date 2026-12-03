@@ -1,0 +1,206 @@
+[
+    {
+        "slug": "404.html",
+        "title": "Page not found",
+        "kicker": "Studio",
+        "path": "/404.html"
+    },
+    {
+        "slug": "accounts",
+        "title": "Your accounts",
+        "kicker": "Docs · Set up",
+        "path": "/docs/accounts/"
+    },
+    {
+        "slug": "agent",
+        "title": "Subagents, plan mode, skills",
+        "kicker": "Docs · Work",
+        "path": "/docs/agent/"
+    },
+    {
+        "slug": "architecture",
+        "title": "Architecture",
+        "kicker": "Docs · Deep dive",
+        "path": "/docs/architecture/"
+    },
+    {
+        "slug": "attached-infrastructure",
+        "title": "Attached to projects",
+        "kicker": "Docs · Infrastructure",
+        "path": "/docs/attached-infrastructure/"
+    },
+    {
+        "slug": "backups",
+        "title": "Backups",
+        "kicker": "Docs · Tools",
+        "path": "/docs/backups/"
+    },
+    {
+        "slug": "boogle-hackly-johnny",
+        "title": "Boogle, Hackly and Johnny",
+        "kicker": "Docs · Infrastructure",
+        "path": "/docs/boogle-hackly-johnny/"
+    },
+    {
+        "slug": "chat",
+        "title": "The chat",
+        "kicker": "Docs · Work",
+        "path": "/docs/chat/"
+    },
+    {
+        "slug": "cipi",
+        "title": "Cipi",
+        "kicker": "Docs · Infrastructure",
+        "path": "/docs/cipi/"
+    },
+    {
+        "slug": "clouds",
+        "title": "AWS, DigitalOcean, Hetzner and Cloudflare",
+        "kicker": "Docs · Infrastructure",
+        "path": "/docs/clouds/"
+    },
+    {
+        "slug": "concepts",
+        "title": "Five words",
+        "kicker": "Docs · Start",
+        "path": "/docs/concepts/"
+    },
+    {
+        "slug": "configuration",
+        "title": "Configuration",
+        "kicker": "Docs · Deep dive",
+        "path": "/docs/configuration/"
+    },
+    {
+        "slug": "connectors",
+        "title": "Connectors",
+        "kicker": "Docs · Infrastructure",
+        "path": "/docs/connectors/"
+    },
+    {
+        "slug": "databases",
+        "title": "Databases",
+        "kicker": "Docs · Tools",
+        "path": "/docs/databases/"
+    },
+    {
+        "slug": "docs",
+        "title": "The Studio documentation",
+        "kicker": "Docs",
+        "path": "/docs/"
+    },
+    {
+        "slug": "email",
+        "title": "Email",
+        "kicker": "Docs · Set up",
+        "path": "/docs/email/"
+    },
+    {
+        "slug": "git-hosts",
+        "title": "The git hosts",
+        "kicker": "Docs · Set up",
+        "path": "/docs/git-hosts/"
+    },
+    {
+        "slug": "git",
+        "title": "Git",
+        "kicker": "Docs · Tools",
+        "path": "/docs/git/"
+    },
+    {
+        "slug": "home-and-projects",
+        "title": "Home & the menu",
+        "kicker": "Docs · Work",
+        "path": "/docs/home-and-projects/"
+    },
+    {
+        "slug": "home",
+        "title": "Claude does the work. {Your team decides.}",
+        "kicker": "Your whole studio on one server",
+        "path": "/"
+    },
+    {
+        "slug": "how-it-works",
+        "title": "A request, from words to a pull request",
+        "kicker": "Docs · Start",
+        "path": "/docs/how-it-works/"
+    },
+    {
+        "slug": "passwords-and-drive",
+        "title": "Password manager",
+        "kicker": "Docs · Tools",
+        "path": "/docs/passwords-and-drive/"
+    },
+    {
+        "slug": "people",
+        "title": "People",
+        "kicker": "Docs · Set up",
+        "path": "/docs/people/"
+    },
+    {
+        "slug": "project-settings",
+        "title": "Project settings",
+        "kicker": "Docs · Set up",
+        "path": "/docs/project-settings/"
+    },
+    {
+        "slug": "projects",
+        "title": "A project",
+        "kicker": "Docs · Set up",
+        "path": "/docs/projects/"
+    },
+    {
+        "slug": "quickstart",
+        "title": "One server, one script",
+        "kicker": "Docs · Start",
+        "path": "/docs/quickstart/"
+    },
+    {
+        "slug": "right-pane",
+        "title": "The right pane",
+        "kicker": "Docs · Work",
+        "path": "/docs/right-pane/"
+    },
+    {
+        "slug": "roles",
+        "title": "Four roles, one interface",
+        "kicker": "Docs · Start",
+        "path": "/docs/roles/"
+    },
+    {
+        "slug": "security",
+        "title": "Security",
+        "kicker": "Docs · Set up",
+        "path": "/docs/security/"
+    },
+    {
+        "slug": "server",
+        "title": "On the server",
+        "kicker": "Docs · Deep dive",
+        "path": "/docs/server/"
+    },
+    {
+        "slug": "ssh",
+        "title": "SSH terminal",
+        "kicker": "Docs · Tools",
+        "path": "/docs/ssh/"
+    },
+    {
+        "slug": "updates",
+        "title": "Updates",
+        "kicker": "Docs · Set up",
+        "path": "/docs/updates/"
+    },
+    {
+        "slug": "whats-new",
+        "title": "What's new in 2.0",
+        "kicker": "Docs · Start",
+        "path": "/docs/whats-new/"
+    },
+    {
+        "slug": "workspaces",
+        "title": "Workspaces",
+        "kicker": "Docs · Work",
+        "path": "/docs/workspaces/"
+    }
+]

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Backups — Studio</title>
+<meta name="description" content="Every backup in one place: from a folder over SSH or a bucket, to a bucket or another host, in any direction, on as many schedules as you like.">
+<link rel="canonical" href="https://studio.web.ap.it/docs/backups/">
+<meta name="author" content="Andrea Pollastri">
+<meta name="theme-color" content="#f7f9f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c1008" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Studio">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Backups">
+<meta property="og:description" content="Every backup in one place: from a folder over SSH or a bucket, to a bucket or another host, in any direction, on as many schedules as you like.">
+<meta property="og:url" content="https://studio.web.ap.it/docs/backups/">
+<meta property="og:image" content="https://studio.web.ap.it/og/backups.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Backups — Studio, your whole studio on one server">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Backups">
+<meta name="twitter:description" content="Every backup in one place: from a folder over SSH or a bucket, to a bucket or another host, in any direction, on as many schedules as you like.">
+<meta name="twitter:image" content="https://studio.web.ap.it/og/backups.png">
+<meta name="twitter:image:alt" content="Backups — Studio, your whole studio on one server">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
+<link rel="sitemap" type="application/xml" href="/sitemap.xml">
+<link rel="preload" href="/assets/fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=168ac9ab51">
+<script>(function(){try{var t=localStorage.getItem('studio-theme');}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://studio.web.ap.it/#website","url":"https://studio.web.ap.it/","name":"Studio","description":"Your whole studio on one server: each person’s own Claude Code, the team decides.","inLanguage":"en","publisher":{"@id":"https://web.ap.it/#andrea"}},{"@type":"Person","@id":"https://web.ap.it/#andrea","name":"Andrea Pollastri","url":"https://web.ap.it","sameAs":["https://github.com/andreapollastri"]},{"@type":"TechArticle","headline":"Backups","description":"Every backup in one place: from a folder over SSH or a bucket, to a bucket or another host, in any direction, on as many schedules as you like.","url":"https://studio.web.ap.it/docs/backups/","image":"https://studio.web.ap.it/og/backups.png","inLanguage":"en","dateModified":"2026-12-03","author":{"@id":"https://web.ap.it/#andrea"},"isPartOf":{"@id":"https://studio.web.ap.it/#website"},"about":{"@type":"SoftwareApplication","name":"Studio"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Studio","item":"https://studio.web.ap.it/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://studio.web.ap.it/docs/"},{"@type":"ListItem","position":3,"name":"Backups","item":"https://studio.web.ap.it/docs/backups/"}]}]}</script></head>
+<body class="layout-docs">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="header-in">
+    <a class="brand" href="/" aria-label="Studio — home"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" class="logo-bg"/><g class="logo-fg"><circle cx="10.5" cy="17.5" r="5.5"/><circle cx="17" cy="13" r="7"/><circle cx="23.5" cy="17.5" r="5"/><rect x="5" y="18.5" width="23.5" height="6.5" rx="3.25"/></g><g class="logo-bg"><circle cx="17" cy="9.2" r="1.1"/><rect x="16.4" y="10" width="1.2" height="2.2" rx=".6"/><rect x="9.9" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="22.3" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="11.8" y="12" width="10.4" height="9.2" rx="2.4"/></g><g class="logo-fg"><circle cx="14.9" cy="15.6" r="1.25"/><circle cx="19.1" cy="15.6" r="1.25"/><rect x="14.6" y="18.4" width="4.8" height="1.15" rx=".575"/></g></svg><span>Studio</span><span class="ver">v2.4.17</span></a>
+    <nav class="main-nav" aria-label="Main">
+      <a href="/docs/" aria-current="page">Docs</a><a href="/docs/quickstart/">Quickstart</a><a href="/docs/how-it-works/">How it works</a><a href="/docs/connectors/">Infrastructure</a><a href="/docs/whats-new/">What’s new</a>    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-btn" data-search aria-label="Search the docs"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="label">Search the docs…</span><kbd data-kbd>Ctrl K</kbd></button>
+      <a class="icon-btn" href="https://github.com/andreapollastri/studio" aria-label="Studio on GitHub"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg></a>
+      <button type="button" class="icon-btn" data-theme-toggle aria-label="Switch between light and dark"><svg class="theme-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="theme-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+      <button type="button" class="icon-btn menu-btn" data-menu aria-label="Menu" aria-expanded="false"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    </div>
+  </div>
+</header>
+<div class="docs">
+  <nav class="docs-nav" aria-label="Documentation">
+          <h5>Start</h5>
+      <ul><li><a href="/docs/">Overview</a></li><li><a href="/docs/quickstart/">Quickstart</a></li><li><a href="/docs/concepts/">Concepts</a></li><li><a href="/docs/how-it-works/">How it works</a></li><li><a href="/docs/roles/">Roles</a></li><li><a href="/docs/whats-new/">What’s new</a></li></ul>
+          <h5>Set up</h5>
+      <ul><li><a href="/docs/git-hosts/">The git hosts</a></li><li><a href="/docs/projects/">Projects</a></li><li><a href="/docs/people/">People</a></li><li><a href="/docs/accounts/">Your accounts</a></li><li><a href="/docs/project-settings/">Project settings</a></li><li><a href="/docs/email/">Email</a></li><li><a href="/docs/updates/">Updates &amp; the server</a></li><li><a href="/docs/security/">Security</a></li></ul>
+          <h5>Work</h5>
+      <ul><li><a href="/docs/home-and-projects/">Home &amp; the project</a></li><li><a href="/docs/chat/">The chat</a></li><li><a href="/docs/right-pane/">The right pane</a></li><li><a href="/docs/agent/">Subagents, browser, sandboxes</a></li><li><a href="/docs/workspaces/">Workspaces &amp; clients</a></li></ul>
+          <h5>Infrastructure</h5>
+      <ul><li><a href="/docs/connectors/">Connectors</a></li><li><a href="/docs/attached-infrastructure/">Attached to projects</a></li><li><a href="/docs/clouds/">AWS, DigitalOcean, Hetzner, Cloudflare</a></li><li><a href="/docs/cipi/">Cipi</a></li><li><a href="/docs/boogle-hackly-johnny/">Boogle, Hackly, Johnny</a></li></ul>
+          <h5>Tools</h5>
+      <ul><li><a href="/docs/git/">Git</a></li><li><a href="/docs/ssh/">SSH terminal</a></li><li><a href="/docs/databases/">Databases</a></li><li><a href="/docs/passwords-and-drive/">Passwords &amp; drive</a></li><li><a href="/docs/backups/" aria-current="page">Backups</a></li></ul>
+          <h5>Deep dive</h5>
+      <ul><li><a href="/docs/architecture/">Architecture</a></li><li><a href="/docs/server/">On the server</a></li><li><a href="/docs/configuration/">Configuration</a></li></ul>
+      </nav>
+  <main id="main" class="docs-main">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a><span aria-hidden="true">/</span><span>Tools</span></nav>
+    <header class="docs-head">
+      <h1>Backups</h1>
+      <p class="lead"><em>Tools → Backups</em>, for administrators: every backup in one place, from a folder over SSH or a bucket, to a bucket or a folder on another host, in any direction, on as many schedules as you like. Each project has the same panel, filtered to its own, in its <em>Backups</em> tab.</p>    </header>
+    <article class="prose">
+<ol>
+  <li><strong>Storage.</strong> <em>Add storage</em>: an <strong>S3 bucket</strong> (Amazon S3, a Johnny bucket,
+    MinIO, Garage, any S3-compatible storage: endpoint, region, bucket, a key that reads, writes and deletes in it;
+    the keys of an AWS account of <em>Administration → Connectors</em> fill the form), a <strong>folder over
+    SSH</strong> (host, port, user and one of the system keys of <em>Administration → System</em>, the keys shared
+    with projects: add its public half to the user's <code>authorized_keys</code>), or <strong>a new Johnny
+    bucket</strong> made with a key of its own on a Johnny panel of the connectors. Studio checks it on saving; an
+    SSH host's key is accepted then and required on every connection after (<em>Accept a new host key</em> when
+    the server was reinstalled).</li>
+  <li><strong>A backup.</strong> <em>New backup</em>: what (a source and a folder or prefix), where to (a destination
+    and a folder or prefix under which each run goes), how, when, what to keep.</li>
+  <li><strong>Run it</strong> with <em>Run now</em>, or let the schedules do it. <em>Runs</em> follows it live.</li>
+</ol>
+<figure class="shot"><div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>studio.dev.agency.test/backups</span></div><a href="/img/shots/backups.webp?v=56d3ab097e" data-zoom aria-label="Open the full screenshot: Tools → Backups: three backups with their source and destination, schedules, retention and last run, one failed with its reason"><img src="/img/shots/backups.webp?v=56d3ab097e" srcset="/img/shots/backups-1080.webp?v=59d2f3f1ae 1080w, /img/shots/backups.webp?v=56d3ab097e 2880w" sizes="(max-width: 980px) 100vw, 780px" width="2880" height="2200" alt="Tools → Backups: three backups with their source and destination, schedules, retention and last run, one failed with its reason" loading="lazy" decoding="async"></a></div><figcaption><strong>Every backup.</strong> From → to, when, what is kept and how much, the last run; <em>Run now</em> on each.</figcaption></figure><figure class="shot"><div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>studio.dev.agency.test/backups</span></div><a href="/img/shots/backups-new.webp?v=760e3bebd9" data-zoom aria-label="Open the full screenshot: The New backup dialog: source and destination with their folders, archive, snapshot or mirror, a command before the copy, schedules with ready-made plans, retention"><img src="/img/shots/backups-new.webp?v=760e3bebd9" srcset="/img/shots/backups-new-1080.webp?v=41b39b8aa1 1080w, /img/shots/backups-new.webp?v=760e3bebd9 2880w" sizes="(max-width: 980px) 100vw, 780px" width="2880" height="3000" alt="The New backup dialog: source and destination with their folders, archive, snapshot or mirror, a command before the copy, schedules with ready-made plans, retention" loading="lazy" decoding="async"></a></div><figcaption><strong>A backup.</strong> What, where, how, as many schedules as you like, and how many daily, weekly and monthly snapshots to keep.</figcaption></figure><div class="table-wrap">
+  <table>
+    <thead><tr><th>How</th><th>From</th><th>Each run leaves</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Archive</strong></td><td>a folder over SSH</td><td>one <code>.tar.gz</code>, made with tar on the
+        host and streamed to the destination: nothing lands on Studio's disk. Downloadable from a bucket with a link
+        valid one hour.</td></tr>
+      <tr><td><strong>Snapshot</strong></td><td>SSH or a bucket</td><td>a dated folder with a copy of every file
+        (<code>2026-10-13_030000/</code>)</td></tr>
+      <tr><td><strong>Mirror</strong></td><td>SSH or a bucket</td><td>nothing of its own: the destination is kept
+        identical to the source, no history</td></tr>
+    </tbody>
+  </table>
+</div>
+<div class="defs">
+  <dl><dt>Schedules, as many as you like</dt><dd>Every hour at a minute, every day at a time, some weekdays, a day of
+    the month, or any cron expression, in the backup's timezone. Ready-made: nightly, twice a day, hourly, daily +
+    weekly + monthly. The <em>Schedule</em> tab shows every schedule with its cron and its next run, the coming
+    seven days hour by hour, and what starts next.</dd></dl>
+  <dl><dt>What is kept</dt><dd>The latest <em>n</em> runs, plus the newest of each of the last days, weeks, months
+    and years that have one (a day without a backup does not use up a slot). After each run Studio deletes, at the
+    destination, the snapshots no rule keeps; each kept one says which rules keep it. The newest always
+    stays.</dd></dl>
+  <dl><dt>Before the copy</dt><dd>A command run on the SSH source first, a database dump into the folder for
+    instance (<code>mysqldump --single-transaction shop &gt; ~/current/storage/db.sql</code>): the copy starts only
+    if it succeeds. Patterns to leave out (<code>storage/logs</code>, <code>node_modules</code>).</dd></dl>
+  <dl><dt>Restore</dt><dd>From <em>Runs</em>, any snapshot still kept: an archive is unpacked into a folder of an
+    SSH host, or copied as it is into a bucket; a snapshot's files are copied anywhere. A new folder is safest:
+    compare, then swap.</dd></dl>
+</div>
+<figure class="shot"><div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>studio.dev.agency.test/backups</span></div><a href="/img/shots/backups-schedule.webp?v=537b9f4edc" data-zoom aria-label="Open the full screenshot: The Schedule tab: the coming seven days hour by hour, every schedule with its cron, next run and switch, and what starts next"><img src="/img/shots/backups-schedule.webp?v=537b9f4edc" srcset="/img/shots/backups-schedule-1080.webp?v=de8f7e1970 1080w, /img/shots/backups-schedule.webp?v=537b9f4edc 2880w" sizes="(max-width: 980px) 100vw, 780px" width="2880" height="2500" alt="The Schedule tab: the coming seven days hour by hour, every schedule with its cron, next run and switch, and what starts next" loading="lazy" decoding="async"></a></div><figcaption><strong>Schedule.</strong> The week ahead at a glance, every schedule with its cron expression and next run, and what starts next.</figcaption></figure><figure class="shot"><div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>studio.dev.agency.test/backups</span></div><a href="/img/shots/backups-runs.webp?v=928f16e7cc" data-zoom aria-label="Open the full screenshot: The Runs tab for one backup: each run with its size, the snapshot path and the retention rules that keep it, older ones pruned"><img src="/img/shots/backups-runs.webp?v=928f16e7cc" srcset="/img/shots/backups-runs-1080.webp?v=4b7911e631 1080w, /img/shots/backups-runs.webp?v=928f16e7cc 2880w" sizes="(max-width: 980px) 100vw, 780px" width="2880" height="2200" alt="The Runs tab for one backup: each run with its size, the snapshot path and the retention rules that keep it, older ones pruned" loading="lazy" decoding="async"></a></div><figcaption><strong>Runs.</strong> Each snapshot says which rules keep it; the ones no rule keeps were pruned. Log, download, restore, delete.</figcaption></figure><p>Studio runs the backups from its own server: <code>studio:backups</code> starts the schedules due every minute,
+  and the runs go to a queue of their own served by the <code>studio-backups</code> worker, one run at a time per
+  backup, hours allowed each, so a long copy never holds up workspaces or deploys. The copying is
+  <a href="https://rclone.org/">rclone</a> (installed with Studio) and
+  <code>ssh</code>; the bucket keys travel in the command's environment, the SSH key in a file only Studio reads, both
+  gone when the command ends. A run whose worker stopped answering is marked failed after twenty minutes of
+  silence. Every run keeps its log.</p>
+    </article>
+    <nav class="pager" aria-label="Next and previous">
+      <a class="prev" href="/docs/passwords-and-drive/"><small>← Previous</small>Passwords &amp; drive</a>      <a class="next" href="/docs/architecture/"><small>Next →</small>Architecture</a>    </nav>
+  </main>
+  <aside class="toc" aria-label="On this page">
+        <a class="edit" href="https://github.com/andreapollastri/studio/edit/main/tools/docs-site/pages/backups.php"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Edit this page</a>
+  </aside>
+</div>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <a class="brand" href="/"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" class="logo-bg"/><g class="logo-fg"><circle cx="10.5" cy="17.5" r="5.5"/><circle cx="17" cy="13" r="7"/><circle cx="23.5" cy="17.5" r="5"/><rect x="5" y="18.5" width="23.5" height="6.5" rx="3.25"/></g><g class="logo-bg"><circle cx="17" cy="9.2" r="1.1"/><rect x="16.4" y="10" width="1.2" height="2.2" rx=".6"/><rect x="9.9" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="22.3" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="11.8" y="12" width="10.4" height="9.2" rx="2.4"/></g><g class="logo-fg"><circle cx="14.9" cy="15.6" r="1.25"/><circle cx="19.1" cy="15.6" r="1.25"/><rect x="14.6" y="18.4" width="4.8" height="1.15" rx=".575"/></g></svg><span>Studio</span></a>
+        <p>Your whole studio on one server.<br>Open source, MIT. Made in Milan by <a href="https://web.ap.it">Andrea Pollastri</a>.</p>
+      </div>
+      <div><h4>Start</h4><ul><li><a href="/docs/quickstart/">Quickstart</a></li><li><a href="/docs/how-it-works/">How it works</a></li><li><a href="/docs/roles/">Roles</a></li><li><a href="/docs/whats-new/">What’s new</a></li></ul></div>
+      <div><h4>Docs</h4><ul><li><a href="/docs/chat/">The chat</a></li><li><a href="/docs/accounts/">Your accounts</a></li><li><a href="/docs/connectors/">Connectors</a></li><li><a href="/docs/architecture/">Architecture</a></li></ul></div>
+      <div><h4>Project</h4><ul><li><a href="https://github.com/andreapollastri/studio">GitHub</a></li><li><a href="https://github.com/andreapollastri/studio/blob/main/CHANGELOG.md">Changelog</a></li><li><a href="https://github.com/andreapollastri/studio/releases">Releases</a></li><li><a href="https://github.com/andreapollastri/studio/issues">Issues</a></li></ul></div>
+      <div><h4>Family</h4><ul><li><a href="https://larapilot.web.ap.it/">Larapilot</a></li><li><a href="https://cipi.sh/">Cipi</a></li><li><a href="https://boogle.web.ap.it/">Boogle</a></li><li><a href="https://hackly.web.ap.it/">Hackly</a></li><li><a href="https://johnny.web.ap.it/">Johnny</a></li></ul></div>
+    </div>
+    <p class="footer-note">An independent project, not affiliated with or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic, PBC; Studio runs the Claude Code each person signs in to — see <a href="/docs/accounts/#setup-claude-terms">Anthropic’s terms</a>.</p>
+    <div class="footer-bottom"><span>© 2026 Andrea Pollastri · MIT License</span><span><a href="/llms.txt">llms.txt</a> · <a href="/sitemap.xml">Sitemap</a></span></div>
+  </div>
+</footer>
+<div class="search-dialog" role="dialog" aria-modal="true" aria-label="Search the docs" hidden>
+  <div class="search-panel">
+    <label class="search-input"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="sr-only">Search the docs</span><input type="search" placeholder="Search the docs — roles, connectors, commands…" autocomplete="off" spellcheck="false"></label>
+    <div class="search-results" role="listbox" aria-label="Results"></div>
+    <div class="search-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> to move</span><span><kbd>↵</kbd> to open</span><span><kbd>esc</kbd> to close</span></div>
+  </div>
+</div>
+<script src="/assets/site.js?v=ec1ea2fd53" defer></script>
+</body>
+</html>

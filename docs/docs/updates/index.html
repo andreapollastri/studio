@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Updates, PHP versions and the domain — Studio</title>
+<meta name="description" content="How Studio updates itself every night with what the server needs, channels, PHP versions, server updates, the domain, clients’ domains and recovery.">
+<link rel="canonical" href="https://studio.web.ap.it/docs/updates/">
+<meta name="author" content="Andrea Pollastri">
+<meta name="theme-color" content="#f7f9f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c1008" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Studio">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Updates">
+<meta property="og:description" content="How Studio updates itself every night with what the server needs, channels, PHP versions, server updates, the domain, clients’ domains and recovery.">
+<meta property="og:url" content="https://studio.web.ap.it/docs/updates/">
+<meta property="og:image" content="https://studio.web.ap.it/og/updates.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Updates — Studio, your whole studio on one server">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Updates">
+<meta name="twitter:description" content="How Studio updates itself every night with what the server needs, channels, PHP versions, server updates, the domain, clients’ domains and recovery.">
+<meta name="twitter:image" content="https://studio.web.ap.it/og/updates.png">
+<meta name="twitter:image:alt" content="Updates — Studio, your whole studio on one server">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt">
+<link rel="sitemap" type="application/xml" href="/sitemap.xml">
+<link rel="preload" href="/assets/fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css?v=168ac9ab51">
+<script>(function(){try{var t=localStorage.getItem('studio-theme');}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://studio.web.ap.it/#website","url":"https://studio.web.ap.it/","name":"Studio","description":"Your whole studio on one server: each person’s own Claude Code, the team decides.","inLanguage":"en","publisher":{"@id":"https://web.ap.it/#andrea"}},{"@type":"Person","@id":"https://web.ap.it/#andrea","name":"Andrea Pollastri","url":"https://web.ap.it","sameAs":["https://github.com/andreapollastri"]},{"@type":"TechArticle","headline":"Updates","description":"How Studio updates itself every night with what the server needs, channels, PHP versions, server updates, the domain, clients’ domains and recovery.","url":"https://studio.web.ap.it/docs/updates/","image":"https://studio.web.ap.it/og/updates.png","inLanguage":"en","dateModified":"2026-12-03","author":{"@id":"https://web.ap.it/#andrea"},"isPartOf":{"@id":"https://studio.web.ap.it/#website"},"about":{"@type":"SoftwareApplication","name":"Studio"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Studio","item":"https://studio.web.ap.it/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://studio.web.ap.it/docs/"},{"@type":"ListItem","position":3,"name":"Updates & the server","item":"https://studio.web.ap.it/docs/updates/"}]}]}</script></head>
+<body class="layout-docs">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="header-in">
+    <a class="brand" href="/" aria-label="Studio — home"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" class="logo-bg"/><g class="logo-fg"><circle cx="10.5" cy="17.5" r="5.5"/><circle cx="17" cy="13" r="7"/><circle cx="23.5" cy="17.5" r="5"/><rect x="5" y="18.5" width="23.5" height="6.5" rx="3.25"/></g><g class="logo-bg"><circle cx="17" cy="9.2" r="1.1"/><rect x="16.4" y="10" width="1.2" height="2.2" rx=".6"/><rect x="9.9" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="22.3" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="11.8" y="12" width="10.4" height="9.2" rx="2.4"/></g><g class="logo-fg"><circle cx="14.9" cy="15.6" r="1.25"/><circle cx="19.1" cy="15.6" r="1.25"/><rect x="14.6" y="18.4" width="4.8" height="1.15" rx=".575"/></g></svg><span>Studio</span><span class="ver">v2.4.17</span></a>
+    <nav class="main-nav" aria-label="Main">
+      <a href="/docs/" aria-current="page">Docs</a><a href="/docs/quickstart/">Quickstart</a><a href="/docs/how-it-works/">How it works</a><a href="/docs/connectors/">Infrastructure</a><a href="/docs/whats-new/">What’s new</a>    </nav>
+    <div class="header-actions">
+      <button type="button" class="search-btn" data-search aria-label="Search the docs"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="label">Search the docs…</span><kbd data-kbd>Ctrl K</kbd></button>
+      <a class="icon-btn" href="https://github.com/andreapollastri/studio" aria-label="Studio on GitHub"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg></a>
+      <button type="button" class="icon-btn" data-theme-toggle aria-label="Switch between light and dark"><svg class="theme-dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg class="theme-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+      <button type="button" class="icon-btn menu-btn" data-menu aria-label="Menu" aria-expanded="false"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    </div>
+  </div>
+</header>
+<div class="docs">
+  <nav class="docs-nav" aria-label="Documentation">
+          <h5>Start</h5>
+      <ul><li><a href="/docs/">Overview</a></li><li><a href="/docs/quickstart/">Quickstart</a></li><li><a href="/docs/concepts/">Concepts</a></li><li><a href="/docs/how-it-works/">How it works</a></li><li><a href="/docs/roles/">Roles</a></li><li><a href="/docs/whats-new/">What’s new</a></li></ul>
+          <h5>Set up</h5>
+      <ul><li><a href="/docs/git-hosts/">The git hosts</a></li><li><a href="/docs/projects/">Projects</a></li><li><a href="/docs/people/">People</a></li><li><a href="/docs/accounts/">Your accounts</a></li><li><a href="/docs/project-settings/">Project settings</a></li><li><a href="/docs/email/">Email</a></li><li><a href="/docs/updates/" aria-current="page">Updates &amp; the server</a></li><li><a href="/docs/security/">Security</a></li></ul>
+          <h5>Work</h5>
+      <ul><li><a href="/docs/home-and-projects/">Home &amp; the project</a></li><li><a href="/docs/chat/">The chat</a></li><li><a href="/docs/right-pane/">The right pane</a></li><li><a href="/docs/agent/">Subagents, browser, sandboxes</a></li><li><a href="/docs/workspaces/">Workspaces &amp; clients</a></li></ul>
+          <h5>Infrastructure</h5>
+      <ul><li><a href="/docs/connectors/">Connectors</a></li><li><a href="/docs/attached-infrastructure/">Attached to projects</a></li><li><a href="/docs/clouds/">AWS, DigitalOcean, Hetzner, Cloudflare</a></li><li><a href="/docs/cipi/">Cipi</a></li><li><a href="/docs/boogle-hackly-johnny/">Boogle, Hackly, Johnny</a></li></ul>
+          <h5>Tools</h5>
+      <ul><li><a href="/docs/git/">Git</a></li><li><a href="/docs/ssh/">SSH terminal</a></li><li><a href="/docs/databases/">Databases</a></li><li><a href="/docs/passwords-and-drive/">Passwords &amp; drive</a></li><li><a href="/docs/backups/">Backups</a></li></ul>
+          <h5>Deep dive</h5>
+      <ul><li><a href="/docs/architecture/">Architecture</a></li><li><a href="/docs/server/">On the server</a></li><li><a href="/docs/configuration/">Configuration</a></li></ul>
+      </nav>
+  <main id="main" class="docs-main">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/docs/">Docs</a><span aria-hidden="true">/</span><span>Set up</span></nav>
+    <header class="docs-head">
+      <h1>Updates</h1>
+      <p class="lead">Studio keeps itself up to date. <code>studio-update</code>, run by root, installs every new build of its channel together with what it needs on the server: a new PHP, a newer Node, a package, a git host's CLI, a changed service. The stable channel follows the release tags; beta testers follow the main branch.</p>    </header>
+    <article class="prose">
+<figure class="shot"><div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>studio.dev.agency.test/admin/system</span></div><a href="/img/shots/admin-system.webp?v=d5cef84a1c" data-zoom aria-label="Open the full screenshot: Administration → System: installed and newest release, Check now, Force update and Update buttons, the nightly switch, the channel, the last update with its log, the server&#039;s update and its PHP versions: 8.5 the default, 8.4 installed, 8.3 with Install"><img src="/img/shots/admin-system.webp?v=d5cef84a1c" srcset="/img/shots/admin-system-1080.webp?v=e0122f4388 1080w, /img/shots/admin-system.webp?v=d5cef84a1c 2880w" sizes="(max-width: 980px) 100vw, 780px" width="2880" height="1920" alt="Administration → System: installed and newest release, Check now, Force update and Update buttons, the nightly switch, the channel, the last update with its log, the server&#039;s update and its PHP versions: 8.5 the default, 8.4 installed, 8.3 with Install" loading="lazy" decoding="async"></a></div><figcaption><strong>Administration → System.</strong> The installed build and the newest one, <em>Check now</em>, <em>Force update</em> and <em>Update to</em>, the nightly switch, the channel, the last run with its log, the server's own update and its PHP versions. While an update runs the page follows it live, through the maintenance of the switch, and reloads onto the new release when it is done.</figcaption></figure>
+<h3 id="setup-php">PHP versions<a class="anchor" href="#setup-php" aria-label="Link to this section">#</a></h3>
+<p>Every server gets <strong>PHP 8.6</strong>: it runs Studio, and new projects start on it. <strong>8.5</strong>,
+  <strong>8.4</strong> and <strong>8.3</strong> are there for projects that need them: <em>Install</em> next to one,
+  under <em>Server → PHP</em>, puts it on the server in a few minutes, from <code>packages.sury.org</code> with the usual
+  extensions and its own PHP-FPM, and the project forms offer it as soon as it is done. One install at a time, never
+  during an update. Once installed, a version stays, and every update keeps it on its newest patch, as it does 8.6.
+  Servers already on 8.5 keep their projects there until you change them; older optional versions stay where they were
+  installed.</p>
+<h3 id="channels">Channels<a class="anchor" href="#channels" aria-label="Link to this section">#</a></h3>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Channel</th><th>Installs</th><th>For</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Stable</strong> (default)</td><td>The newest release tag, <code>vMAJOR.MINOR.PATCH</code>; pre-releases and everything between two releases are skipped</td><td>Every team</td></tr>
+      <tr><td><strong>Beta</strong> (beta tester mode)</td><td>The head of the <code>main</code> branch, every new commit, before it becomes a release</td><td>A server you test Studio on, not the team's daily work</td></tr>
+    </tbody>
+  </table>
+</div>
+<p>The channel is a switch in <em>Administration → System</em>; the installer can start on beta
+  (<code>STUDIO_CHANNEL=beta</code>, see <a href="/docs/quickstart/#quickstart-installs">What it installs</a>). Neither channel goes
+  backwards: a build is installed only when it contains the installed commit, which the updater checks on a blob-less
+  mirror of the repository. Back on stable after beta, Studio keeps its main build, newer than the last release, until a
+  release contains it; when a release is tagged on that very commit, it moves to the release's name.</p>
+<figure class="shot"><div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>studio.dev.agency.test/admin/system</span></div><a href="/img/shots/admin-system-beta.webp?v=03bb24da2d" data-zoom aria-label="Open the full screenshot: Administration → System in beta tester mode: the newest commit on main, the beta channel selected and its warning"><img src="/img/shots/admin-system-beta.webp?v=03bb24da2d" srcset="/img/shots/admin-system-beta-1080.webp?v=0eed401451 1080w, /img/shots/admin-system-beta.webp?v=03bb24da2d 2880w" sizes="(max-width: 980px) 100vw, 780px" width="2880" height="1920" alt="Administration → System in beta tester mode: the newest commit on main, the beta channel selected and its warning" loading="lazy" decoding="async"></a></div><figcaption><strong>Beta tester mode.</strong> The newest commit on <code>main</code> instead of the newest release, each one installed as <code>main-&lt;commit&gt;</code> with the same backups and rollback as a release.</figcaption></figure>
+<h3 id="when">When<a class="anchor" href="#when" aria-label="Link to this section">#</a></h3>
+<ul>
+  <li><strong>Every night</strong>, between 04:00 and 05:00, from a systemd timer, while automatic updates are on (the
+    default).</li>
+  <li><strong>From Administration → System</strong>: <em>Check now</em>, then <em>Update to …</em>.</li>
+  <li><strong>Force update</strong>, in the same place: builds the newest build of the channel and installs it now,
+    even when it is the one already installed (a broken build, a failed system step, a server changed by hand). The new
+    build goes next to the live one as <code>&lt;build&gt;@&lt;time&gt;</code>, with the same dump and rollback. It never
+    goes back to an older build: that is what <code>studio-update rollback</code> is for.</li>
+  <li><strong>On the server</strong>: <code>sudo studio-update apply</code> (<code>--force</code> for the same as the
+    button). Running the installer again does the same as <code>apply</code>.</li>
+</ul>
+<h3 id="what-an-update-does">What an update does<a class="anchor" href="#what-an-update-does" aria-label="Link to this section">#</a></h3>
+<ol class="numbered">
+  <li><strong>Clone</strong> the build into <code>/opt/studio/releases/&lt;build&gt;</code>. A tag's <code>VERSION</code>
+    file must say the same as the tag. With <code>/etc/studio/update-signers</code> in place, the tag (or, on beta, the
+    commit) must carry a valid SSH signature by one of those keys.</li>
+  <li><strong>System step, as root</strong>, from the new build: its <code>installer/requirements.env</code> names the
+    PHP versions, the PHP that runs Studio and the Node major; <code>installer/lib/system.sh</code> installs what is
+    missing, refreshes Composer and Claude Code, installs Playwright MCP at the pinned version with its Chromium, and
+    the CLI of the first administrator's git host. Nothing is removed.</li>
+  <li><strong>Upgrade scripts</strong>, phase <em>before</em>: <code>installer/upgrades/&lt;version&gt;.sh</code> of every
+    version after the installed one up to the new one, in order, as root, for what a release needs beyond packages. On
+    beta, where several builds share a version, a script that changed since it ran runs again.</li>
+  <li><strong>Build</strong> next to the running release, on the shared <code>.env</code> and <code>storage</code>:
+    Composer without dev dependencies, the assets.</li>
+  <li><strong>Database</strong>: a dump to <code>/var/backups/studio/</code>, maintenance mode, migrations with the new
+    code. Caddy's certificate question, the access check of protected hosts and the bridges' callbacks keep answering
+    meanwhile.</li>
+  <li><strong>Switch</strong>: the new build's helper, templates, services, PHP-FPM pool and Caddyfile, then
+    <code>/opt/studio/current</code> points at it; upgrade scripts, phase <em>after</em>; caches, restarts, maintenance
+    off.</li>
+  <li><strong>Health check</strong>: Studio must answer <code>/up</code>. If it does not, or any step from the dump on
+    fails, the previous release, its root files and the database dump come back, and the System page shows the
+    log.</li>
+</ol>
+<p>Project sites and workspaces are not touched: they are your projects. Bridges move to the new code when they restart
+  (a workspace stopped and started, a changed token); a release that changes the bridge protocol restarts them in its
+  upgrade script. Three releases and five database dumps stay on disk.</p>
+<h3 id="setup-server-updates">The server itself<a class="anchor" href="#setup-server-updates" aria-label="Link to this section">#</a></h3>
+<p>Studio's update installs what a release needs and adds what is missing; it does not upgrade what is already there,
+  except a PHP older than the security fixes the release names (<code>PHP_FIXED</code> in <code>requirements.env</code>),
+  which goes to its newest package with its PHP-FPM restarted. The rest is the job of the <strong>server update</strong>, <code>studio-update system</code>: every night between 03:00
+  and 03:30 (an hour before Studio's own update, which waits for it), from <em>Administration → System</em> with
+  <em>Update the server now</em>, or by hand. It brings every package and tool on the server to its newest version:</p>
+<ul>
+  <li><strong>apt</strong>: <code>update</code>, <code>full-upgrade</code>, <code>autoremove</code>. That is Ubuntu and
+    its security fixes, every installed PHP and its extensions (<code>packages.sury.org</code>), Caddy, MariaDB, PostgreSQL,
+    redis, Node within its major (NodeSource), <code>gh</code> or <code>az</code>. Configuration files changed by hand
+    are kept.</li>
+  <li><strong>Outside apt</strong>: Composer (<code>self-update</code>), Claude Code (<code>npm</code>, <code>@latest</code>),
+    <code>glab</code> (its newest release), the <code>azure-devops</code> extension, through the system step of the
+    installed release, which also installs what that release names and is missing.</li>
+  <li><strong>Services</strong>: <code>needrestart</code> restarts every service still on an old library (never a
+    workspace bridge, where a conversation may be running: it picks the new Node up at its next start); when anything
+    changed, Studio's services restart; then Studio must answer <code>/up</code>.</li>
+  <li><strong>TLS certificates</strong>: Caddy issues each one on demand and renews it by itself when a third of its
+    lifetime is left. The check goes through every certificate Caddy keeps for a host Studio still serves: one past
+    that point gets a TLS handshake on the server, which makes Caddy renew it now; one still not renewed (a DNS
+    record moved, the CA unreachable) is listed on the System page with its days left, until it is. The
+    certificates of deleted projects and workspaces are left to expire. <code>studio-update certificates</code>
+    runs the check alone.</li>
+  <li><strong>Reboot</strong>: a new kernel shows <em>reboot required</em> on the System page. With
+    <code>SYSTEM_REBOOT=1</code> in <code>/etc/studio/studio.env</code> the nightly run reboots the server five minutes
+    after it ends; a run by hand never does.</li>
+</ul>
+<p>It stays on what is installed: another PHP version is added on the System page (<a href="#setup-php">PHP
+  versions</a>) or comes with a release of Studio (<code>requirements.env</code>); a new Ubuntu release, a new Node major or a new major version of MariaDB or PostgreSQL is a decision for a person. The
+  System page lists what the last run changed (<code>php8.4-fpm 8.4.12-1 → 8.4.13-1</code>) with its log; apt's own
+  output is in <code>/var/log/studio-install.log</code>. The switch <em>Nightly server updates</em> (or
+  <code>studio-update system-auto off</code>) turns the timer off.</p>
+<div class="code"><div class="code-bar"><span>On the server, as root</span><button type="button" class="copy" data-copy aria-label="Copy"><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></div><pre><code><span class="k">studio-update</span> check <span class="c"># what the channel would install, and why not</span>
+<span class="k">studio-update</span> apply <span class="c"># --force · --to v2.0.0</span>
+<span class="k">studio-update</span> channel beta <span class="c"># or stable · auto on|off</span>
+<span class="k">studio-update</span> rollback <span class="c"># the previous release and its database</span>
+<span class="k">studio-update</span> ensure <span class="c"># the system step again · status</span>
+<span class="k">studio-update</span> system <span class="c"># every package to its newest version, the certificates · system-auto on|off · certificates</span></code></pre></div>
+<h3 id="setup-domain">Domain &amp; visibility<a class="anchor" href="#setup-domain" aria-label="Link to this section">#</a></h3>
+<p>Every host hangs under the one domain chosen at install: <code>studio.&lt;domain&gt;</code>,
+  <code>&lt;project&gt;.&lt;domain&gt;</code>, <code>&lt;person&gt;-&lt;project&gt;.&lt;domain&gt;</code>, with a wildcard
+  DNS record and certificates Caddy issues on demand and renews by itself. When the domain itself has to change,
+  or a certificate needs a hand, root has <code>studio-domain</code>:</p>
+<div class="code"><div class="code-bar"><span>On the server, as root</span><button type="button" class="copy" data-copy aria-label="Copy"><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></div><pre><code><span class="k">studio-domain</span> status <span class="c"># domain, DNS, visibility, every certificate</span>
+<span class="k">studio-domain</span> check studio.agency.test <span class="c"># does *.domain point here?</span>
+<span class="k">studio-domain</span> change studio.agency.test <span class="c"># move everything there</span>
+<span class="k">studio-domain</span> renew [host|all] <span class="c"># the late ones · a new one for a host · for all</span>
+<span class="k">studio-domain</span> prune <span class="c"># certificates of hosts no longer served</span></code></pre></div><p><strong>Changing the domain</strong>: create <code>*.&lt;new&gt;  A  &lt;this server&gt;</code> first; <code>change</code>
+  checks it and refuses to go on until it resolves here (<code>--skip-dns</code> goes on anyway). It backs up every
+  file it touches in <code>/var/backups/studio-domain</code>, puts Studio in maintenance for a minute, moves every
+  site, preview and sandbox (<code>&lt;name&gt;.&lt;old&gt;</code> becomes <code>&lt;name&gt;.&lt;new&gt;</code> in its Caddy
+  host and in the <code>APP_URL</code>, <code>ASSET_URL</code>, <code>REVERB_HOST</code> and session lines of its
+  <code>.env</code>), Studio's own <code>.env</code> and Caddyfile, the hosts kept in the database, and registers every
+  push webhook again at the new address. If a step fails, everything is put back on the old domain. Afterwards
+  everyone signs in again, and passkeys, which belong to the old host, are added again in <em>Settings → Security</em>
+  (passwords and 2FA codes keep working). An app with Reverb on keeps the old host in its built assets until its
+  next build; the command lists them. Once nobody uses the old names, <code>prune</code> removes their certificates.</p>
+<p><strong>Certificates</strong>: <code>renew</code> alone does what the nightly check does (renews the late ones);
+  <code>renew &lt;host&gt;</code> throws that host's certificate away and gets a new one, <code>renew all</code> every host's.
+  Caddy restarts for it, so open terminals reconnect. Let's Encrypt allows 50 new certificates a week per registered
+  domain and 5 for the same host: renewing everything is for when something is really wrong.</p>
+<h3 id="setup-domains">Clients' domains<a class="anchor" href="#setup-domains" aria-label="Link to this section">#</a></h3>
+<p><em>Administration → Domains</em> takes a domain other than Studio's (<code>client.com</code>), with its subdomains
+  or not, and shows the records to create at its DNS provider: <code>client.com  A  &lt;this server&gt;</code> and, for the
+  subdomains, <code>*.client.com</code> (a CNAME to <code>studio.&lt;domain&gt;</code> works too). Studio accepts it once it
+  points here, which is also the proof that it is yours: Caddy gets a certificate only for a name that sends the CA to
+  this server. It asks the DNS again every day; a domain that stops pointing here is marked <em>DNS lost</em> and gets no
+  new certificate, one still waiting is accepted the day its records arrive. A domain a project uses cannot be removed.</p>
+<figure class="shot"><div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>studio.dev.agency.test/admin/domains</span></div><a href="/img/shots/admin-domains.webp?v=ce78ddd24e" data-zoom aria-label="Open the full screenshot: Administration → Domains: a verified domain with a project&#039;s public address, public, one waiting for its DNS"><img src="/img/shots/admin-domains.webp?v=ce78ddd24e" srcset="/img/shots/admin-domains-1080.webp?v=644b434834 1080w, /img/shots/admin-domains.webp?v=ce78ddd24e 2880w" sizes="(max-width: 980px) 100vw, 780px" width="2880" height="1800" alt="Administration → Domains: a verified domain with a project&#039;s public address, public, one waiting for its DNS" loading="lazy" decoding="async"></a></div><figcaption><strong>Administration → Domains.</strong> The records to create, what the DNS answered, the projects at each domain, public or not.</figcaption></figure><p>Then, in a project's <a href="/docs/project-settings/#setup-settings-server">Settings → Server → Addresses</a>: the site's <strong>public
+  address</strong> at the domain itself or at a subdomain of it (<code>project-a.client.com</code>), public or not
+  public for that project alone, with <code>&lt;key&gt;.&lt;domain&gt;</code> kept for the team behind the login. Previews and
+  sandboxes always live under Studio's domain, the team's. Saving applies it to the site on the server, its
+  <code>APP_URL</code> included. The access rules and the agent's browser work the same on any domain. A name on a client's domain that no
+  project uses gets no certificate and no welcome page. When Studio's own domain changes (<code>studio-domain change</code>),
+  the clients' domains stay as they are.</p>
+<p><strong>Hiding the dashboard</strong>: <em>Administration → System → Domain &amp; visibility</em> switches
+  <code>studio.&lt;domain&gt;</code> from public (its sign-in page to anyone, as any app) to hidden. Hidden, whoever is not
+  signed in gets the page of an address nobody configured, on every path, and the welcome page of unknown names no
+  longer links to Studio. People get in through the door: a secret link shown on that page and next to a new
+  account's password, opened once per browser (it leaves a cookie for a year). A signed-in session is enough, and so
+  is a good password reset link from an email. <em>New link</em> closes every door handed out until then. From the
+  server, <code>studio-recover door</code> prints the link (<code>--rotate</code> makes a new one) and
+  <code>studio-recover public</code> / <code>hidden</code> switch it. Project sites and previews keep their own rules
+  (<a href="/docs/project-settings/#setup-settings-access">Who opens the hosts</a>); a hidden dashboard only hides Studio itself.</p>
+<h3 id="setup-recovery">Locked out<a class="anchor" href="#setup-recovery" aria-label="Link to this section">#</a></h3>
+<p>A forgotten password or a lost 2FA device is an administrator's job: the key icon in <em>Administration →
+  People</em> gives the person a new password, shown once, and removes their 2FA (with <a href="/docs/email/">email
+  set up</a>, people also get the usual <em>Forgot your password?</em> link). Administrators do the same for each
+  other. What is left is the last administrator: nobody above them in Studio, and the server itself fine. The one
+  key that is never in Studio is root on the server. From an SSH session:</p>
+<div class="code"><div class="code-bar"><span>On the server, as root</span><button type="button" class="copy" data-copy aria-label="Copy"><svg class="cp" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="13" height="13" x="9" y="9" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button></div><pre><code><span class="k">studio-recover</span> admin <span class="c"># the main administrator: the oldest admin account</span>
+<span class="k">studio-recover</span> admin you@agency.test <span class="c"># that account instead; unknown = created</span></code></pre></div><p>The account gets a new password, printed once in the terminal; its 2FA is removed, every session it had is closed,
+  it is an administrator again with a verified email. Its git and Claude credentials stay, and nothing else on the
+  server is touched. Log in with that password, change it in <em>Settings</em>, set 2FA up again. Each run is written
+  to syslog (<code>auth</code>) and to Studio's log.</p>
+<p><code>studio-recover</code> lives in <code>/usr/local/sbin</code>, mode 0700: only root can read or run it, there is
+  no sudo rule for it and nothing in Studio calls it. It runs <code>php artisan studio:reset-admin</code> as the
+  <code>studio</code> user, which is the same thing if you prefer artisan. Whoever can reset the administrator can
+  already read <code>/opt/studio/shared/.env</code>: the script adds no power root does not have, it only makes the
+  way back short and recorded.</p>
+<h3 id="releasing">Releasing<a class="anchor" href="#releasing" aria-label="Link to this section">#</a></h3>
+<p>For whoever maintains Studio: set <code>VERSION</code> (2.1.0 today), add the release to <code>CHANGELOG.md</code>
+  with what an upgrade from the previous one needs, commit, and push the matching tag (<code>v2.0.0</code>) on a
+  commit that passed the tests. Every stable server installs it at its next run; beta servers already run that commit.
+  The release workflow refuses a tag whose <code>VERSION</code> says otherwise, and so does the updater. To sign
+  releases, tag with <code>git tag -s</code> and an SSH key (<code>gpg.format=ssh</code>), sign the commits of main
+  too if beta servers check signatures, and put the allowed signers, in <code>ssh-keygen</code>'s allowed-signers
+  format, in <code>/etc/studio/update-signers</code> on each server. What a release needs on the server goes in
+  <code>installer/requirements.env</code>, or in an upgrade script (<code>installer/upgrades/README.md</code>).</p>
+    </article>
+    <nav class="pager" aria-label="Next and previous">
+      <a class="prev" href="/docs/email/"><small>← Previous</small>Email</a>      <a class="next" href="/docs/security/"><small>Next →</small>Security</a>    </nav>
+  </main>
+  <aside class="toc" aria-label="On this page">
+          <h5>On this page</h5>
+      <ul><li class="sub"><a href="#setup-php">PHP versions</a></li><li class="sub"><a href="#channels">Channels</a></li><li class="sub"><a href="#when">When</a></li><li class="sub"><a href="#what-an-update-does">What an update does</a></li><li class="sub"><a href="#setup-server-updates">The server itself</a></li><li class="sub"><a href="#setup-domain">Domain &amp; visibility</a></li><li class="sub"><a href="#setup-domains">Clients&#039; domains</a></li><li class="sub"><a href="#setup-recovery">Locked out</a></li><li class="sub"><a href="#releasing">Releasing</a></li></ul>
+        <a class="edit" href="https://github.com/andreapollastri/studio/edit/main/tools/docs-site/pages/updates.php"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Edit this page</a>
+  </aside>
+</div>
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="footer-grid">
+      <div>
+        <a class="brand" href="/"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" class="logo-bg"/><g class="logo-fg"><circle cx="10.5" cy="17.5" r="5.5"/><circle cx="17" cy="13" r="7"/><circle cx="23.5" cy="17.5" r="5"/><rect x="5" y="18.5" width="23.5" height="6.5" rx="3.25"/></g><g class="logo-bg"><circle cx="17" cy="9.2" r="1.1"/><rect x="16.4" y="10" width="1.2" height="2.2" rx=".6"/><rect x="9.9" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="22.3" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="11.8" y="12" width="10.4" height="9.2" rx="2.4"/></g><g class="logo-fg"><circle cx="14.9" cy="15.6" r="1.25"/><circle cx="19.1" cy="15.6" r="1.25"/><rect x="14.6" y="18.4" width="4.8" height="1.15" rx=".575"/></g></svg><span>Studio</span></a>
+        <p>Your whole studio on one server.<br>Open source, MIT. Made in Milan by <a href="https://web.ap.it">Andrea Pollastri</a>.</p>
+      </div>
+      <div><h4>Start</h4><ul><li><a href="/docs/quickstart/">Quickstart</a></li><li><a href="/docs/how-it-works/">How it works</a></li><li><a href="/docs/roles/">Roles</a></li><li><a href="/docs/whats-new/">What’s new</a></li></ul></div>
+      <div><h4>Docs</h4><ul><li><a href="/docs/chat/">The chat</a></li><li><a href="/docs/accounts/">Your accounts</a></li><li><a href="/docs/connectors/">Connectors</a></li><li><a href="/docs/architecture/">Architecture</a></li></ul></div>
+      <div><h4>Project</h4><ul><li><a href="https://github.com/andreapollastri/studio">GitHub</a></li><li><a href="https://github.com/andreapollastri/studio/blob/main/CHANGELOG.md">Changelog</a></li><li><a href="https://github.com/andreapollastri/studio/releases">Releases</a></li><li><a href="https://github.com/andreapollastri/studio/issues">Issues</a></li></ul></div>
+      <div><h4>Family</h4><ul><li><a href="https://larapilot.web.ap.it/">Larapilot</a></li><li><a href="https://cipi.sh/">Cipi</a></li><li><a href="https://boogle.web.ap.it/">Boogle</a></li><li><a href="https://hackly.web.ap.it/">Hackly</a></li><li><a href="https://johnny.web.ap.it/">Johnny</a></li></ul></div>
+    </div>
+    <p class="footer-note">An independent project, not affiliated with or endorsed by Anthropic. Claude and Claude Code are trademarks of Anthropic, PBC; Studio runs the Claude Code each person signs in to — see <a href="/docs/accounts/#setup-claude-terms">Anthropic’s terms</a>.</p>
+    <div class="footer-bottom"><span>© 2026 Andrea Pollastri · MIT License</span><span><a href="/llms.txt">llms.txt</a> · <a href="/sitemap.xml">Sitemap</a></span></div>
+  </div>
+</footer>
+<div class="search-dialog" role="dialog" aria-modal="true" aria-label="Search the docs" hidden>
+  <div class="search-panel">
+    <label class="search-input"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><span class="sr-only">Search the docs</span><input type="search" placeholder="Search the docs — roles, connectors, commands…" autocomplete="off" spellcheck="false"></label>
+    <div class="search-results" role="listbox" aria-label="Results"></div>
+    <div class="search-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> to move</span><span><kbd>↵</kbd> to open</span><span><kbd>esc</kbd> to close</span></div>
+  </div>
+</div>
+<script src="/assets/site.js?v=ec1ea2fd53" defer></script>
+</body>
+</html>
