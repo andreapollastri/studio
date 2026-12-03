@@ -2,11 +2,11 @@
 
 return [
     'path' => '/docs/accounts/',
-    'title' => 'Your accounts: Claude, git and SSH keys',
+    'title' => 'Your accounts: Claude, Cursor, git and SSH keys',
     'nav' => 'Your accounts',
     'h1' => 'Your accounts',
-    'description' => 'Each person brings their own Claude subscription or API key, git accounts and SSH keys, stored encrypted and handed only to their own workspaces.',
-    'lead' => 'Each person brings their own accounts, as many as they work with, stored encrypted and handed only to their own workspaces. <em>Settings → Accounts</em> (<em>My accounts</em> in the user menu; the old address <code>settings/connections</code> redirects there) has three tabs: <em>Claude</em>, <em>Git</em> and <em>SSH keys</em>. Groups of projects say which accounts each project uses.',
+    'description' => 'Each person brings their own Claude subscription or API key, Cursor subscription, git accounts and SSH keys, stored encrypted and handed only to their own workspaces.',
+    'lead' => 'Each person brings their own accounts, as many as they work with, stored encrypted and handed only to their own workspaces. <em>Settings → Accounts</em> (<em>My accounts</em> in the user menu; the old address <code>settings/connections</code> redirects there) has a tab for each: <em>Claude</em>, <em>Cursor</em>, <em>Git</em> and <em>SSH keys</em>. Groups of projects say which accounts each project uses.',
     'og' => ['title' => 'Your accounts', 'kicker' => 'Docs · Set up'],
     'body' => function () { ?>
 
@@ -52,6 +52,38 @@ return [
     Claude Code are trademarks of Anthropic, PBC, named here to say what Studio runs.</li>
 </ul>
 <p>This is not legal advice: for an installation others will use, read the page above and, in doubt, ask Anthropic.</p>
+
+<h3 id="setup-accounts-cursor">Cursor subscriptions</h3>
+<p>A conversation can run on Cursor instead of Claude, chosen in <a href="/docs/chat/#work-settings">Model &amp; mode</a>.
+  <em>Settings → Accounts → Cursor</em> keeps your Cursor subscriptions, as many as you have, each one yours alone.
+  <em>Add a Cursor subscription</em> asks for a name and opens a terminal with Cursor's own <code>agent login</code>,
+  running as you in your home on the server, in a folder of its own for that subscription (<code>~/.cursor</code> for
+  the first, <code>~/.cursor-&lt;name&gt;</code> for the others). Open the sign-in page the terminal prints, approve with
+  the Cursor account of that subscription, and come back: the terminal finishes on its own when Cursor has accepted
+  the sign-in, and nothing is pasted into Studio. Studio shows the terminal and takes no part in the sign-in; it asks
+  the CLI (<code>agent status</code>) whether you are signed in, and that is all it knows. An API key is not a
+  subscription: it is billed apart, and Studio does not keep one.</p>
+
+<h3 id="setup-cursor-terms">Cursor's terms</h3>
+<p>Studio runs the unmodified Cursor CLI that Cursor publishes (<code>agent login</code>, <code>agent status</code>,
+  <code>agent logout</code>), and nothing stands between the person, that binary and Cursor. What that asks of
+  everyone involved:</p>
+<ul>
+  <li><strong>Each person authenticates with their own account, and their use is billed to them.</strong> The sign-in
+    is their own <code>agent login</code> in their own home. Studio never pays for, resells or brokers Cursor on
+    anyone's behalf: it holds no subscription and no API key.</li>
+  <li><strong>A subscription is personal.</strong> One plan used by several people through Studio would be sharing the
+    login. For a team, a seat per person.</li>
+  <li><strong>Nothing in the CLI is modified.</strong> The server installs it from Cursor's own installer, and the login
+    in every <code>~/.cursor*</code> folder is read by the CLI alone: denied to the agent, never read, copied or logged
+    by Studio, its bridge or its helper.</li>
+  <li><strong>Studio is an independent project</strong>, not affiliated with or endorsed by Anysphere. Cursor is a
+    trademark of Anysphere, Inc., named here to say what Studio runs.</li>
+</ul>
+<p>Cursor has not published a page that says, as Anthropic does for Claude Code, that the CLI may run on a hosted
+  platform. The CLI is documented for the machine it runs on, including a remote one, and its use draws on the
+  subscription: that is the shape Studio follows. This is not legal advice: for an installation others will use, read
+  <a href="https://cursor.com/terms-of-service">Cursor's terms</a> and, in doubt, ask Cursor.</p>
 
 <h3 id="setup-accounts-git">Git accounts</h3>
 <?= shot('accounts-git', 'Settings → Accounts, Git tab: git accounts with their host, login and commit identity', ['caption' => '<strong>Settings → Accounts → Git.</strong> Each account with its host, its login, the name and email its commits carry, and the state of its token.']) ?>

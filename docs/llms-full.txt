@@ -6,7 +6,7 @@ Source: https://studio.web.ap.it/
 
 URL: https://studio.web.ap.it/docs/accounts/
 
-Each person brings their own Claude subscription or API key, git accounts and SSH keys, stored encrypted and handed only to their own workspaces.
+Each person brings their own Claude subscription or API key, Cursor subscription, git accounts and SSH keys, stored encrypted and handed only to their own workspaces.
 
 Claude accounts
 
@@ -56,6 +56,43 @@ Studio runs the unmodified Claude Code that Anthropic publishes, and nothing sta
  Claude Code are trademarks of Anthropic, PBC, named here to say what Studio runs.
 
 This is not legal advice: for an installation others will use, read the page above and, in doubt, ask Anthropic.
+
+Cursor subscriptions
+
+A conversation can run on Cursor instead of Claude, chosen in Model & mode.
+ Settings → Accounts → Cursor keeps your Cursor subscriptions, as many as you have, each one yours alone.
+ Add a Cursor subscription asks for a name and opens a terminal with Cursor's own agent login,
+ running as you in your home on the server, in a folder of its own for that subscription (~/.cursor for
+ the first, ~/.cursor-<name> for the others). Open the sign-in page the terminal prints, approve with
+ the Cursor account of that subscription, and come back: the terminal finishes on its own when Cursor has accepted
+ the sign-in, and nothing is pasted into Studio. Studio shows the terminal and takes no part in the sign-in; it asks
+ the CLI (agent status) whether you are signed in, and that is all it knows. An API key is not a
+ subscription: it is billed apart, and Studio does not keep one.
+
+Cursor's terms
+
+Studio runs the unmodified Cursor CLI that Cursor publishes (agent login, agent status,
+ agent logout), and nothing stands between the person, that binary and Cursor. What that asks of
+ everyone involved:
+
+ Each person authenticates with their own account, and their use is billed to them. The sign-in
+ is their own agent login in their own home. Studio never pays for, resells or brokers Cursor on
+ anyone's behalf: it holds no subscription and no API key.
+
+ A subscription is personal. One plan used by several people through Studio would be sharing the
+ login. For a team, a seat per person.
+
+ Nothing in the CLI is modified. The server installs it from Cursor's own installer, and the login
+ in every ~/.cursor* folder is read by the CLI alone: denied to the agent, never read, copied or logged
+ by Studio, its bridge or its helper.
+
+ Studio is an independent project, not affiliated with or endorsed by Anysphere. Cursor is a
+ trademark of Anysphere, Inc., named here to say what Studio runs.
+
+Cursor has not published a page that says, as Anthropic does for Claude Code, that the CLI may run on a hosted
+ platform. The CLI is documented for the machine it runs on, including a remote one, and its use draws on the
+ subscription: that is the shape Studio follows. This is not legal advice: for an installation others will use, read
+ Cursor's terms and, in doubt, ask Cursor.
 
 Git accounts
 
@@ -2160,13 +2197,13 @@ Domain (for example dev.example.com): dev.agency.com
  Is Studio free?
 Yes. Studio is open source under the MIT license: install it on as many servers as you like. You pay for the server, and each person who chats brings their own Claude subscription or API key.
 Does the team share one Claude account?
-No, and it must not. Every conversation drives the Claude Code signed in with that person’s own plan or key, inside that person’s workspace, billed to that person; a subscription is never shared between people. Running Claude Code for a team on your server is covered by Anthropic’s Commercial Terms, which the operator of the installation accepts. See Anthropic’s terms.
+No, and it must not. Every conversation drives the Claude Code signed in with that person’s own plan or key, inside that person’s workspace, billed to that person; a subscription is never shared between people. Running Claude Code for a team on your server is covered by Anthropic’s Commercial Terms, which the operator of the installation accepts. See Anthropic’s terms. The same holds for Cursor: each person signs in with their own subscription, never shared (Cursor’s terms).
 What do I need to install it?
 A fresh Ubuntu 24.04 or 26.04 server (amd64 or arm64, 4 GB of memory or more), a domain with one wildcard record pointing at it, and an account on GitHub, GitLab, Bitbucket Cloud or Azure DevOps. One script asks five questions and installs the rest in about ten minutes.
 Which git hosts does it work with?
 All four, for everyone: GitHub, GitLab (gitlab.com or self-managed), Bitbucket Cloud and Azure DevOps. A project may live on any of them, and a workspace commits with your own account on the host of its repository.
 Can someone use Cursor instead of Claude?
-Yes. Each conversation chooses its agent in Model & mode: Claude Code, with its permission cards, or Cursor’s CLI on the person’s own subscription. The conversation keeps its messages when you switch.
+Yes. Each conversation chooses its agent in Model & mode: Claude Code, with its permission cards, or Cursor’s CLI on the person’s own subscription, signed in with Cursor’s own agent login. The conversation keeps its messages when you switch. See Cursor’s terms.
 Does a client see the code?
 No. A client follows the project site, the deploy branch as it runs today, with its Larapilot dashboard behind the same login, and only what the team shares with the project’s clients: no chat, no workspace, no repository.
 Do my projects need Larapilot?
