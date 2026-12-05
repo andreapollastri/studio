@@ -1,6 +1,6 @@
 <h1 align="center">studio<sup>.</sup></h1>
 
-<p align="center"><strong>Your whole studio on one server.</strong><br>Claude does the work. Your team decides.</p>
+<p align="center"><strong>Your whole studio on one server.</strong><br>Your AI agent does the work. Your team decides.</p>
 
 <p align="center">
 <a href="https://github.com/andreapollastri/studio/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/andreapollastri/studio?color=4d7c0f&label=release"></a>

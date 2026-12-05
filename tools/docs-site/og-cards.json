@@ -121,7 +121,7 @@
     },
     {
         "slug": "home",
-        "title": "Claude does the work. {Your team decides.}",
+        "title": "Your AI agent does the work. {Your team decides.}",
         "kicker": "Your whole studio on one server",
         "path": "/"
     },

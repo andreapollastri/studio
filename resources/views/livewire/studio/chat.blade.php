@@ -149,7 +149,7 @@
             <div class="py-10 text-center text-sm text-zinc-500">
                 {{ $conversation->agent === 'cursor'
                     ? __('Write what you want to achieve. Cursor works in your workspace, within its own permission rules.')
-                    : __('Write what you want to achieve. Claude works in your workspace and asks you before sensitive actions.') }}
+                    : __('Write what you want to achieve. Your AI agent works in your workspace and asks you before sensitive actions.') }}
             </div>
         @endforelse
 
