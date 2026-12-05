@@ -1,6 +1,10 @@
 <?php
 
+use App\Audit\Audit;
+use App\Auth\EmailCodes;
 use App\Concerns\PasswordValidationRules;
+use App\Models\SsoIdentity;
+use App\Models\SsoProvider;
 use App\Server\SecurityPolicy;
 use App\Support\SecurityLog;
 use Flux\Flux;
@@ -46,6 +50,24 @@ new #[Title('Security settings')] class extends Component {
     #[Locked]
     public string $deletingPasskeyName = '';
 
+    /** Codes by email as a second factor. */
+    #[Locked]
+    public bool $emailCodesEnabled = false;
+
+    /** A code is on its way to prove the mailbox before they are switched on. */
+    #[Locked]
+    public bool $emailCodePending = false;
+
+    public string $emailCode = '';
+
+    /**
+     * The providers of single sign-on that know this account.
+     *
+     * @var list<array{id: int, provider: string, email: ?string, last_login_at: ?string}>
+     */
+    #[Locked]
+    public array $identities = [];
+
     /**
      * Mount the component.
      */
@@ -68,6 +90,115 @@ new #[Title('Security settings')] class extends Component {
         if ($this->canManagePasskeys) {
             $this->loadPasskeys();
         }
+
+        $this->emailCodesEnabled = auth()->user()->usesEmailCodes();
+        $this->emailCodePending = app(EmailCodes::class)->isPending(session()->driver(), 'setup');
+        $this->loadIdentities();
+    }
+
+    /**
+     * Sends the code that proves the mailbox before codes by email are switched on.
+     */
+    public function sendEmailCode(EmailCodes $codes): void
+    {
+        if (($problem = $codes->send(auth()->user(), session()->driver(), 'setup')) !== null) {
+            $this->addError('emailCode', $problem);
+
+            return;
+        }
+
+        $this->emailCodePending = true;
+        $this->emailCode = '';
+
+        Flux::toast(text: __('We sent a code to :email.', ['email' => auth()->user()->email]));
+    }
+
+    public function enableEmailCodes(EmailCodes $codes): void
+    {
+        $this->validate(['emailCode' => ['required', 'string', 'max:12']]);
+
+        if (! $codes->check(auth()->user(), session()->driver(), 'setup', $this->emailCode)) {
+            $this->emailCodePending = $codes->isPending(session()->driver(), 'setup');
+            $this->addError('emailCode', __('The code is not right.'));
+
+            return;
+        }
+
+        auth()->user()->forceFill(['email_two_factor_at' => now()])->save();
+        Audit::access('auth.two-factor-enabled', auth()->user(), ['method' => 'email']);
+        SecurityLog::record('2fa.email-enabled', ['user' => auth()->user()->email], 'notice');
+
+        $this->emailCodesEnabled = true;
+        $this->emailCodePending = false;
+        $this->emailCode = '';
+
+        Flux::toast(variant: 'success', text: __('Codes by email are on: you will be asked for one after your password.'));
+    }
+
+    public function disableEmailCodes(): void
+    {
+        if ($this->isLastRequiredFactor('email')) {
+            Flux::toast(variant: 'warning', text: __('This Studio requires two-factor authentication of your account: set up another second factor first.'));
+
+            return;
+        }
+
+        auth()->user()->forceFill(['email_two_factor_at' => null])->save();
+        Audit::access('auth.two-factor-disabled', auth()->user(), ['method' => 'email']);
+        SecurityLog::record('2fa.email-disabled', ['user' => auth()->user()->email], 'notice');
+
+        $this->emailCodesEnabled = false;
+
+        Flux::toast(text: __('Codes by email are off.'));
+    }
+
+    /**
+     * Forgets a provider of single sign-on for this account: signing in with it links the account again.
+     */
+    public function removeIdentity(int $id): void
+    {
+        $identity = auth()->user()->ssoIdentities()->findOrFail($id);
+        $identity->delete();
+        Audit::access('auth.sso-unlinked', auth()->user(), ['provider' => $identity->provider]);
+
+        $this->loadIdentities();
+
+        Flux::toast(text: __('Sign-in removed.'));
+    }
+
+    public function loadIdentities(): void
+    {
+        $names = SsoProvider::query()->pluck('name', 'slug');
+        $environment = SsoProvider::fromEnvironment();
+
+        $this->identities = auth()->user()->ssoIdentities()->orderBy('provider')->get()
+            ->map(fn (SsoIdentity $identity): array => [
+                'id' => $identity->id,
+                'provider' => $environment?->slug === $identity->provider ? $environment->name : ($names[$identity->provider] ?? $identity->provider),
+                'email' => $identity->email,
+                'last_login_at' => $identity->last_login_at?->diffForHumans(),
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Required two-factor (Administration → System) keeps at least one second factor in place.
+     */
+    private function isLastRequiredFactor(string $method): bool
+    {
+        if (! $this->twoFactorRequired) {
+            return false;
+        }
+
+        $user = auth()->user();
+        $others = array_filter([
+            'app' => $method !== 'app' && $user->hasEnabledTwoFactorAuthentication(),
+            'passkey' => $method !== 'passkey' ? $user->passkeys()->exists() : $user->passkeys()->count() > 1,
+            'email' => $method !== 'email' && $user->usesEmailCodes(),
+        ]);
+
+        return $others === [];
     }
 
     /**
@@ -142,6 +273,13 @@ new #[Title('Security settings')] class extends Component {
 
         $passkey = auth()->user()->passkeys()->findOrFail($this->deletingPasskeyId);
 
+        if ($this->isLastRequiredFactor('passkey')) {
+            $this->closeDeleteModal();
+            Flux::toast(variant: 'warning', text: __('This Studio requires two-factor authentication of your account: set up another second factor first.'));
+
+            return;
+        }
+
         $deletePasskey(auth()->user(), $passkey);
 
         $this->closeDeleteModal();
@@ -172,8 +310,8 @@ new #[Title('Security settings')] class extends Component {
      */
     public function disable(DisableTwoFactorAuthentication $disableTwoFactorAuthentication): void
     {
-        if ($this->twoFactorRequired) {
-            Flux::toast(variant: 'warning', text: __('This Studio requires two-factor authentication of your account.'));
+        if ($this->isLastRequiredFactor('app')) {
+            Flux::toast(variant: 'warning', text: __('This Studio requires two-factor authentication of your account: set up another second factor first.'));
 
             return;
         }
@@ -237,7 +375,7 @@ new #[Title('Security settings')] class extends Component {
                                 {{ __('You will be prompted for a secure, random pin during login, which you can retrieve from the TOTP-supported application on your phone.') }}
                             </flux:text>
 
-                            @if ($twoFactorRequired)
+                            @if ($twoFactorRequired && ! $emailCodesEnabled && $passkeys === [])
                                 <flux:text class="text-xs">{{ __('This Studio requires two-factor authentication of your account: an administrator can turn the requirement off.') }}</flux:text>
                             @else
                                 <div class="flex justify-start">
@@ -254,7 +392,7 @@ new #[Title('Security settings')] class extends Component {
                         </div>
                     @else
                         <div class="space-y-4">
-                            @if ($twoFactorRequired)
+                            @if ($twoFactorRequired && ! $emailCodesEnabled && $passkeys === [])
                                 <flux:callout variant="warning" icon="shield-exclamation">
                                     <flux:callout.heading>{{ __('Required for your account') }}</flux:callout.heading>
                                     <flux:callout.text>{{ __('This Studio asks for a second factor at every sign-in. Set it up here: the rest of Studio opens once it is confirmed.') }}</flux:callout.text>
@@ -332,6 +470,62 @@ new #[Title('Security settings')] class extends Component {
                     </div>
 
                     <x-passkey-registration />
+
+                    <flux:text class="text-xs">{{ __('A passkey also counts as the second factor after your password.') }}</flux:text>
+                </div>
+            </section>
+        @endif
+
+        <section class="mt-12" data-test="email-codes">
+            <flux:heading>{{ __('Codes by email') }}</flux:heading>
+            <flux:subheading>{{ __('A second factor without an app: after your password, a 6-digit code arrives at :email.', ['email' => auth()->user()->email]) }}</flux:subheading>
+
+            <div class="mt-6 space-y-4 text-sm">
+                @if ($emailCodesEnabled)
+                    <div class="flex items-center gap-3">
+                        <flux:badge color="green" icon="check">{{ __('On') }}</flux:badge>
+                        <flux:button variant="danger" size="sm" wire:click="disableEmailCodes">{{ __('Turn off') }}</flux:button>
+                    </div>
+                @elseif ($emailCodePending)
+                    <form wire:submit="enableEmailCodes" class="flex flex-wrap items-end gap-3">
+                        <div class="w-48">
+                            <flux:input wire:model="emailCode" :label="__('Code from the email')" inputmode="numeric" autocomplete="one-time-code" maxlength="12" />
+                        </div>
+                        <flux:button type="submit" variant="primary">{{ __('Turn on') }}</flux:button>
+                        <flux:button variant="ghost" wire:click="sendEmailCode">{{ __('Send me a new code') }}</flux:button>
+                    </form>
+                    @error('emailCode')<flux:text color="red">{{ $message }}</flux:text>@enderror
+                @else
+                    <flux:button variant="primary" icon="envelope" wire:click="sendEmailCode">{{ __('Send me a code to turn them on') }}</flux:button>
+                    @error('emailCode')<flux:text color="red">{{ $message }}</flux:text>@enderror
+                @endif
+            </div>
+        </section>
+
+        @if ($identities !== [])
+            <section class="mt-12" data-test="sso-identities">
+                <flux:heading>{{ __('Single sign-on') }}</flux:heading>
+                <flux:subheading>{{ __('The accounts of your organisation that sign in to this one.') }}</flux:subheading>
+
+                <div class="mt-6 border rounded-lg border-zinc-200 dark:border-zinc-700 overflow-hidden">
+                    @foreach ($identities as $identity)
+                        <div class="flex items-center justify-between p-4 {{ ! $loop->last ? 'border-b border-zinc-200 dark:border-zinc-700' : '' }}" wire:key="identity-{{ $identity['id'] }}">
+                            <div class="flex items-center gap-4">
+                                <div class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-zinc-100 dark:bg-zinc-800">
+                                    <flux:icon.building-office-2 class="size-5 text-zinc-500 dark:text-zinc-400" />
+                                </div>
+                                <div class="space-y-1">
+                                    <p class="font-medium tracking-tight">{{ $identity['provider'] }}</p>
+                                    <p class="text-zinc-500 dark:text-zinc-400 text-xs">
+                                        {{ $identity['email'] }}
+                                        @if ($identity['last_login_at'])<span class="opacity-50 mx-1">/</span>{{ __('Last used :time', ['time' => $identity['last_login_at']]) }}@endif
+                                    </p>
+                                </div>
+                            </div>
+                            <flux:button variant="ghost" size="sm" icon="trash" wire:click="removeIdentity({{ $identity['id'] }})"
+                                wire:confirm="{{ __('Forget this sign-in? Signing in with the provider links the account again.') }}" />
+                        </div>
+                    @endforeach
                 </div>
             </section>
         @endif

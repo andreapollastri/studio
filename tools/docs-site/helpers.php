@@ -7,7 +7,7 @@ function nav_sections(): array
 {
     return [
         'Start' => ['/docs/', '/docs/quickstart/', '/docs/concepts/', '/docs/how-it-works/', '/docs/roles/', '/docs/whats-new/'],
-        'Set up' => ['/docs/git-hosts/', '/docs/projects/', '/docs/people/', '/docs/accounts/', '/docs/project-settings/', '/docs/email/', '/docs/updates/', '/docs/security/'],
+        'Set up' => ['/docs/git-hosts/', '/docs/projects/', '/docs/people/', '/docs/single-sign-on/', '/docs/accounts/', '/docs/project-settings/', '/docs/email/', '/docs/updates/', '/docs/security/', '/docs/audit-log/'],
         'Work' => ['/docs/home-and-projects/', '/docs/chat/', '/docs/right-pane/', '/docs/agent/', '/docs/workspaces/'],
         'Infrastructure' => ['/docs/connectors/', '/docs/attached-infrastructure/', '/docs/clouds/', '/docs/cipi/', '/docs/boogle-hackly-johnny/'],
         'Tools' => ['/docs/git/', '/docs/ssh/', '/docs/databases/', '/docs/passwords-and-drive/', '/docs/backups/'],

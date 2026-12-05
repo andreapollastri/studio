@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Audit\Audited;
 use App\Models\Concerns\HasPublicUuid;
 use Database\Factories\ProjectMcpServerFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -31,6 +32,18 @@ use Illuminate\Support\Carbon;
 #[Fillable(['project_id', 'name', 'url', 'headers', 'roles', 'enabled', 'status', 'checked_at'])]
 class ProjectMcpServer extends Model
 {
+    use Audited;
+
+    /**
+     * What changes by itself (checks, runs, deploys) stays out of the audit log.
+     *
+     * @return list<string>
+     */
+    public function auditExcept(): array
+    {
+        return ['status', 'checked_at', 'uuid'];
+    }
+
     /** @use HasFactory<ProjectMcpServerFactory> */
     use HasFactory;
 

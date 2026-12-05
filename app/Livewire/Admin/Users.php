@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin;
 
+use App\Audit\Audit;
 use App\Enums\UserRole;
 use App\Models\Project;
 use App\Models\User;
@@ -111,6 +112,7 @@ class Users extends Component
 
         $password = Str::password(16, symbols: false);
         $user->resetAccess($password);
+        Audit::action('users.access-reset', $user);
 
         $this->generatedPassword = $password;
         $this->resetFor = $user->name;
@@ -134,7 +136,7 @@ class Users extends Component
     public function render(): View
     {
         return view('livewire.admin.users', [
-            'users' => User::query()->with(['projects' => fn ($q) => $q->orderBy('name')])->withCount(['projects', 'gitAccounts'])->orderBy('name')->get(),
+            'users' => User::query()->with(['projects' => fn ($q) => $q->orderBy('name')])->withCount(['projects', 'gitAccounts', 'passkeys', 'ssoIdentities'])->orderBy('name')->get(),
             'roles' => UserRole::cases(),
             'doorUrl' => $this->generatedPassword && ($visibility = app(DashboardVisibility::class))->hidden() ? $visibility->doorUrl() : null,
             'twoFactorRequired' => fn (User $user) => app(SecurityPolicy::class)->requiresTwoFactor($user),

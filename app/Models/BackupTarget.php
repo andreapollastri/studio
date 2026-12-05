@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Audit\Audited;
 use App\Models\Concerns\HasPublicUuid;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -32,6 +33,18 @@ use Illuminate\Support\Carbon;
 #[Fillable(['project_id', 'name', 'kind', 'config', 'status', 'checked_at', 'user_id'])]
 class BackupTarget extends Model
 {
+    use Audited;
+
+    /**
+     * What changes by itself (checks, runs, deploys) stays out of the audit log.
+     *
+     * @return list<string>
+     */
+    public function auditExcept(): array
+    {
+        return ['uuid'];
+    }
+
     use HasPublicUuid;
 
     public const KINDS = ['s3', 'ssh'];

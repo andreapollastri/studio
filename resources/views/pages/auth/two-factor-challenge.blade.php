@@ -1,5 +1,23 @@
 <x-layouts::auth :title="__('Two-factor authentication')">
     <div class="flex flex-col gap-6">
+        @unless (in_array('app', $methods, true))
+            <x-auth-header
+                :title="__('Two-factor authentication')"
+                :description="in_array('passkey', $methods, true) ? __('Use a passkey or a security key of this account.') : (in_array('email', $methods, true) ? __('We can send a 6-digit code to your email.') : __('Sign in again to go on.'))"
+            />
+        @endunless
+
+        @if (in_array('passkey', $methods, true))
+            <x-passkey-verify
+                options-route="two-factor.passkey.options"
+                submit-route="two-factor.passkey"
+                :label="__('Use a passkey or a security key')"
+                :loading-label="__('Confirming...')"
+                :separator="in_array('app', $methods, true) ? __('Or use the authenticator app') : (in_array('email', $methods, true) ? __('Or') : false)"
+            />
+        @endif
+
+        @if (in_array('app', $methods, true))
         <div
             class="relative w-full h-auto"
             x-cloak
@@ -97,5 +115,15 @@
                 </div>
             </form>
         </div>
+        @endif
+
+        @if (in_array('email', $methods, true))
+            <form method="POST" action="{{ route('email-code.resend') }}" class="text-center">
+                @csrf
+                <flux:button type="submit" variant="ghost" size="sm" icon="envelope">{{ __('Send me a code by email instead') }}</flux:button>
+            </form>
+        @endif
+
+        <flux:link :href="route('login')" class="text-center text-sm">{{ __('Back to sign in') }}</flux:link>
     </div>
 </x-layouts::auth>

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin;
 
+use App\Audit\Audit;
 use App\Livewire\Concerns\CreatesSshKeys;
 use App\Models\Project;
 use App\Models\SshKey;
@@ -71,6 +72,7 @@ class System extends Component
 
         $this->twoFactor = app(SecurityPolicy::class)->setTwoFactor($policy);
         SecurityLog::record('policy.two-factor', ['policy' => $this->twoFactor, 'by' => auth()->user()->email], 'notice');
+        Audit::action('settings.two-factor-policy-changed', null, ['policy' => $this->twoFactor]);
 
         Flux::toast(variant: 'success', text: match ($this->twoFactor) {
             SecurityPolicy::ALL => __('Everyone sets two-factor up at their next page, before anything else.'),
@@ -83,6 +85,7 @@ class System extends Component
     {
         app(DashboardVisibility::class)->setHidden(! $on);
         Log::notice('Studio\'s dashboard is now '.($on ? 'public' : 'hidden').', by '.auth()->user()->email);
+        Audit::action($on ? 'settings.dashboard-shown' : 'settings.dashboard-hidden');
 
         Flux::toast(variant: 'success', text: $on
             ? __('Studio shows its sign-in page to anyone again.')
@@ -93,6 +96,7 @@ class System extends Component
     {
         app(DashboardVisibility::class)->rotateDoor();
         Log::notice('A new door link for Studio\'s dashboard, by '.auth()->user()->email);
+        Audit::action('settings.door-rotated');
 
         Flux::toast(variant: 'success', text: __('New link made: the previous one no longer opens Studio.'));
     }
@@ -108,6 +112,7 @@ class System extends Component
 
         $this->guard($updates, function () use ($updates, $on) {
             $updates->setSystemAutomatic($on);
+            Audit::action('updates.server-automatic-changed', null, ['automatic' => $on]);
             Flux::toast(text: $on ? __('The server updates its packages every night.') : __('Nightly server updates are off.'));
         });
     }
@@ -119,6 +124,7 @@ class System extends Component
 
         $this->guard($updates, function () use ($updates) {
             $updates->startSystem();
+            Audit::action('updates.server-requested');
             $this->dispatch('system-update-started');
             Flux::toast(variant: 'success', text: __('The server update started. Studio\'s services restart for a moment when it ends.'));
         });
@@ -131,6 +137,7 @@ class System extends Component
 
         $this->guard($updates, function () use ($version) {
             app(PhpVersions::class)->install($version);
+            Audit::action('updates.php-install-requested', null, ['version' => $version]);
             Flux::toast(variant: 'success', text: __('Installing PHP :version: a few minutes. The project forms offer it once it is done.', ['version' => $version]));
         });
     }
@@ -142,6 +149,7 @@ class System extends Component
 
         $this->guard($updates, function () use ($updates) {
             $updates->setChannel($this->channel);
+            Audit::action('updates.channel-changed', null, ['channel' => $this->channel]);
             Flux::toast(text: $this->channel === 'beta'
                 ? __('Beta tester mode: Studio follows the main branch.')
                 : __('Studio follows the release tags again.'));
@@ -155,6 +163,7 @@ class System extends Component
 
         $this->guard($updates, function () use ($updates) {
             $updates->start(force: true);
+            Audit::action('updates.requested', null, ['force' => true]);
             $this->dispatch('system-update-started');
             Flux::toast(variant: 'success', text: __('Forced update started: the newest build of the channel is built and installed again.'));
         });
@@ -179,6 +188,7 @@ class System extends Component
 
         $this->guard($updates, function () use ($updates) {
             $updates->start();
+            Audit::action('updates.requested');
             $this->dispatch('system-update-started');
             Flux::toast(variant: 'success', text: __('The update started. Studio goes into maintenance for a moment while it switches.'));
         });
@@ -269,6 +279,7 @@ class System extends Component
 
         $this->guard($updates, function () use ($updates, $on) {
             $updates->setAutomatic($on);
+            Audit::action('updates.automatic-changed', null, ['automatic' => $on]);
             Flux::toast(text: $on ? __('Studio updates itself every night.') : __('Automatic updates are off.'));
         });
     }

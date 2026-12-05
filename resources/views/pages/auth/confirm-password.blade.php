@@ -7,6 +7,16 @@
 
         <x-auth-session-status class="text-center" :status="session('status')" />
 
+        @error('sso')
+            <flux:callout variant="danger" icon="exclamation-triangle" :heading="$message" />
+        @enderror
+
+        @if ($provider)
+            <flux:button :href="route('sso.redirect', $provider['provider'])" variant="outline" icon="building-office-2" class="w-full">
+                {{ __('Confirm with :provider', ['provider' => $provider['name']]) }}
+            </flux:button>
+        @endif
+
         <x-passkey-verify
             options-route="passkey.confirm-options"
             submit-route="passkey.confirm"

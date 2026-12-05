@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Audit\Audited;
 use App\Models\Concerns\HasPublicUuid;
 use Cron\CronExpression;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -31,6 +32,18 @@ use Throwable;
 #[Fillable(['backup_job_id', 'frequency', 'minute', 'hour', 'weekdays', 'monthday', 'cron', 'enabled', 'last_dispatched_at'])]
 class BackupSchedule extends Model
 {
+    use Audited;
+
+    /**
+     * What changes by itself (checks, runs, deploys) stays out of the audit log.
+     *
+     * @return list<string>
+     */
+    public function auditExcept(): array
+    {
+        return ['last_dispatched_at'];
+    }
+
     use HasPublicUuid;
 
     public const FREQUENCIES = ['hourly', 'daily', 'weekly', 'monthly', 'cron'];

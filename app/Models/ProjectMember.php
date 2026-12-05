@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Audit\Audited;
 use App\Enums\UserRole;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 
@@ -17,6 +18,8 @@ use Illuminate\Database\Eloquent\Relations\Pivot;
  */
 class ProjectMember extends Pivot
 {
+    use Audited;
+
     protected $table = 'project_members';
 
     public $incrementing = true;

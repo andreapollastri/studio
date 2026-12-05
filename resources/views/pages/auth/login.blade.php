@@ -5,6 +5,22 @@
         <!-- Session Status -->
         <x-auth-session-status class="text-center" :status="session('status')" />
 
+        @error('sso')
+            <flux:callout variant="danger" icon="exclamation-triangle" :heading="$message" />
+        @enderror
+
+        @if ($providers->isNotEmpty())
+            <div class="grid gap-2" data-test="sso-providers">
+                @foreach ($providers as $provider)
+                    <flux:button :href="route('sso.redirect', $provider->slug)" variant="{{ $ssoOnly ? 'primary' : 'outline' }}" icon="building-office-2" class="w-full">
+                        {{ __('Continue with :provider', ['provider' => $provider->name]) }}
+                    </flux:button>
+                @endforeach
+            </div>
+
+        @endif
+
+        @if ($passwordSignIn)
         <x-passkey-verify />
 
         <form method="POST" action="{{ route('login.store') }}" class="flex flex-col gap-6">
@@ -50,6 +66,12 @@
                 </flux:button>
             </div>
         </form>
+        @else
+            <flux:text class="text-center text-xs">
+                {{ __('Single sign-on only.') }}
+                <flux:link :href="route('login', ['local' => 1])" class="text-xs">{{ __('Administrator? Sign in with a password') }}</flux:link>
+            </flux:text>
+        @endif
 
         @if (Route::has('register'))
             <div class="space-x-1 text-sm text-center rtl:space-x-reverse text-zinc-600 dark:text-zinc-400">

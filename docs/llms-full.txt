@@ -479,6 +479,34 @@ The same tab, for an administrator. The bar above the Droplet says who sees it, 
 
 ---
 
+# Audit log
+
+URL: https://studio.web.ap.it/docs/audit-log/
+
+Who signed in, who tried, and who changed what in Studio: filters, details, CSV export, and the rules that keep it within the GDPR.
+
+What it records
+
+Administration → Audit log (administrators) lists, newest first:
+
+ Access — sign-ins and sign-outs (with the way in: password, passkey, single sign-on), failed attempts and lockouts, second factors switched on and off, passkeys added and removed, recovery codes, password resets, refused single sign-on attempts.
+
+ Actions — every change to accounts, projects and their members and resources, MCP servers, domains, backups and their schedules and targets, connectors, the system settings (two-factor policy, visibility, updates), and the actions on infrastructure, databases and Redis, with the values before and after; accounts created and roles changed by single sign-on; exports of the audit log itself.
+
+Each entry says who did it (or the address that was typed, for a failed attempt), on what, from which address and with which browser. Filter by kind, event, person, address and dates; open an entry for its details; Export CSV downloads what the filters show.
+
+Kept the way the GDPR asks
+
+How
+RetentionEntries older than AUDIT_RETENTION_DAYS (365) are deleted every night by the scheduler (model:prune).
+AddressesAUDIT_MASK_IP=true keeps only the network: IPv4 /24, IPv6 /48. AUDIT_STORE_USER_AGENT=false keeps no browser.
+SecretsPasswords, tokens, client secrets, recovery codes and codes by email never reach an entry.
+ErasureDeleting an account replaces its name and email with a pseudonym (Deleted account #…) and drops address and browser, in every entry about it and in the failed attempts typed with its address: what happened stays, who it was does not.
+
+Turn the log off with AUDIT_ENABLED=false — not recommended: it is how you answer “who did this?” and how you notice someone guessing passwords.
+
+---
+
 # Backups
 
 URL: https://studio.web.ap.it/docs/backups/
@@ -2333,7 +2361,7 @@ Tools → Drive: folders and files on Studio's own disk, with access by project 
 
 URL: https://studio.web.ap.it/docs/people/
 
-Accounts are created by an administrator and used with a password, two-factor and passkeys: no public sign-up, no single sign-on.
+Accounts are created by an administrator, or by single sign-on, and used with a password, a second factor and passkeys: no public sign-up.
 
 Administration → People. Access is a dropdown: Administrator, or Member · <role> by default. Projects lists each project with the person's role there; a click opens its Members & roles. The badges say who has added git and Claude accounts and who turned on two-factor authentication.
 
@@ -2343,8 +2371,10 @@ New user. Name, email and access; the handle is optional and comes from the logi
  role their memberships start with (see Roles). Studio shows a one-time initial password;
  share it once, it is never shown again.
 
- They sign in with email and password, change it, and turn on two-factor in Settings →
- Security: an authenticator app or a passkey.
+ They sign in with email and password, change it, and add a second factor in Settings →
+ Security: an authenticator app, a passkey or codes by email. Or they sign in with the account of the
+ organisation, through single sign-on, which can also create the account and
+ give it its role.
 
  They add their accounts: git and Claude in Settings → Accounts (My accounts
  in the user menu). Until there is an account on the host of a project's repository and a Claude account, the
@@ -2355,7 +2385,7 @@ New user. Name, email and access; the handle is optional and comes from the logi
  project's Settings → Members & roles or when creating it. Studio shows the
  projects they are on; the first open builds the workspace.
 
-Sign in. Email and password, nothing else.
+Sign in. A provider of single sign-on when there is one, a passkey, or the email and password.
 
 ---
 
@@ -3028,11 +3058,14 @@ Nobody signs up: an administrator creates each account and hands the first passw
  over once. Passwords have twelve characters at least and are refused when they appear in the leaked lists
  (Have I Been Pwned's range API: five characters of the hash leave the server, never the password).
 
- Two-factor, required or not
-Administration → System → Security: optional, required of the
- administrators, or of everyone. Whoever must and has not set it up is sent to Settings → Security and
- nowhere else, and cannot turn it off; Administration → People flags who still has to. Passkeys work
- next to it. Ask it at least of the administrators: they hold everything.
+ Second factor, required or not
+After the password: an authenticator app, a passkey or security
+ key of the same account, or a code by email — whichever each person set up in Settings → Security.
+ Administration → System → Security makes one optional, required of the administrators, or of everyone.
+ Whoever must and has none is sent to Settings → Security and nowhere else, and cannot remove the last
+ one; Administration → People flags who still has to. A session opened through
+ single sign-on counts on the provider's second factor. Ask it at least of
+ the administrators: they hold everything.
 
  Sessions
 Twelve hours idle, then the sign-in page again. Changing your password closes your other
@@ -3048,8 +3081,14 @@ Five a minute per account and address, twenty a minute per address whatever the 
 
  The security log
 storage/logs/security.log: every sign-in, failed attempt, second
- factor, passkey, password change, door and policy, with the address and browser it came from, one line each.
- The latest of it in Administration → System → Security; logrotate keeps half a year on a server.
+ factor, passkey, password change, door and policy, with the address and browser it came from, one line each,
+ for fail2ban. The latest of it in Administration → System → Security; logrotate keeps half a year on a
+ server.
+
+ The audit log
+Administration → Audit log: the same events and
+ every change made to accounts, projects, members, resources, domains, backups and settings, with who and from
+ where, filters and a CSV export — kept the way the GDPR asks.
 
  Hidden dashboard
 Nothing says a Studio lives at studio.<domain> until a browser
@@ -3184,6 +3223,74 @@ Security
 
 For zero public exposure put the server on a tailnet; then every person needs the client. Most agencies will keep
  Studio public with two-factor on.
+
+---
+
+# Single sign-on
+
+URL: https://studio.web.ap.it/docs/single-sign-on/
+
+Sign in to Studio with Checkin, Microsoft Entra ID, Google, Okta, Keycloak, Authentik, Pocket ID, Zitadel or any OpenID Connect provider: who gets in, with which role, and the second factor.
+
+Add a provider
+
+Administration → Single sign-on (administrators) connects any OpenID Connect provider. Presets fill in the usual values for Checkin, Microsoft Entra ID, Google, Okta, Keycloak, Authentik, Pocket ID and Zitadel; any other provider works from its issuer address.
+
+ Add a provider, pick its preset, and register the callback address it shows at the provider: https://your-studio/auth/sso/{name}/callback.
+
+ Paste the client ID and the secret (none for a public client: PKCE is always used). Test the connection reads the provider's configuration and keys without signing anybody in.
+
+ Decide who gets in: only the people who already have an account, or everyone the provider vouches for — optionally only from some email domains.
+
+Sign-in uses the Authorization Code flow with PKCE, a state and a nonce; ID tokens are verified against the provider's published keys (RS256, ES256…), their issuer, audience and expiry. An account is found by its email only when the provider says the address is verified (or when you trust its addresses), and by the provider's subject from then on, so a changed email at the provider does not move the sign-in to somebody else.
+
+Roles from the provider
+
+Studio has 4 roles. The provider can choose them, with the claim that carries groups or roles and a few rules.
+
+RoleWhat it can do
+AdministratorEverything: every project, people, single sign-on, the audit log, the system
+PMA member whose projects start as PM: plans, approves, ships
+DeveloperA member whose projects start as developer (the default)
+ClientA member whose projects start as client: reads and comments, no agent
+
+ Claim that carries groups or roles — the name of the claim in the ID token: roles with Checkin, groups with Entra ID, Okta, Keycloak, Authentik and Pocket ID; a nested claim with dots, like realm_access.roles. Ask for it in the scopes when the provider needs that (roles with Checkin, groups with Okta).
+
+ Rules — value → role, in order: the first value found in the claim wins, so put the administrators first.
+
+ Role of new accounts — what an account created at the first sign-in gets when no rule matches.
+
+ Follow the provider at every sign-in — off, the rules apply only when the account is created and the role is then yours to change in Studio; on, every sign-in applies them again, except when no rule matches (the role stays) and to the last administrator, who is never demoted.
+
+With Checkin: give each person their roles in the application there (Applications → Studio → Roles) or default roles to everyone, then map them here: admin → Administrator, pm → PM, member → Developer, client → Client. The role of a member is the one their projects start with: the role on each project stays in the project's Members & roles.
+
+The second factor
+
+By default the provider answers for the second factor — Checkin asks for a passkey, the authenticator app or a code by email, and says so in the token. Turn on Still ask for our second factor to also ask for the one set up in Studio, after the provider. Sign out at the provider too ends the session there as well when people sign out of Studio.
+
+Single sign-on only
+
+Single sign-on only leaves passwords and passkeys to the administrators, at /login?local=1, as the way back in when the provider is not available: everyone else signs in with the account of the organisation. It turns itself off when the last provider is removed or disabled, so nobody is locked out.
+
+In the environment
+
+One provider can be described in .env instead of the interface — handy for installations set up as code; it shows as read-only.
+
+.env
+SSO_OIDC_NAME=Checkin
+SSO_OIDC_ISSUER=https://checkin.example.com
+SSO_OIDC_CLIENT_ID=
+SSO_OIDC_CLIENT_SECRET=
+SSO_OIDC_SCOPES="openid profile email roles"
+SSO_OIDC_CREATE_USERS=true
+SSO_OIDC_ALLOWED_DOMAINS=example.com
+SSO_OIDC_ROLE_CLAIM=roles
+SSO_OIDC_ROLE_MAP="admin=admin,pm=pm,member=dev,client=client"
+SSO_OIDC_SYNC_ROLES=true
+SSO_OIDC_REQUIRES_SECOND_FACTOR=false
+SSO_OIDC_LOGOUT_AT_PROVIDER=true
+
+Providers must be reached over HTTPS; plain HTTP is accepted for a provider on the same machine, or everywhere with SSO_ALLOW_INSECURE_HTTP=true — for development only.
 
 ---
 

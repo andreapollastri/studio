@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Audit\Audited;
 use App\Models\Concerns\HasPublicUuid;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
@@ -47,6 +48,18 @@ use Illuminate\Support\Carbon;
 #[Fillable(['project_id', 'name', 'source_id', 'source_path', 'destination_id', 'destination_path', 'mode', 'options', 'retention', 'timezone', 'enabled', 'last_run_at', 'last_status', 'user_id'])]
 class BackupJob extends Model
 {
+    use Audited;
+
+    /**
+     * What changes by itself (checks, runs, deploys) stays out of the audit log.
+     *
+     * @return list<string>
+     */
+    public function auditExcept(): array
+    {
+        return ['last_run_at', 'last_status', 'uuid'];
+    }
+
     use HasPublicUuid;
 
     public const MODES = ['archive', 'snapshot', 'mirror'];

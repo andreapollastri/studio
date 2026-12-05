@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Audit\Audited;
 use App\Enums\UserRole;
 use App\Infrastructure\Action;
 use App\Infrastructure\Connector;
@@ -47,6 +48,18 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable(['project_id', 'connector_account_id', 'section', 'resource_id', 'label', 'scope', 'view_roles', 'act_roles', 'actions', 'settings', 'added_by'])]
 class ProjectResource extends Model
 {
+    use Audited;
+
+    /**
+     * What changes by itself (checks, runs, deploys) stays out of the audit log.
+     *
+     * @return list<string>
+     */
+    public function auditExcept(): array
+    {
+        return ['uuid'];
+    }
+
     /** @use HasFactory<ProjectResourceFactory> */
     use HasFactory;
 

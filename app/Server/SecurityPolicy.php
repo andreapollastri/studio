@@ -52,7 +52,8 @@ final class SecurityPolicy
     /** Required of this person, and not set up (confirmed) yet. */
     public function mustSetUpTwoFactor(User $user): bool
     {
-        return $this->requiresTwoFactor($user) && $user->two_factor_confirmed_at === null;
+        // Any second factor counts: the authenticator app, a passkey or security key, or codes by email.
+        return $this->requiresTwoFactor($user) && ! $user->hasSecondFactor();
     }
 
     /** @return array<string, string> policy => label */

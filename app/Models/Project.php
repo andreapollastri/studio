@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Audit\Audited;
 use App\Enums\SiteStatus;
 use App\Enums\UserRole;
 use App\Git\GitAccount;
@@ -55,6 +56,18 @@ use Throwable;
 ])]
 class Project extends Model
 {
+    use Audited;
+
+    /**
+     * What changes by itself (checks, runs, deploys) stays out of the audit log.
+     *
+     * @return list<string>
+     */
+    public function auditExcept(): array
+    {
+        return ['deployed_sha', 'deployed_at', 'last_error', 'site_status', 'webhook_id', 'uuid'];
+    }
+
     /** @use HasFactory<ProjectFactory> */
     use HasFactory;
 

@@ -1,6 +1,10 @@
 <?php
 
+use App\Http\Controllers\Admin\AuditLogExportController;
 use App\Http\Controllers\Admin\SystemStatusController;
+use App\Http\Controllers\Auth\EmailCodeController;
+use App\Http\Controllers\Auth\PasskeyChallengeController;
+use App\Http\Controllers\Auth\SsoController;
 use App\Http\Controllers\ConversationImageController;
 use App\Http\Controllers\DatabaseTransferController;
 use App\Http\Controllers\DoorController;
@@ -9,9 +13,11 @@ use App\Http\Controllers\SiteLoginController;
 use App\Http\Controllers\SshFileController;
 use App\Http\Controllers\WorkspaceFileController;
 use App\Infrastructure\Git\Forges;
+use App\Livewire\Admin\AuditLog as AdminAuditLog;
 use App\Livewire\Admin\Connectors as AdminConnectors;
 use App\Livewire\Admin\Domains as AdminDomains;
 use App\Livewire\Admin\Projects as AdminProjects;
+use App\Livewire\Admin\SingleSignOn as AdminSingleSignOn;
 use App\Livewire\Admin\System as AdminSystem;
 use App\Livewire\Admin\Users as AdminUsers;
 use App\Livewire\Home\Inbox;
@@ -34,6 +40,27 @@ use Illuminate\Support\Facades\Route;
 
 // The way in when the dashboard is hidden (Administration → System): leaves a cookie, opens the sign-in page.
 Route::get('door/{key}', DoorController::class)->middleware('throttle:20,1')->name('door');
+
+// Single sign-on through an OpenID Connect provider (also for someone signed in, to confirm it is still them).
+Route::middleware('throttle:30,1')->group(function (): void {
+    Route::get('auth/sso/{provider}', [SsoController::class, 'redirect'])->name('sso.redirect');
+    Route::get('auth/sso/{provider}/callback', [SsoController::class, 'callback'])->name('sso.callback');
+});
+
+Route::middleware('guest')->group(function (): void {
+    // The second step with a code by email.
+    Route::middleware('throttle:20,1')->group(function (): void {
+        Route::get('email-code', [EmailCodeController::class, 'show'])->name('email-code.show');
+        Route::post('email-code', [EmailCodeController::class, 'store'])->name('email-code.store');
+        Route::post('email-code/resend', [EmailCodeController::class, 'resend'])->name('email-code.resend');
+    });
+
+    // The second step with a passkey or a security key of the same account.
+    Route::middleware('throttle:two-factor')->group(function (): void {
+        Route::get('two-factor-challenge/passkey/options', [PasskeyChallengeController::class, 'options'])->name('two-factor.passkey.options');
+        Route::post('two-factor-challenge/passkey', [PasskeyChallengeController::class, 'store'])->name('two-factor.passkey');
+    });
+});
 
 Route::middleware(['auth', 'verified'])->group(function () {
     // What waits for the person now, across every project and git account.
@@ -86,6 +113,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('domains', AdminDomains::class)->name('domains');
         Route::get('system', AdminSystem::class)->name('system');
         Route::get('system/status', SystemStatusController::class)->name('system.status');
+        // Single sign-on: the providers, how their people become accounts and with which role.
+        Route::get('sso', AdminSingleSignOn::class)->middleware('password.confirm')->name('sso');
+        // Who signed in, who tried, and who changed what (GDPR: retention, shortened addresses, pseudonyms).
+        Route::get('audit-log', AdminAuditLog::class)->name('audit');
+        Route::get('audit-log/export', AuditLogExportController::class)->middleware('throttle:12,1')->name('audit.export');
     });
 });
 

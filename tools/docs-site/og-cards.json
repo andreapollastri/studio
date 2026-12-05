@@ -30,6 +30,12 @@
         "path": "/docs/attached-infrastructure/"
     },
     {
+        "slug": "audit-log",
+        "title": "Who did {what}, and when",
+        "kicker": "Docs · Set up",
+        "path": "/docs/audit-log/"
+    },
+    {
         "slug": "backups",
         "title": "Backups",
         "kicker": "Docs · Tools",
@@ -178,6 +184,12 @@
         "title": "On the server",
         "kicker": "Docs · Deep dive",
         "path": "/docs/server/"
+    },
+    {
+        "slug": "single-sign-on",
+        "title": "One account, {every door}",
+        "kicker": "Docs · Set up",
+        "path": "/docs/single-sign-on/"
     },
     {
         "slug": "ssh",
