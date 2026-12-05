@@ -10,6 +10,14 @@ return [
     'og' => ['title' => 'What\'s new in 2.0', 'kicker' => 'Docs · Start'],
     'body' => function () { ?>
 
+<h3>New in 2.5</h3>
+<div class="defs">
+  <dl><dt>Single sign-on</dt><dd><em>Administration → Single sign-on</em>: any OpenID Connect provider, with roles from a claim onto administrator, PM, developer and client. See <a href="/docs/single-sign-on/">Single sign-on</a>.</dd></dl>
+  <dl><dt>Second factors, the same everywhere</dt><dd>The authenticator app, a passkey or security key, or a code by email: any of them meets the two-factor requirement.</dd></dl>
+  <dl><dt>Audit log</dt><dd><em>Administration → Audit log</em>: sign-ins, second factors and the changes to accounts, projects and resources, with GDPR rules. See <a href="/docs/audit-log/">Audit log</a>.</dd></dl>
+  <dl><dt>The sign-in page of the family</dt><dd>The form on one side and, from 1024px, a dark panel in Studio's lime with the motto <em>Your whole studio on one server.</em> It fits the window at any size, a 13&Prime; laptop included.</dd></dl>
+</div>
+
 <h3>New in 2.4.6 to 2.4.17</h3>
 <div class="defs">
   <dl><dt>Files on the SSH page</dt><dd>A session switches between <em>Terminal</em> and <em>Files</em>: the file

@@ -4,8 +4,8 @@
         @include('partials.door-art')
     </div>
     <div class="door-copy">
-        <p class="door-eyebrow">{{ __('Claude Code for teams') }}</p>
-        <h2 class="door-motto">{{ __('Claude works.') }} <span>{{ __('You decide.') }}</span></h2>
-        <p class="door-caption">{{ __('Projects, workspaces and agents on your own server, with your team in the loop.') }}</p>
+        <p class="door-eyebrow">{{ __('Your AI agent') }}</p>
+        <h2 class="door-motto">{{ __('Your whole studio') }} <span>{{ __('on one server.') }}</span></h2>
+        <p class="door-caption">{{ __('Projects, workspaces and your AI agent on your own server, with your team in the loop.') }}</p>
     </div>
 </aside>

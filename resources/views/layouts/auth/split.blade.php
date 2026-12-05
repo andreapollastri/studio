@@ -22,7 +22,7 @@
                 </main>
 
                 <footer class="text-center text-xs text-zinc-500 dark:text-zinc-400">
-                    Studio {{ config('studio.version') }} · {{ __('Claude Code for Laravel teams, on your own server.') }}
+                    Studio {{ config('studio.version') }} · {{ __('Your whole studio on one server.') }}
                 </footer>
             </div>
 

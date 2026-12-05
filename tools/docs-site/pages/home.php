@@ -15,18 +15,18 @@ $faq = [
 return [
     'path' => '/',
     'title' => 'Studio — Your whole studio on one server',
-    'seo_title' => 'Studio — Self-hosted Claude Code for Laravel teams',
-    'description' => 'One server, one script, one DNS record. Each person’s own Claude Code writes, plans and ships the code of your Laravel projects; administrators decide, project by project, who sees and approves what.',
+    'seo_title' => 'Studio — Your whole studio on one server, with your AI agent',
+    'description' => 'One server, one script, one DNS record. Each person’s own AI agent writes, plans and ships the code of your Laravel projects; administrators decide, project by project, who sees and approves what.',
     'layout' => 'home',
-    'og' => ['title' => 'Claude does the work. {Your team decides.}', 'kicker' => 'Your whole studio on one server'],
+    'og' => ['title' => 'Your AI agent does the work. {Your team decides.}', 'kicker' => 'Your whole studio on one server'],
     'faq' => $faq,
     'body' => function () use ($faq) { ?>
 
 <section class="hero">
   <div class="wrap hero-in">
-    <a class="pill" href="/docs/whats-new/"><b>v<?= e(VERSION) ?></b><span>Chat follow-ups, models from the provider, PHP 8.6 by default</span><?= icon('arrow') ?></a>
+    <a class="pill" href="/docs/whats-new/"><b>v<?= e(VERSION) ?></b><span>Single sign-on, passkeys and an audit log</span><?= icon('arrow') ?></a>
     <h1>Your whole studio<span class="line2"><span class="mark draw">on one server.</span></span></h1>
-    <p class="lede">One server, one script, one DNS record. Studio puts your team’s Laravel projects in one place: <strong>each person’s own Claude Code</strong> writes, plans and ships the code, and administrators decide, <strong>project by project</strong>, who sees and approves what. Previews, repositories, infrastructure, passwords and backups are there too — all you need is a browser.</p>
+    <p class="lede">One server, one script, one DNS record. Studio puts your team’s Laravel projects in one place: <strong>each person’s own AI agent</strong> writes, plans and ships the code, and administrators decide, <strong>project by project</strong>, who sees and approves what. Previews, repositories, infrastructure, passwords and backups are there too — all you need is a browser.</p>
     <div class="hero-cta">
       <a class="btn btn-primary" href="#quickstart">Install Studio <?= icon('arrow') ?></a>
       <a class="btn btn-ghost" href="#tour" data-play-clips="tour"><?= icon('play') ?> Watch it work</a>
@@ -35,7 +35,7 @@ return [
       <?= install(INSTALL, 'install-hero') ?>
       <div class="install-note hand" aria-hidden="true">one script, ten minutes<?= scribble(3) ?></div>
     </div>
-    <p class="tagline">Claude does the work. <strong>Your team decides.</strong> Human in the loop, always.</p>
+    <p class="tagline">Your AI agent does the work. <strong>Your team decides.</strong> Human in the loop, always.</p>
   </div>
 
   <div class="wrap">

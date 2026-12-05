@@ -4,11 +4,15 @@ Every release is a `vX.Y.Z` tag whose `VERSION` says the same; servers install i
 update (*Administration → System*, or every night). What a release needs done as root on every
 server is in `installer/upgrades/<version>.sh`.
 
-## Unreleased
+## 2.5.0
 
 - **Single sign-on.** *Administration → Single sign-on* adds OpenID Connect providers — Checkin, Microsoft Entra ID, Google, Okta, Keycloak, Authentik, Pocket ID, Zitadel or any other — with PKCE, verified ID tokens and the callback address to register. A provider signs in the people who have an account, or creates one (only for the allowed email domains, if any). **Roles from the provider:** name the claim with the groups or roles (`roles` with Checkin, `groups` elsewhere, nested with dots like `realm_access.roles`) and map its values onto administrator, PM, developer or client; without a match a new account gets the default role; *Keep roles in sync* applies the mapping at every sign-in, never demoting the last administrator. The roles on each project stay in *Access*. *Single sign-on only* leaves the password and the passkeys to the administrators, behind “Administrator? Sign in with a password”. A provider can sign people out there too, and can be described in `.env` (`SSO_OIDC_*`).
 - **Second factors, the same everywhere.** After the password: the authenticator app (QR code, recovery codes), a **passkey or security key** of the same account, or a **code by email** (Settings → Security). Any of them meets the two-factor requirement of *Administration → System*; a session from a provider that answers for the second factor is not asked again. Resetting someone's access removes them all. Wrong codes and passkeys go to the security log, so fail2ban counts them like wrong passwords.
 - **Audit log.** *Administration → Audit log*: sign-ins, failures, lockouts, second factors, single sign-on, and the changes made to accounts, projects, members, resources, domains, backups, connectors and the system settings, with who and from where; filters, details and CSV export. GDPR: kept `AUDIT_RETENTION_DAYS` days (365) then deleted every night, addresses shortened with `AUDIT_MASK_IP`, secrets never written, and a deleted account leaves only a pseudonym.
+- **The sign-in page of the family.** The sign-in, the second factor, the code by email, the password reset, the confirmation and the registration share one full-screen layout with the other products: the form under a bold title on one side and, from 1024px, a dark panel in Studio's lime with the motto *Your whole studio on one server.* It fits the window at any size — a 13" laptop included — and keeps still when the system asks for reduced motion.
+- **Two-factor challenge.** A passkey that stands alone no longer shows the separator meant for the email form under it.
+- **Docs.** New pages for single sign-on (roles from the provider onto administrator, PM, developer and client, with Checkin as the example) and the audit log; *People* and *Security* cover passkeys and codes by email; real screenshots of the new screens; the family of products in the footer.
+
 
 ## 2.4.17
 

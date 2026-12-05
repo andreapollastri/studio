@@ -153,7 +153,7 @@ file_put_contents($out.'/llms-full.txt', preg_replace('/[ \t]+$/m', '', '# Studi
 file_put_contents($out.'/site.webmanifest', json_encode([
     'name' => 'Studio',
     'short_name' => 'Studio',
-    'description' => 'Your whole studio on one server: each person’s own Claude Code, the team decides.',
+    'description' => 'Your whole studio on one server: each person’s own AI agent, the team decides.',
     'start_url' => '/',
     'display' => 'standalone',
     'background_color' => '#f7f9f2',
