@@ -410,6 +410,21 @@ What changed in each release: [CHANGELOG.md](CHANGELOG.md).
 | Git dashboard (*Tools → Git*): GitHub, GitLab, Bitbucket Cloud, Azure DevOps in one page; personal accounts, several per person on any host, each with its commit identity | done, tested against each API's documented requests and answers (HTTP fakes); not yet run against the live services |
 | Not started | atomic releases for project sites, notifications, mobile layout |
 
+## Sign-in, single sign-on and audit log
+
+- **Second factor** after the password, whichever each person sets up in **Settings → Security**: an **authenticator app** (QR code, recovery codes), a **passkey or security key** of the same account — which also signs in without the password — or a **code by email**.
+- **Single sign-on** (**Administration → Single sign-on**) with any OpenID Connect provider — presets for **Checkin**, Microsoft Entra ID, Google, Okta, Keycloak, Authentik, Pocket ID and Zitadel —, Authorization Code with PKCE and verified ID tokens; accounts created at the first sign-in or not, allowed email domains, the provider's second factor or Studio's own too, sign-out at the provider, *single sign-on only* (administrators keep the password as the way back in), and a provider in `.env` (`SSO_OIDC_*`).
+- **Audit log** (**Administration → Audit log**): sign-ins, failed attempts, lockouts, second factors, single sign-on, and the changes to accounts, projects, members, resources, domains, backups, connectors and system settings, and the actions on infrastructure, databases and Redis, with who, from where and when; filters and CSV export. Kept the way the GDPR asks: `AUDIT_RETENTION_DAYS` (365) then deleted every night, `AUDIT_MASK_IP` for shortened addresses, no secrets, and a pseudonym for deleted accounts.
+
+**Roles from the provider**: name the claim that carries groups or roles (`roles` with [Checkin](https://checkin.web.ap.it/), `groups` with Entra ID, Okta, Keycloak; nested with dots, like `realm_access.roles`) and map its values onto the roles of Studio (Administrator, PM, Developer, Client): the first rule that matches wins; without a match a new account gets the default role; *Follow the provider at every sign-in* applies the rules again at each sign-in, never demoting the last administrator. With Checkin, give each person their roles in the application there (*Applications → Studio → Roles*) and map them here: `admin` → Administrator, `pm` → PM, `member` → Developer, `client` → Client. In `.env`: `SSO_OIDC_ROLE_CLAIM=roles`, `SSO_OIDC_ROLE_MAP="admin=admin,pm=pm,member=dev,client=client"`, `SSO_OIDC_SYNC_ROLES=true`.
+
+| Single sign-on | Audit log | Second factor |
+|---|---|---|
+| [![Single sign-on](docs/img/shots/sso-provider-1080.webp)](docs/img/shots/sso-provider.webp) | [![Audit log](docs/img/shots/audit-1080.webp)](docs/img/shots/audit.webp) | [![Second factor](docs/img/shots/two-factor-challenge-1080.webp)](docs/img/shots/two-factor-challenge.webp) |
+| A Checkin provider: the roles claim and its rules. | Who signed in, who tried, who changed what. | A passkey of the account, or a code by email. |
+
+Details: [Single sign-on](https://studio.web.ap.it/docs/single-sign-on/) · [Audit log](https://studio.web.ap.it/docs/audit-log/).
+
 ## Run it locally (no server)
 
 ```bash

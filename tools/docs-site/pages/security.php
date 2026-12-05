@@ -17,10 +17,13 @@ return [
   <dl><dt>Invite-only</dt><dd>Nobody signs up: an administrator creates each account and hands the first password
     over once. Passwords have twelve characters at least and are refused when they appear in the leaked lists
     (<em>Have I Been Pwned</em>'s range API: five characters of the hash leave the server, never the password).</dd></dl>
-  <dl><dt>Two-factor, required or not</dt><dd><em>Administration → System → Security</em>: optional, required of the
-    administrators, or of everyone. Whoever must and has not set it up is sent to <em>Settings → Security</em> and
-    nowhere else, and cannot turn it off; <em>Administration → People</em> flags who still has to. Passkeys work
-    next to it. Ask it at least of the administrators: they hold everything.</dd></dl>
+  <dl><dt>Second factor, required or not</dt><dd>After the password: an authenticator app, a passkey or security
+    key of the same account, or a code by email — whichever each person set up in <em>Settings → Security</em>.
+    <em>Administration → System → Security</em> makes one optional, required of the administrators, or of everyone.
+    Whoever must and has none is sent to <em>Settings → Security</em> and nowhere else, and cannot remove the last
+    one; <em>Administration → People</em> flags who still has to. A session opened through
+    <a href="/docs/single-sign-on/">single sign-on</a> counts on the provider's second factor. Ask it at least of
+    the administrators: they hold everything.</dd></dl>
   <dl><dt>Sessions</dt><dd>Twelve hours idle, then the sign-in page again. Changing your password closes your other
     sessions and kills every other remember-me cookie; a session ends by itself when the password changes
     elsewhere (an administrator's reset). "Remember me" lasts thirty days. The SSH terminal, the password manager,
@@ -30,12 +33,18 @@ return [
     tried; then on a server fail2ban bans the address for an hour after ten refusals in a quarter of an hour.
     <em>Forgot your password?</em> answers the same whether the address is an account or not.</dd></dl>
   <dl><dt>The security log</dt><dd><code>storage/logs/security.log</code>: every sign-in, failed attempt, second
-    factor, passkey, password change, door and policy, with the address and browser it came from, one line each.
-    The latest of it in <em>Administration → System → Security</em>; logrotate keeps half a year on a server.</dd></dl>
+    factor, passkey, password change, door and policy, with the address and browser it came from, one line each,
+    for fail2ban. The latest of it in <em>Administration → System → Security</em>; logrotate keeps half a year on a
+    server.</dd></dl>
+  <dl><dt>The audit log</dt><dd><em>Administration → <a href="/docs/audit-log/">Audit log</a></em>: the same events and
+    every change made to accounts, projects, members, resources, domains, backups and settings, with who and from
+    where, filters and a CSV export — kept the way the GDPR asks.</dd></dl>
   <dl><dt>Hidden dashboard</dt><dd>Nothing says a Studio lives at <code>studio.&lt;domain&gt;</code> until a browser
     came in through the door link (<a href="/docs/updates/#setup-domain">Domain &amp; visibility</a>). A wrong key counts as a
     refusal for fail2ban too.</dd></dl>
 </div>
+
+<?= shots(shot('security', 'Settings → Security: the authenticator app, passkeys and codes by email'), shot('two-factor-challenge', 'After the password: a passkey of this account, or a code by email')) ?>
 
 <h3>The server</h3>
 <div class="defs">
