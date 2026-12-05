@@ -40,7 +40,12 @@ final class SsoSession
 
         $data = $request->session()->get(self::KEY);
 
-        return is_array($data) && ($data['user_id'] ?? null) === $user->getKey() ? $data : null;
+        if (! is_array($data) || ($data['user_id'] ?? null) !== $user->getKey()) {
+            return null;
+        }
+
+        /** @var array{user_id: int, provider: string, name: string, trusted_second_factor: bool, id_token: ?string} $data */
+        return $data;
     }
 
     public static function trustsSecondFactor(Request $request, User $user): bool

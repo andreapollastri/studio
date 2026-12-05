@@ -81,7 +81,7 @@ final class AuditQuery
      */
     public static function events(): array
     {
-        return AuditLog::query()->toBase()->distinct()->orderBy('event')->pluck('event')->filter()->values()->all();
+        return array_values(AuditLog::query()->toBase()->distinct()->orderBy('event')->pluck('event')->filter()->map(fn (mixed $event): string => (string) $event)->all());
     }
 
     /**
@@ -97,6 +97,11 @@ final class AuditQuery
 
         return response()->streamDownload(function () use ($query): void {
             $out = fopen('php://output', 'w');
+
+            if ($out === false) {
+                return;
+            }
+
             fwrite($out, "\xEF\xBB\xBF");
             fputcsv($out, ['time (UTC)', 'log', 'event', 'actor', 'subject', 'ip', 'user_agent', 'details'], escape: '');
 

@@ -18,9 +18,9 @@ trait Audited
 {
     public static function bootAudited(): void
     {
-        static::created(fn (Model $model) => self::auditChange($model, 'created', $model->getAttributes()));
-        static::updated(fn (Model $model) => self::auditChange($model, 'updated', $model->getChanges(), $model->getOriginal()));
-        static::deleted(fn (Model $model) => self::auditChange($model, 'deleted', []));
+        static::created(fn (self $model) => self::auditChange($model, 'created', $model->getAttributes()));
+        static::updated(fn (self $model) => self::auditChange($model, 'updated', $model->getChanges(), $model->getOriginal()));
+        static::deleted(fn (self $model) => self::auditChange($model, 'deleted', []));
     }
 
     /**
@@ -37,7 +37,7 @@ trait Audited
      * @param  array<string, mixed>  $attributes
      * @param  array<string, mixed>  $original
      */
-    private static function auditChange(Model $model, string $what, array $attributes, array $original = []): void
+    private static function auditChange(self $model, string $what, array $attributes, array $original = []): void
     {
         if (auth()->user() === null) {
             return;
