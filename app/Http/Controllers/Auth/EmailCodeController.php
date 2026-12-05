@@ -85,7 +85,7 @@ class EmailCodeController extends Controller
      */
     private function challenged(Request $request): ?User
     {
-        $user = User::query()->find($request->session()->get('login.id'));
+        $user = User::query()->whereKey($request->session()->get('login.id'))->first();
 
         return $user !== null && ! (method_exists($user, 'isSuspended') && $user->isSuspended()) && $user->usesEmailCodes() ? $user : null;
     }

@@ -15,6 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Sign-in through an OpenID Connect provider: Authorization Code flow with PKCE.
@@ -46,7 +47,7 @@ class SsoController extends Controller
         return redirect()->away($url);
     }
 
-    public function callback(Request $request, string $provider, SsoProvisioner $provisioner): RedirectResponse
+    public function callback(Request $request, string $provider, SsoProvisioner $provisioner): Response
     {
         $provider = SsoProvider::findUsable($provider) ?? abort(404);
 
@@ -89,7 +90,7 @@ class SsoController extends Controller
         return $this->signIn($request, $provider, $user, $tokens['id_token']);
     }
 
-    private function signIn(Request $request, SsoProvider $provider, User $user, string $idToken): RedirectResponse
+    private function signIn(Request $request, SsoProvider $provider, User $user, string $idToken): Response
     {
         $current = $request->user();
 

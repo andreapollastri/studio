@@ -50,7 +50,7 @@ class AuditLog extends Model
     /**
      * Entries older than the retention period (`AUDIT_RETENTION_DAYS`), deleted by `model:prune`.
      *
-     * @return Builder<self>
+     * @return Builder<static>
      */
     public function prunable(): Builder
     {

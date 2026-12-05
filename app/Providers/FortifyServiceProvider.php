@@ -82,7 +82,7 @@ class FortifyServiceProvider extends ServiceProvider
         });
         Fortify::verifyEmailView(fn () => view('pages::auth.verify-email'));
         Fortify::twoFactorChallengeView(function (Request $request) {
-            $user = User::query()->find($request->session()->get('login.id'));
+            $user = User::query()->whereKey($request->session()->get('login.id'))->first();
 
             return view('pages::auth.two-factor-challenge', ['methods' => $user === null ? [] : SecondFactor::methods($user)]);
         });

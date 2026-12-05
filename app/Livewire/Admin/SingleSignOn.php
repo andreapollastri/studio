@@ -34,7 +34,9 @@ class SingleSignOn extends Component
     public ?int $editing = null;
 
     /**
-     * @var array{name: string, preset: string, issuer: string, client_id: string, client_secret: string, clear_secret: bool, scopes: string, email_claim: string, enabled: bool, trust_email: bool, create_users: bool, allowed_domains: string, default_role: string, role_claim: string, role_map: list<array{value: string, role: string}>, sync_roles: bool, requires_second_factor: bool, logout_at_provider: bool}
+     * The fields of the provider in the form (see blank()).
+     *
+     * @var array<string, mixed>
      */
     public array $form = [];
 
@@ -77,7 +79,7 @@ class SingleSignOn extends Component
             'allowed_domains' => implode(', ', $provider->allowed_domains ?? []),
             'default_role' => (string) $provider->default_role,
             'role_claim' => (string) $provider->role_claim,
-            'role_map' => array_values(array_map(fn (array $rule): array => ['value' => (string) ($rule['value'] ?? ''), 'role' => (string) ($rule['role'] ?? '')], $provider->role_map ?? [])),
+            'role_map' => $provider->role_map ?? [],
             'sync_roles' => $provider->sync_roles,
             'requires_second_factor' => $provider->requires_second_factor,
             'logout_at_provider' => $provider->logout_at_provider,

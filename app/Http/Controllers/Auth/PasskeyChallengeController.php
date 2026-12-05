@@ -77,6 +77,6 @@ class PasskeyChallengeController extends Controller
     {
         $id = $request->session()->get(self::USER);
 
-        return $id === null ? null : User::query()->find($id);
+        return $id === null ? null : User::query()->whereKey($id)->first();
     }
 }

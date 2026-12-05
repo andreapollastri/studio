@@ -32,7 +32,7 @@ final class SsoProvisioner
 
         return DB::transaction(function () use ($provider, $claims, $subject, $email): User {
             $identity = SsoIdentity::query()->where('provider', $provider->slug)->where('subject', $subject)->first();
-            $user = $identity?->user ?? $this->linkOrCreate($provider, $claims, $email);
+            $user = $identity->user ?? $this->linkOrCreate($provider, $claims, $email);
 
             if (SsoRoles::isBlocked($user)) {
                 throw SsoException::because('suspended', __('This account is suspended.'));
@@ -130,8 +130,8 @@ final class SsoProvisioner
         $values = array_map(strval(...), array_filter((array) (array_key_exists($provider->role_claim, $claims) ? $claims[$provider->role_claim] : data_get($claims, $provider->role_claim, [])), is_scalar(...)));
 
         foreach ($provider->role_map as $rule) {
-            if (in_array((string) ($rule['value'] ?? ''), $values, true)) {
-                return SsoRoles::existing($rule['role'] ?? null);
+            if (in_array($rule['value'], $values, true)) {
+                return SsoRoles::existing($rule['role']);
             }
         }
 
