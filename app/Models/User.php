@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Audit\Audit;
+use App\Audit\Audited;
 use App\Enums\UserRole;
 use App\Infrastructure\Git\Forges;
 use App\Models\Concerns\HasPublicUuid;
@@ -49,8 +51,9 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
 class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+    use Audited;
 
+    use HasFactory, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
     use HasPublicUuid;
 
     /** @var array<string, mixed> */
@@ -71,6 +74,9 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         static::deleting(function (User $user): void {
             $user->workspaces()->get()->each->delete();
         });
+
+        // What the account did stays in the audit log; who it was does not (GDPR, art. 17).
+        static::deleted(fn (User $user) => Audit::forget($user));
     }
 
     /**
@@ -82,7 +88,45 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'role' => UserRole::class,
+            'email_two_factor_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Codes by email as a second factor.
+     */
+    public function usesEmailCodes(): bool
+    {
+        return $this->email_two_factor_at !== null;
+    }
+
+    /**
+     * Any second factor: the authenticator app, a passkey or security key, or codes by email.
+     */
+    public function hasSecondFactor(): bool
+    {
+        return $this->hasEnabledTwoFactorAuthentication() || $this->usesEmailCodes() || $this->passkeys()->exists();
+    }
+
+    /**
+     * The people a provider of single sign-on knows as this account.
+     *
+     * @return HasMany<SsoIdentity, $this>
+     */
+    public function ssoIdentities(): HasMany
+    {
+        return $this->hasMany(SsoIdentity::class);
+    }
+
+    /**
+     * What the audit log leaves out of the changes to an account: the credentials of Claude and
+     * of the forges, and the dates the second factors were switched on (logged as events of their own).
+     *
+     * @return list<string>
+     */
+    public function auditExcept(): array
+    {
+        return ['two_factor_confirmed_at', 'email_two_factor_at', 'claude_token', 'claude_usage', 'claude_checked_at', 'uuid'];
     }
 
     public function initials(): string
@@ -369,7 +413,8 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
      * A new password handed over out of band, by an administrator or by root:
      * whoever held the old one (or the lost 2FA device) is out. Every session
      * is closed, the remember-me cookie dies with its token, 2FA is removed so
-     * the person can log in again and set it up anew. Git and Claude
+     * the person can log in again and set it up anew (the authenticator app, the passkeys and
+     * the codes by email alike). Git and Claude
      * credentials stay: they are the person's, not the lock.
      */
     public function resetAccess(string $password): void
@@ -380,8 +425,12 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'two_factor_secret' => null,
             'two_factor_recovery_codes' => null,
             'two_factor_confirmed_at' => null,
+            'email_two_factor_at' => null,
             'remember_token' => Str::random(60),
         ])->save();
+
+        // The passkeys and security keys go too: a lost device must not stay a way in, nor a step they cannot pass.
+        $this->passkeys()->delete();
 
         $sessions = (string) config('session.table', 'sessions');
 

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Infrastructure;
 
+use App\Audit\Audit;
 use App\Enums\UserRole;
 use App\Infrastructure\Action;
 use App\Infrastructure\Connector;
@@ -537,6 +538,13 @@ class Console extends Component
             'row' => $row === [] ? null : $section->rowId($row),
             'project_resource' => $this->pinned()?->uuid,
         ]);
+        Audit::action('infrastructure.'.$action->key, null, [
+            'connector' => $this->connector,
+            'account' => $account->uuid,
+            'section' => $section->key,
+            'row' => $row === [] ? null : $section->rowId($row),
+            'project_resource' => $this->pinned()?->uuid,
+        ]);
 
         try {
             $outcome = Outcome::from(($action->run)($account->client(), $row, $data, $this->context()));
@@ -721,6 +729,7 @@ class Console extends Component
         ]);
 
         Log::info('infrastructure', ['user' => auth()->id(), 'connector' => $this->connector, 'account' => $account->uuid, 'section' => $section->key, 'action' => 'attach', 'row' => $this->attachRow, 'project' => $project->uuid]);
+        Audit::action('infrastructure.attach', null, ['connector' => $this->connector, 'account' => $account->uuid, 'section' => $section->key, 'row' => $this->attachRow, 'project' => $project->uuid]);
 
         Flux::modal('infrastructure-attach')->close();
         Flux::toast(variant: 'success', text: __(':label is in the Infrastructure tab of :project for the roles chosen.', ['label' => trim($this->attach_label), 'project' => $project->name]));

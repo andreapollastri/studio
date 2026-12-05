@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Server\SecurityPolicy;
+use App\Sso\SsoSession;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -33,7 +34,8 @@ class RequireTwoFactor
     {
         $user = $request->user();
 
-        if ($user === null || ! $this->policy->mustSetUpTwoFactor($user) || $this->allowed($request)) {
+        // Signed in through a provider that answers for the second factor (Checkin: passkey, app or email code).
+        if ($user === null || ! $this->policy->mustSetUpTwoFactor($user) || SsoSession::trustsSecondFactor($request, $user) || $this->allowed($request)) {
             return $next($request);
         }
 

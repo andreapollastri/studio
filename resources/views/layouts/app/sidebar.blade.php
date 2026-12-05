@@ -72,6 +72,12 @@
                         <flux:sidebar.item icon="globe-alt" :href="route('admin.domains')" :current="request()->routeIs('admin.domains')" wire:navigate>
                             {{ __('Domains') }}
                         </flux:sidebar.item>
+                        <flux:sidebar.item icon="building-office-2" :href="route('admin.sso')" :current="request()->routeIs('admin.sso')" wire:navigate>
+                            {{ __('Single sign-on') }}
+                        </flux:sidebar.item>
+                        <flux:sidebar.item icon="document-magnifying-glass" :href="route('admin.audit')" :current="request()->routeIs('admin.audit')" wire:navigate>
+                            {{ __('Audit log') }}
+                        </flux:sidebar.item>
                         <flux:sidebar.item icon="server-stack" :href="route('admin.system')" :current="request()->routeIs('admin.system')" wire:navigate>
                             {{ __('System') }}
                         </flux:sidebar.item>

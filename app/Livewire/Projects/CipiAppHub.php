@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Projects;
 
+use App\Audit\Audit;
 use App\Infrastructure\Cipi\Anonymization;
 use App\Infrastructure\Cipi\CipiApp;
 use App\Infrastructure\ConnectorException;
@@ -323,6 +324,7 @@ class CipiAppHub extends Component
         }
 
         Log::info('infrastructure', ['user' => auth()->id(), 'connector' => 'cipi', 'account' => $this->item()->account->uuid, 'section' => 'apps', 'action' => $action, 'row' => $this->item()->resource_id, 'project_resource' => $this->item()->uuid]);
+        Audit::action('infrastructure.'.$action, null, ['connector' => 'cipi', 'account' => $this->item()->account->uuid, 'section' => 'apps', 'row' => $this->item()->resource_id, 'project_resource' => $this->item()->uuid]);
         $this->job = ['id' => $id, 'label' => $label, 'status' => 'pending', 'type' => '', 'output' => '', 'result' => null];
         $this->forget();
     }
@@ -463,6 +465,7 @@ class CipiAppHub extends Component
         }
 
         Log::info('infrastructure', ['user' => auth()->id(), 'connector' => 'cipi', 'action' => 'env-set', 'row' => $this->item()->resource_id, 'keys' => [...array_keys($set), ...$unset], 'project_resource' => $this->item()->uuid]);
+        Audit::action('infrastructure.env-set', null, ['connector' => 'cipi', 'row' => $this->item()->resource_id, 'keys' => [...array_keys($set), ...$unset], 'project_resource' => $this->item()->uuid]);
         $this->reset('envSet', 'envUnset');
         $this->forget();
         unset($this->env);
@@ -528,6 +531,7 @@ class CipiAppHub extends Component
         }
 
         Log::info('infrastructure', ['user' => auth()->id(), 'connector' => 'cipi', 'account' => $this->item()->account->uuid, 'section' => 'apps', 'action' => 'yml-auto', 'row' => $this->item()->resource_id, 'auto' => $on, 'project_resource' => $this->item()->uuid]);
+        Audit::action('infrastructure.yml-auto', null, ['connector' => 'cipi', 'account' => $this->item()->account->uuid, 'section' => 'apps', 'row' => $this->item()->resource_id, 'auto' => $on, 'project_resource' => $this->item()->uuid]);
         $this->forget();
 
         // webhook deploys apply the file through a narrow sudo rule that comes and goes with auto-apply
@@ -564,6 +568,7 @@ class CipiAppHub extends Component
         }
 
         Log::info('infrastructure', ['user' => auth()->id(), 'connector' => 'cipi', 'action' => 'anonymize', 'row' => $this->item()->resource_id, 'email' => $this->anonymizeEmail, 'project_resource' => $this->item()->uuid]);
+        Audit::action('infrastructure.anonymize', null, ['connector' => 'cipi', 'row' => $this->item()->resource_id, 'project_resource' => $this->item()->uuid]);
         Flux::toast(variant: 'success', duration: 10000, text: __('Queued in the app: a link to the anonymized dump reaches :email within minutes, valid :ttl minutes.', ['email' => $this->anonymizeEmail, 'ttl' => $this->anonymizer['ttl']]));
     }
 
@@ -670,6 +675,7 @@ class CipiAppHub extends Component
         }
 
         Log::info('infrastructure', ['user' => auth()->id(), 'connector' => 'cipi', 'action' => 'anonymizer-save', 'row' => $this->item()->resource_id, 'connection' => $connection->uuid, 'project_resource' => $this->item()->uuid]);
+        Audit::action('infrastructure.anonymizer-save', null, ['connector' => 'cipi', 'row' => $this->item()->resource_id, 'connection' => $connection->uuid, 'project_resource' => $this->item()->uuid]);
         Flux::toast(variant: 'success', text: __('~/:path written on :host. Check it with the audit.', ['path' => Anonymization::PATH, 'host' => $connection->host]));
     }
 
@@ -735,6 +741,7 @@ class CipiAppHub extends Component
         $item->update(['settings' => array_filter($settings, fn ($v) => $v !== null)]);
         NativeServers::forget($item);
         Log::info('infrastructure', ['user' => auth()->id(), 'connector' => 'cipi', 'action' => 'agent-settings', 'row' => $item->resource_id, 'mcp_app' => $this->mcpApp, 'mcp_server' => $this->mcpServer, 'project_resource' => $item->uuid]);
+        Audit::action('infrastructure.agent-settings', null, ['connector' => 'cipi', 'row' => $item->resource_id, 'mcp_app' => $this->mcpApp, 'mcp_server' => $this->mcpServer, 'project_resource' => $item->uuid]);
 
         $this->reset('mcpToken', 'anonymizerToken');
         unset($this->agent, $this->anonymizer);

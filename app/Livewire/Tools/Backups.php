@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Tools;
 
+use App\Audit\Audit;
 use App\Backups\Backups as Starter;
 use App\Backups\Engine;
 use App\Infrastructure\ApiClient;
@@ -493,6 +494,7 @@ class Backups extends Component
 
         $job->schedules()->whereNotIn('id', $kept)->delete();
         Log::info('backups', ['user' => auth()->id(), 'action' => $this->job_id ? 'update' : 'create', 'job' => $job->uuid]);
+        Audit::action('backups.'.($this->job_id ? 'update' : 'create'), null, ['job' => $job->uuid]);
 
         Flux::modal('backup-job')->close();
         Flux::toast(variant: 'success', text: $job->schedules()->exists()
@@ -514,6 +516,7 @@ class Backups extends Component
 
         $backups->start($job, 'manual', auth()->user());
         Log::info('backups', ['user' => auth()->id(), 'action' => 'run', 'job' => $job->uuid]);
+        Audit::action('backups.run', null, ['job' => $job->uuid]);
         Flux::toast(variant: 'success', text: __(':name started: follow it in Runs.', ['name' => $job->name]));
         unset($this->jobs, $this->runs);
     }
@@ -537,6 +540,7 @@ class Backups extends Component
         $job = $this->job($uuid);
         $job->delete();
         Log::info('backups', ['user' => auth()->id(), 'action' => 'delete', 'job' => $job->uuid]);
+        Audit::action('backups.delete', null, ['job' => $job->uuid]);
         Flux::toast(text: __(':name deleted. Its snapshots stay at the destination.', ['name' => $job->name]));
         unset($this->jobs, $this->schedules, $this->week);
     }
@@ -577,6 +581,7 @@ class Backups extends Component
         }
 
         Log::info('backups', ['user' => auth()->id(), 'action' => 'download', 'run' => $uuid]);
+        Audit::action('backups.download', null, ['run' => $uuid]);
         $this->dispatch('backup-download', url: $url);
     }
 
@@ -593,6 +598,7 @@ class Backups extends Component
         }
 
         Log::info('backups', ['user' => auth()->id(), 'action' => 'delete-snapshot', 'run' => $run->uuid]);
+        Audit::action('backups.delete-snapshot', null, ['run' => $run->uuid]);
         Flux::toast(text: __('Snapshot deleted at the destination.'));
         unset($this->runs, $this->jobs);
     }
@@ -625,6 +631,7 @@ class Backups extends Component
         }
 
         Log::info('backups', ['user' => auth()->id(), 'action' => 'restore', 'run' => $run->uuid, 'to' => $this->restore_target.':'.$this->restore_path]);
+        Audit::action('backups.restore', null, ['run' => $run->uuid, 'to' => $this->restore_target.':'.$this->restore_path]);
         Flux::modal('backup-restore')->close();
         Flux::toast(variant: 'success', text: __('Restore started: follow it in Runs.'));
         $this->restoreRun = null;
@@ -781,6 +788,7 @@ class Backups extends Component
 
         $status = $engine->test($target);
         Log::info('backups', ['user' => auth()->id(), 'action' => $editing ? 'update-target' : 'create-target', 'target' => $target->uuid]);
+        Audit::action('backups.'.($editing ? 'update-target' : 'create-target'), null, ['target' => $target->uuid]);
 
         Flux::modal('backup-target')->close();
         Flux::toast(variant: $target->isHealthy() ? 'success' : 'warning', text: $target->isHealthy()
@@ -815,6 +823,7 @@ class Backups extends Component
         $preferred = collect($keys)->first(fn ($k) => str_starts_with($k, 'ssh-ed25519')) ?? $keys[0];
         $target->update(['config' => ['known_hosts' => $keys, 'fingerprint' => Engine::fingerprint($preferred)] + $target->config]);
         Log::notice('backups', ['user' => auth()->id(), 'action' => 'accept-host-key', 'target' => $target->uuid, 'fingerprint' => Engine::fingerprint($preferred)]);
+        Audit::action('backups.accept-host-key', null, ['target' => $target->uuid, 'fingerprint' => Engine::fingerprint($preferred)]);
         $engine->test($target);
         Flux::toast(variant: 'success', text: __('Host key :fingerprint accepted for :name.', ['fingerprint' => Engine::fingerprint($preferred), 'name' => $target->name]));
         unset($this->targets);
@@ -915,6 +924,7 @@ class Backups extends Component
         ]);
         $engine->test($target);
         Log::info('backups', ['user' => auth()->id(), 'action' => 'johnny-provision', 'target' => $target->uuid, 'account' => $account->uuid]);
+        Audit::action('backups.johnny-provision', null, ['target' => $target->uuid, 'account' => $account->uuid]);
 
         Flux::modal('backup-johnny')->close();
         Flux::toast(variant: 'success', text: __('Bucket :bucket created on :panel with a key of its own, ready for the backups.', ['bucket' => $bucket, 'panel' => $account->name]));

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Projects;
 
+use App\Audit\Audit;
 use App\Enums\UserRole;
 use App\Infrastructure\ConnectorException;
 use App\Infrastructure\Connectors;
@@ -157,6 +158,7 @@ class Infrastructure extends Component
         $item->delete();
 
         Log::info('infrastructure', ['user' => auth()->id(), 'action' => 'detach', 'project' => $this->project->uuid, 'project_resource' => $item->uuid]);
+        Audit::action('infrastructure.detach', null, ['project' => $this->project->uuid, 'project_resource' => $item->uuid]);
 
         if ($this->resource === $uuid) {
             $this->resource = self::OVERVIEW;
@@ -340,6 +342,7 @@ class Infrastructure extends Component
         ]);
 
         Log::info('infrastructure', ['user' => auth()->id(), 'connector' => $account->connector, 'account' => $account->uuid, 'section' => $section->key, 'action' => 'attach', 'row' => $this->attachRow, 'project' => $this->project->uuid]);
+        Audit::action('infrastructure.attach', null, ['connector' => $account->connector, 'account' => $account->uuid, 'section' => $section->key, 'row' => $this->attachRow, 'project' => $this->project->uuid]);
 
         Flux::modal('resource-attach')->close();
         Flux::toast(variant: 'success', text: __(':label is in the project for the roles chosen.', ['label' => $item->label]));

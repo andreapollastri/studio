@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Audit\Audited;
 use App\Enums\DomainStatus;
 use App\Models\Concerns\HasPublicUuid;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -31,6 +32,18 @@ use Illuminate\Support\Carbon;
 #[Fillable(['name', 'wildcard', 'status', 'records', 'last_error', 'checked_at', 'verified_at', 'user_id'])]
 class Domain extends Model
 {
+    use Audited;
+
+    /**
+     * What changes by itself (checks, runs, deploys) stays out of the audit log.
+     *
+     * @return list<string>
+     */
+    public function auditExcept(): array
+    {
+        return ['records', 'last_error', 'checked_at', 'uuid'];
+    }
+
     use HasPublicUuid;
 
     /** A host name: lowercase labels of letters, digits and dashes, a TLD of letters. */

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Tools;
 
+use App\Audit\Audit;
 use App\Databases\DatabaseException;
 use App\Databases\Dialects\Dialect;
 use App\Databases\Dialects\Mysql;
@@ -964,6 +965,7 @@ class DatabaseClient extends Component
     {
         if (! $this->connection->isOwnedBy(auth()->user()) || $this->connection->environment->isProduction()) {
             Log::info('database change', ['user' => auth()->user()->email, 'connection' => $this->connection->name, 'database' => $this->db, 'table' => $this->table, 'action' => $action, ...$context]);
+            Audit::action('databases.'.$action, null, ['connection' => $this->connection->name, 'database' => $this->db, 'table' => $this->table, ...$context]);
         }
     }
 

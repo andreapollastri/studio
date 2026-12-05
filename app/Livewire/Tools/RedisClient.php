@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Tools;
 
+use App\Audit\Audit;
 use App\Databases\DatabaseException;
 use App\Databases\Redis\Keyspace;
 use App\Databases\Redis\RedisError;
@@ -180,6 +181,7 @@ class RedisClient extends Component
             $this->ensureWritable();
             $change($this->keyspace()->client);
             Log::info('redis change', ['user' => auth()->user()->email, 'connection' => $this->connection->name, 'db' => $this->db, 'key' => $this->key, 'action' => $done]);
+            Audit::action('redis.'.$done, null, ['connection' => $this->connection->name, 'db' => $this->db, 'key' => $this->key]);
             Flux::toast(variant: 'success', text: $done);
         } catch (Throwable $e) {
             $this->fail($e);
