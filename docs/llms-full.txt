@@ -1,4 +1,4 @@
-# Studio 2.4.17 — the documentation
+# Studio 2.5.0 — the documentation
 
 Source: https://studio.web.ap.it/
 
@@ -1992,12 +1992,12 @@ On a phone. The tabs keep their row and scroll sideways; the edge fades where th
 
 URL: https://studio.web.ap.it/
 
-One server, one script, one DNS record. Each person’s own Claude Code writes, plans and ships the code of your Laravel projects; administrators decide, project by project, who sees and approves what.
+One server, one script, one DNS record. Each person’s own AI agent writes, plans and ships the code of your Laravel projects; administrators decide, project by project, who sees and approves what.
 
-v2.4.17Chat follow-ups, models from the provider, PHP 8.6 by default
+v2.5.0Single sign-on, passkeys and an audit log
  Your whole studioon one server.
 
- One server, one script, one DNS record. Studio puts your team’s Laravel projects in one place: each person’s own Claude Code writes, plans and ships the code, and administrators decide, project by project, who sees and approves what. Previews, repositories, infrastructure, passwords and backups are there too — all you need is a browser.
+ One server, one script, one DNS record. Studio puts your team’s Laravel projects in one place: each person’s own AI agent writes, plans and ships the code, and administrators decide, project by project, who sees and approves what. Previews, repositories, infrastructure, passwords and backups are there too — all you need is a browser.
 
  Install Studio
  Watch it work
@@ -2005,7 +2005,7 @@ v2.4.17Chat follow-ups, models from the provider, PHP 8.6 by default
  $wget -qO- https://raw.githubusercontent.com/andreapollastri/studio/refs/heads/main/installer/install.sh | sudo bash
  one script, ten minutes
 
- Claude does the work. Your team decides. Human in the loop, always.
+ Your AI agent does the work. Your team decides. Human in the loop, always.
 
  real screens, in motion
 
@@ -3583,6 +3583,20 @@ For whoever maintains Studio: set VERSION (2.1.0 today), add the release to CHAN
 URL: https://studio.web.ap.it/docs/whats-new/
 
 What Studio 2 brought: roles per project, the project as a hub, several Claude and git accounts, the agent’s browser, sandboxes, connectors, and the 2.4 releases.
+
+New in 2.5
+
+ Single sign-on
+Administration → Single sign-on: any OpenID Connect provider, with roles from a claim onto administrator, PM, developer and client. See Single sign-on.
+
+ Second factors, the same everywhere
+The authenticator app, a passkey or security key, or a code by email: any of them meets the two-factor requirement.
+
+ Audit log
+Administration → Audit log: sign-ins, second factors and the changes to accounts, projects and resources, with GDPR rules. See Audit log.
+
+ The sign-in page of the family
+The form on one side and, from 1024px, a dark panel in Studio's lime with the motto Your whole studio on one server. It fits the window at any size, a 13″ laptop included.
 
 New in 2.4.6 to 2.4.17
 

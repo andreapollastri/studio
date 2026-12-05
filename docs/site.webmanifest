@@ -1,7 +1,7 @@
 {
     "name": "Studio",
     "short_name": "Studio",
-    "description": "Your whole studio on one server: each person’s own Claude Code, the team decides.",
+    "description": "Your whole studio on one server: each person’s own AI agent, the team decides.",
     "start_url": "/",
     "display": "standalone",
     "background_color": "#f7f9f2",
