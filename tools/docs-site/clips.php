@@ -111,9 +111,9 @@ return [
         'title' => 'One account, every door',
         'sub' => 'Single sign-on with roles, second factors, an audit log',
         'shots' => [
-            ['img' => 'login', 'cam' => [1.6, .5, .32], 'cur' => [.5, .32], 'click' => true, 'cap' => 'Continue with Checkin — or Entra ID, Google, Okta, Keycloak, any OpenID Connect provider.', 'ms' => 2800],
+            ['img' => 'login', 'cam' => [1.6, .25, .31], 'cur' => [.244, .308], 'click' => true, 'cap' => 'Continue with Checkin — or Entra ID, Google, Okta, Keycloak, any OpenID Connect provider.', 'ms' => 2800],
             ['img' => 'sso-provider', 'cam' => [1.5, .5, .6], 'cur' => [.42, .59], 'cap' => 'The roles claim of the provider chooses the role: admin → Administrator, pm → PM, member → Developer.', 'ms' => 3200],
-            ['img' => 'two-factor-challenge', 'cam' => [1.7, .5, .48], 'cur' => [.5, .482], 'click' => true, 'cap' => 'After the password: a passkey of the account, the authenticator app or a code by email.', 'ms' => 2800],
+            ['img' => 'two-factor-challenge', 'cam' => [1.7, .25, .47], 'cur' => [.243, .468], 'click' => true, 'cap' => 'After the password: a passkey of the account, the authenticator app or a code by email.', 'ms' => 2800],
             ['img' => 'audit', 'cam' => [1.2, .55, .55], 'cur' => [.4, .85], 'cap' => 'The audit log: who signed in, who tried, who changed what — kept the way the GDPR asks.', 'ms' => 3000],
         ],
     ],

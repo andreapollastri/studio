@@ -1,42 +1,32 @@
+{{-- The door: the form on one side, an abstract composition in Studio's colours on the other (from 1024px) — the sign-in of every product of the family looks like this. --}}
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
     <head>
         @include('partials.head')
+        @stack('head')
     </head>
-    <body class="min-h-screen bg-white antialiased dark:bg-linear-to-b dark:from-neutral-950 dark:to-neutral-900">
-        <div class="relative grid h-dvh flex-col items-center justify-center px-8 sm:px-0 lg:max-w-none lg:grid-cols-2 lg:px-0">
-            <div class="bg-muted relative hidden h-full flex-col p-10 text-white lg:flex dark:border-e dark:border-neutral-800">
-                <div class="absolute inset-0 bg-neutral-900"></div>
-                <a href="{{ route('home') }}" class="relative z-20 flex items-center text-lg font-medium" wire:navigate>
-                    <span class="flex h-10 w-10 items-center justify-center rounded-md">
-                        <x-app-logo-icon class="me-2 size-7" />
-                    </span>
-                    {{ config('app.name', 'Laravel') }}
-                </a>
-
-                @php
-                    [$message, $author] = str(Illuminate\Foundation\Inspiring::quotes()->random())->explode('-');
-                @endphp
-
-                <div class="relative z-20 mt-auto">
-                    <blockquote class="space-y-2">
-                        <flux:heading size="lg">&ldquo;{{ trim($message) }}&rdquo;</flux:heading>
-                        <footer><flux:heading>{{ trim($author) }}</flux:heading></footer>
-                    </blockquote>
-                </div>
-            </div>
-            <div class="w-full lg:p-8">
-                <div class="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-[350px]">
-                    <a href="{{ route('home') }}" class="z-20 flex flex-col items-center gap-2 font-medium lg:hidden" wire:navigate>
-                        <span class="flex h-9 w-9 items-center justify-center rounded-md">
-                            <x-app-logo-icon class="size-9" />
-                        </span>
-
-                        <span class="sr-only">{{ config('app.name', 'Laravel') }}</span>
+    <body class="min-h-screen bg-white antialiased dark:bg-neutral-950">
+        <div class="grid min-h-svh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
+            <div class="flex min-w-0 flex-col gap-4 p-6 md:p-10">
+                <header>
+                    <a href="{{ route('home') }}" class="inline-flex items-center gap-2 font-semibold tracking-tight text-zinc-900 dark:text-white" wire:navigate>
+                        <x-app-logo-icon class="size-7" />
+                        {{ config('app.name', 'Studio') }}
                     </a>
-                    {{ $slot }}
-                </div>
+                </header>
+
+                <main class="flex flex-1 items-center justify-center">
+                    <div class="flex w-full max-w-sm flex-col gap-6">
+                        {{ $slot }}
+                    </div>
+                </main>
+
+                <footer class="text-center text-xs text-zinc-500 dark:text-zinc-400">
+                    Studio {{ config('studio.version') }} · {{ __('Claude Code for Laravel teams, on your own server.') }}
+                </footer>
             </div>
+
+            @include('partials.door')
         </div>
 
         @persist('toast')
