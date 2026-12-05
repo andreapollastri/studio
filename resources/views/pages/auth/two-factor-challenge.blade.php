@@ -13,7 +13,7 @@
                 submit-route="two-factor.passkey"
                 :label="__('Use a passkey or a security key')"
                 :loading-label="__('Confirming...')"
-                :separator="in_array('app', $methods, true) ? __('Or use the authenticator app') : (in_array('email', $methods, true) ? __('Or') : null)"
+                :separator="in_array('app', $methods, true) ? __('Or use the authenticator app') : (in_array('email', $methods, true) ? __('Or') : false)"
             />
         @endif
 

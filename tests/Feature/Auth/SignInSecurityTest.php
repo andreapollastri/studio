@@ -40,7 +40,9 @@ class SignInSecurityTest extends TestCase
         $this->post('/login', ['email' => $jane->email, 'password' => 'password'])->assertRedirect(route('two-factor.login'));
         $this->assertGuest();
 
-        $this->get(route('two-factor.login'))->assertOk()->assertViewHas('methods', ['passkey'])->assertSee('Use a passkey or a security key');
+        $this->get(route('two-factor.login'))->assertOk()->assertViewHas('methods', ['passkey'])->assertSee('Use a passkey or a security key')
+            // A passkey alone: no separator before a form that is not there.
+            ->assertDontSee('Or continue with email');
 
         $options = $this->getJson(route('two-factor.passkey.options'))->assertOk()->json('options');
         $this->assertSame(['Y3JlZGVudGlhbC1qYW5l'], array_column($options['allowCredentials'], 'id'));
