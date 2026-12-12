@@ -714,8 +714,6 @@ URL: https://studio.web.ap.it/docs/chat/
 
 The chat is Claude Code or Cursor with a face: permission cards, model, effort and mode, autopilot, plan only, skills as slash commands and Claude’s questions.
 
-From a request to a pull request The real app: a request in plain words, an approval, the change in the preview, roles per project and the attached infrastructure.
-
 Details. Each tool call is a row with the command or the file; Details expands them all with their results, and shows the agent's reasoning when the model emits it.
 
  Messages
@@ -1573,9 +1571,7 @@ URL: https://studio.web.ap.it/docs/
 
 The Studio documentation: install it on one server, learn the five concepts and the four roles, set up git hosts, projects and people, work in the chat, and connect your infrastructure.
 
-What is Studio? Your whole studio on one server: plain words in, a pull request out, humans approve what matters, a role per project.
-
- QuickstartOne script on a fresh Ubuntu server, one wildcard DNS record: what it asks, what it installs, where everything lands.
+QuickstartOne script on a fresh Ubuntu server, one wildcard DNS record: what it asks, what it installs, where everything lands.
  How it worksOne afternoon of a PM, screen by screen: from a request in plain words to a pull request.
  ConceptsProject, workspace, conversation, bridge and project site — and where each one runs.
  RolesAdministrator, PM, developer, client: a role per project, and what each one may do.
@@ -2022,17 +2018,6 @@ Bitbucket
 Azure DevOps
 Larapilot
 
-WatchStudio, in a minute
-A hand-drawn explainer and a demo of the real app. Sound on.
-
-What is Studio? Your whole studio on one server: plain words in, a pull request out, humans approve what matters, a role per project.
-
-From a request to a pull request The real app: a request in plain words, an approval, the change in the preview, roles per project and the attached infrastructure.
-
-Your data stays yours Code, previews and credentials stay on your server; every person uses their own agent account, and roles decide who sees what.
-
-One account, every door A second factor for everyone, single sign-on with your organisation’s account, a role per project and an audit log.
-
  Why
  Agents are fast.
 A team needs a place to work with them.
@@ -2056,6 +2041,11 @@ A team needs a place to work with them.
  A preview for every branch
 
  Every workspace and sandbox serves its branch at its own address; the deploy branch redeploys on every push. Clients see the site, never the code.
+
+WatchStudio, in a minute
+A hand-drawn explainer, then the real app at work. Pick one, sound on.
+
+What is Studio? A client request on Wednesday, a pull request on Thursday: the PM asks in plain words, the agent works, the team decides.
 
  How it works
  A request, from words to a pull request
@@ -2235,8 +2225,6 @@ The agent works for the person, inside their workspace, and asks before what mat
  Each person’s own agent account, never brokered
  Approvals before migrations, pushes and deploys
  Passkeys, two factors, single sign-on
-
-Your data stays yours Code, previews and credentials stay on your server; every person uses their own agent account, and roles decide who sees what.
 
 Built forOne server,
 the whole team
@@ -3128,8 +3116,6 @@ URL: https://studio.web.ap.it/docs/security/
 
 What protects the git tokens, cloud credentials, SSH keys and passwords a Studio holds: accounts, two-factor, the server, and what stays with you.
 
-Your data stays yours Code, previews and credentials stay on your server; every person uses their own agent account, and roles decide who sees what.
-
 Administration → System → Security. Who must have two-factor set up, and the latest of the security log: a confirmed second factor, two refused sign-ins from the same address (fail2ban counts them), an administrator's sign-in.
 
 Accounts
@@ -3312,8 +3298,6 @@ For zero public exposure put the server on a tailnet; then every person needs th
 URL: https://studio.web.ap.it/docs/single-sign-on/
 
 Sign in to Studio with Checkin, Microsoft Entra ID, Google, Okta, Keycloak, Authentik, Pocket ID, Zitadel or any OpenID Connect provider: who gets in, with which role, and the second factor.
-
-One account, every door A second factor for everyone, single sign-on with your organisation’s account, a role per project and an audit log.
 
 Add a provider
 
