@@ -1,0 +1,63 @@
+{
+  "what-is-studio": {
+    "title": "What is Studio?",
+    "kind": "explainer",
+    "summary": "Your whole studio on one server: plain words in, a pull request out, humans approve what matters, a role per project.",
+    "transcript": "Meet Studio: your whole studio on one server. Your AI agent does the work, your team decides. An agency's day runs on a dozen tools and a dozen logins: git hosts, chat, passwords, servers, preview links, backups, a SQL client, SSH keys. In Studio a PM asks in plain words, filter orders by date by Friday, and the agent writes the story, plans it, codes it, runs the tests and opens a pull request, in each person's own workspace, on a branch. Tests and builds run on their own; a migration, a push or a deploy asks first, with Allow, Always allow or Deny, and every conversation has a mode: ask first, edits allowed, autopilot or plan only. Everyone has a role per project, every branch has a live preview, so clients see the site, not the code, and the infrastructure is attached: Cipi, Boogle, Hackly, Johnny, Cloudflare and Hetzner. One Ubuntu server and one script; each person's own agent account; passwords, files, SSH and backups; two factors, passkeys and single sign-on; open source under the MIT licence. Your whole studio on one server.",
+    "poster": 3.6,
+    "music": {
+      "style": "bright",
+      "seed": 71
+    },
+    "pages": [
+      "/docs/"
+    ],
+    "seconds": 53.6
+  },
+  "demo-panel": {
+    "title": "From a request to a pull request",
+    "kind": "demo",
+    "label": "Demo · Web app",
+    "summary": "The real app: a request in plain words, an approval, the change in the preview, roles per project and the attached infrastructure.",
+    "transcript": "The projects of a PM and her workspace; a request in plain words turned into a story and a plan; the commands the agent runs, the preview of the branch, and the permission card before a destructive command; the Git tab and the pull request; the role each person has on a project; and the servers, zones and buckets attached to it.",
+    "poster": 3.0,
+    "music": {
+      "style": "calm",
+      "seed": 73
+    },
+    "pages": [
+      "/docs/chat/"
+    ],
+    "seconds": 111.3
+  },
+  "your-data": {
+    "title": "Your data stays yours",
+    "kind": "explainer",
+    "summary": "Code, previews and credentials stay on your server; every person uses their own agent account, and roles decide who sees what.",
+    "transcript": "Your data stays yours. With Studio your code, your previews and your credentials stay on a server you own, with no tracker, no processor and no subscription in between. Client data never leaves it, the audit log records the changes, roles decide who sees each project, and you schedule the backups. Security by design: each person signs in to their own agent account, credentials are never brokered, passkeys and two factors, single sign-on, approvals before risky steps and an audit log. And it is open source under the MIT licence: read every line, host it where your rules say.",
+    "poster": 3.3,
+    "music": {
+      "style": "steady",
+      "seed": 29
+    },
+    "pages": [
+      "/docs/security/"
+    ],
+    "seconds": 45.0
+  },
+  "access": {
+    "title": "One account, every door",
+    "kind": "explainer",
+    "summary": "A second factor for everyone, single sign-on with your organisation’s account, a role per project and an audit log.",
+    "transcript": "Sign-in and security in Studio. A password, then a second factor of each person's choice: an authenticator app, a passkey or a code by email. Single sign-on with the account of your organisation through Checkin, Entra ID, Google, Okta, Keycloak or any OpenID Connect provider, with PKCE and verified ID tokens, roles from the provider and accounts created at the first sign-in. A role per project, PM here, developer there, client elsewhere, and an audit log of who did what, from where and when, kept as long as the GDPR asks and then deleted.",
+    "poster": 3.3,
+    "music": {
+      "style": "airy",
+      "seed": 37
+    },
+    "pages": [
+      "/docs/single-sign-on/"
+    ],
+    "seconds": 36.2
+  }
+}
