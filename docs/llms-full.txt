@@ -2042,6 +2042,11 @@ A team needs a place to work with them.
 
  Every workspace and sandbox serves its branch at its own address; the deploy branch redeploys on every push. Clients see the site, never the code.
 
+WatchStudio, in a minute
+A hand-drawn explainer, then the real app at work. Pick one, sound on.
+
+What is Studio? A client request on Wednesday, a pull request on Thursday: the PM asks in plain words, the agent works, the team decides.
+
  How it works
  A request, from words to a pull request
 
@@ -2198,6 +2203,68 @@ acceptEdits
  per projectClient
 Follows the site as it runs today, and what the team shares with clients. No chat, no workspace, no code.
 look
+
+Security · GDPR · ownershipYour code, your clients,
+your keys. On your server.
+An agency holds its clients’ code, databases and passwords. Studio keeps all of it on one server you own, and every person works with their own agent account — nothing brokered, nothing shared by accident.
+
+ You own the studio
+Repositories, workspaces, previews, passwords, files and backups live on your server.
+ One Ubuntu server, one script
+ Self-hosted, MIT licence
+ Backups you schedule
+
+ Client data, contained
+Each project shows each person only what their role there allows — clients see the site, not the code.
+ A role per project, not per person
+ Clients get previews, never the workspace
+ An audit log of sign-ins and changes
+
+ Secure by design
+The agent works for the person, inside their workspace, and asks before what matters.
+ Each person’s own agent account, never brokered
+ Approvals before migrations, pushes and deploys
+ Passkeys, two factors, single sign-on
+
+Built forOne server,
+the whole team
+Whoever writes the code, whoever asks for it, whoever pays for it.
+
+ ForDevelopers
+A workspace of your own with your agent, a terminal, the database and SSH — in the browser.
+ Your own branch and live preview
+ Git on four hosts, a SQL client, SSH with files
+ Sandboxes for parallel work
+
+ ForAgencies
+Every client project in one place, with the right role for each person on each project.
+ PMs ask in plain words and approve
+ Clients follow the preview, not the code
+ Passwords and drive shared per project
+
+ ForProduct teams
+From a request to a pull request, with the backlog of Larapilot behind every story.
+ Stories, plans and pull requests
+ Four modes, from ask-first to plan only
+ Previews on every branch
+
+ ForSysadmins & IT
+The servers, zones and buckets of each project attached, with only the actions each role is given.
+ AWS, DigitalOcean, Hetzner, Cloudflare
+ Cipi, Boogle, Hackly and Johnny
+ Audit log, SSO, self-updates
+
+Works withThe hub of a family
+of tools you host yourself
+Studio connects to the rest of the family through their APIs, and to Larapilot through its skills.
+
+ Cipi
+Servers run with Cipi become cards of a project: apps, deploys, logs and the agent, through the same API the Cipi panel uses.
+The Cipi connector Boogle & Hackly
+The exceptions of Boogle and the findings of Hackly, beside the code that causes them, with only the actions each role is given.
+Boogle, Hackly and Johnny Larapilot
+The agent in each workspace works with the Larapilot skills of the project: PRD, stories, plans, proof and release.
+Larapilot
 
  Quickstart
  From a fresh VPS to your first project

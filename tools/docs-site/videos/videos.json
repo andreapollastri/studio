@@ -1,0 +1,52 @@
+{
+  "what-is-studio": {
+    "title": "What is Studio?",
+    "kind": "explainer",
+    "summary": "A client request on Wednesday, a pull request on Thursday: the PM asks in plain words, the agent works, the team decides.",
+    "transcript": "Meet Studio: your whole studio on one server; your AI agent does the work, your team decides. On Wednesday a client asks to filter orders by date, by Friday, and the PM is not a developer. In Studio she asks in plain words, and the agent in her own workspace writes the story, the plan, the code and the tests, and opens a pull request. Tests and builds run on their own; before a migration, a push or a deploy the agent asks, and a person decides, with a mode per conversation from ask-first to plan only. On Thursday the client tries the change on a live preview of the branch and never sees the code. Everything the project runs on is attached, Cipi, Boogle, Johnny, Hackly and Cloudflare, with only the actions each role is given. One server you own, each person's own agent account, and a role per project.",
+    "poster": 3.6,
+    "music": {
+      "style": "bright",
+      "seed": 71
+    },
+    "pages": [
+      "/docs/"
+    ],
+    "seconds": 58.8,
+    "thumb": 26
+  },
+  "demo-panel": {
+    "title": "From a request to a pull request",
+    "kind": "demo",
+    "label": "Demo · Web app",
+    "summary": "The real app in about a minute: a request in plain words, an approval, the diff, roles per project and the attached infrastructure.",
+    "transcript": "A PM opens her workspace and asks in plain words; the agent writes the story and the plan, and the preview of her branch shows the filter; before wiping the workspace database the agent asks, and the mode decides how much it may do; the diff of three files, then the pull request; a role per project, and a client who follows the site, not the code; the connectors and the Cipi app, Boogle project, bucket and zone attached to the project, with only the actions handed to each role.",
+    "poster": 3.0,
+    "music": {
+      "style": "calm",
+      "seed": 73
+    },
+    "pages": [
+      "/docs/chat/"
+    ],
+    "seconds": 80.4,
+    "thumb": 12
+  },
+  "your-data": {
+    "title": "An AI agent near your clients’ code?",
+    "kind": "explainer",
+    "summary": "Each person’s own agent account, approvals before anything risky, a role per project, and everything on one server you own.",
+    "transcript": "An AI agent near your clients' code? Here is who holds the keys. Each person works with their own agent account in their own workspace: Studio never brokers credentials. Anything that cannot be undone, a migration, a push, a deploy, waits for a person: allow once, always, or deny. A role per project decides what each person sees and does there: the PM asks and approves, the developer codes, the client sees the preview only. And your clients' code and secrets stay on one server you own: code and previews, passwords and files in a vault shared per project, backups on your schedule, passkeys, two factors, single sign-on and an audit log. The agent works; your team decides.",
+    "poster": 3.3,
+    "music": {
+      "style": "steady",
+      "seed": 29
+    },
+    "pages": [
+      "/docs/security/",
+      "/docs/roles/"
+    ],
+    "seconds": 43.6,
+    "thumb": 10
+  }
+}

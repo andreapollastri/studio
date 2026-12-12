@@ -50,6 +50,7 @@ return [
   </div>
 </section>
 
+
 <section class="section section-alt">
   <div class="wrap">
     <div class="section-head reveal">
@@ -76,6 +77,8 @@ return [
     </div>
   </div>
 </section>
+
+<?= mk_videos(['Watch', 'Studio, <span class="mark">in a minute</span>', 'A hand-drawn explainer, then the real app at work. Pick one, sound on.'], ['what-is-studio', 'demo-panel']) ?>
 
 <section class="section">
   <div class="wrap">
@@ -274,6 +277,25 @@ return [
     </div>
   </div>
 </section>
+
+<?= mk_trust(['Security · GDPR · ownership', 'Your code, your clients,<br>your keys. On your server.', 'An agency holds its clients’ code, databases and passwords. Studio keeps all of it on one server you own, and every person works with their own agent account — nothing brokered, nothing shared by accident.'], [
+    ['server', 'You own the studio', 'Repositories, workspaces, previews, passwords, files and backups live on your server.', ['One Ubuntu server, one script', 'Self-hosted, MIT licence', 'Backups you schedule']],
+    ['scale', 'Client data, contained', 'Each project shows each person only what their role there allows — clients see the site, not the code.', ['A role per project, not per person', 'Clients get previews, never the workspace', 'An audit log of sign-ins and changes']],
+    ['shield', 'Secure by design', 'The agent works for the person, inside their workspace, and asks before what matters.', ['Each person’s own agent account, never brokered', 'Approvals before migrations, pushes and deploys', 'Passkeys, two factors, single sign-on']],
+], 'your-data') ?>
+
+<?= mk_audiences(['Built for', 'One server,<br>the whole team', 'Whoever writes the code, whoever asks for it, whoever pays for it.'], [
+    ['code', 'Developers', 'A workspace of your own with your agent, a terminal, the database and SSH — in the browser.', ['Your own branch and live preview', 'Git on four hosts, a SQL client, SSH with files', 'Sandboxes for parallel work']],
+    ['building', 'Agencies', 'Every client project in one place, with the right role for each person on each project.', ['PMs ask in plain words and approve', 'Clients follow the preview, not the code', 'Passwords and drive shared per project']],
+    ['users', 'Product teams', 'From a request to a pull request, with the backlog of Larapilot behind every story.', ['Stories, plans and pull requests', 'Four modes, from ask-first to plan only', 'Previews on every branch']],
+    ['server', 'Sysadmins & IT', 'The servers, zones and buckets of each project attached, with only the actions each role is given.', ['AWS, DigitalOcean, Hetzner, Cloudflare', 'Cipi, Boogle, Hackly and Johnny', 'Audit log, SSO, self-updates']],
+]) ?>
+
+<?= mk_family(['Works with', 'The hub of a family<br>of tools you host yourself', 'Studio connects to the rest of the family through their APIs, and to Larapilot through its skills.'], [
+    ['Cipi', '/docs/cipi/', 'Servers run with Cipi become cards of a project: apps, deploys, logs and the agent, through the same API the Cipi panel uses.', 'The Cipi connector'],
+    ['Boogle & Hackly', '/docs/boogle-hackly-johnny/', 'The exceptions of Boogle and the findings of Hackly, beside the code that causes them, with only the actions each role is given.', 'Boogle, Hackly and Johnny'],
+    ['Larapilot', 'https://larapilot.web.ap.it/', 'The agent in each workspace works with the Larapilot skills of the project: PRD, stories, plans, proof and release.', 'Larapilot'],
+]) ?>
 
 <section class="section section-alt" id="quickstart">
   <div class="wrap">
