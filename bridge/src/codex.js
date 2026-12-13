@@ -29,6 +29,9 @@ export const LOCAL_DIR = '.codex-local';
 /** The model provider the profile declares for the server's inference. */
 export const LOCAL_PROVIDER = 'studio-local';
 
+/** Where Codex reads the token of an inference server that asks for one: the process's environment, never a file. */
+export const LOCAL_TOKEN_ENV = 'STUDIO_INFERENCE_TOKEN';
+
 const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
 
 /**
@@ -54,7 +57,7 @@ export function codexArgs(turn) {
 
   if (turn.profile) args.push('--profile', turn.profile);
   // a local model does better with the few tools it needs: no fleet of sub-agents to manage
-  if (turn.local) args.push('--disable', 'multi_agent');
+  if (turn.local) args.push('--disable', 'multi_agent', '--disable', 'goals');
   if (turn.model) args.push('--model', turn.model);
   const effort = codexEffort(turn.effort, turn.local);
   if (effort) args.push('-c', `model_reasoning_effort="${effort}"`);
@@ -75,20 +78,23 @@ export function codexEffort(effort, local = false) {
 /**
  * The environment of one Codex process: the login (or the sessions) of one
  * folder of the person's home, their own OpenAI key when the account is one,
- * and never a key of another vendor. The local agent gets no key at all.
+ * and never a key of another vendor. The local agent gets no key of a person's:
+ * only the token of the inference server, when that server is elsewhere and asks
+ * for one (LOCAL_TOKEN_ENV, which its profile names and nothing writes to disk).
  *
  * @param {NodeJS.ProcessEnv} base
- * @param {{ codexDir?: string|null, home?: string|null, apiKey?: string|null, local?: boolean }} account
+ * @param {{ codexDir?: string|null, home?: string|null, apiKey?: string|null, local?: boolean, inferenceToken?: string|null }} account
  */
-export function codexEnv(base, { codexDir = null, home = null, apiKey = null, local = false } = {}) {
+export function codexEnv(base, { codexDir = null, home = null, apiKey = null, local = false, inferenceToken = null } = {}) {
   const env = { ...base };
-  for (const name of ['ANTHROPIC_API_KEY', 'STUDIO_ANTHROPIC_API_KEY', 'CLAUDE_CODE_OAUTH_TOKEN', 'OPENAI_API_KEY', 'CODEX_API_KEY', 'CODEX_ACCESS_TOKEN', 'CODEX_HOME']) {
+  for (const name of ['ANTHROPIC_API_KEY', 'STUDIO_ANTHROPIC_API_KEY', 'CLAUDE_CODE_OAUTH_TOKEN', 'OPENAI_API_KEY', 'CODEX_API_KEY', 'CODEX_ACCESS_TOKEN', 'CODEX_HOME', LOCAL_TOKEN_ENV]) {
     delete env[name];
   }
 
   const dir = codexHome({ codexDir, home: home || env.HOME, local });
   if (dir) env.CODEX_HOME = dir;
   if (!local && apiKey) env.CODEX_API_KEY = apiKey;
+  if (local && inferenceToken) env[LOCAL_TOKEN_ENV] = inferenceToken;
 
   return env;
 }
@@ -112,10 +118,11 @@ export function normalizeCodexKey(value) {
 }
 
 /**
- * Where the server's inference answers and how much context it gives a model,
- * as Studio says with each turn of the local agent.
+ * Where the inference answers (this server, or a model server elsewhere), the token it
+ * asks for when it asks for one, and how much context it gives a model, as Studio says
+ * with each turn of the local agent.
  *
- * @returns {{ url: string, contextWindow: number }}
+ * @returns {{ url: string, contextWindow: number, token: string|null }}
  */
 export function normalizeInference(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new BridgeError(422, 'inference is required for the local agent');
@@ -129,9 +136,13 @@ export function normalizeInference(input) {
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new BridgeError(422, 'inference.url must be an http(s) address');
 
   const context = Math.trunc(Number(input.context_window));
+  // a token is one line of visible characters: it goes into a header
+  const token = input.token === undefined || input.token === null || input.token === '' ? null : input.token;
+  if (token !== null && (typeof token !== 'string' || token.length > 4096 || !/^[\x21-\x7e]+$/.test(token))) throw new BridgeError(422, 'inference.token must be one line of visible characters');
 
   return {
     url: url.origin + url.pathname.replace(/\/+$/, ''),
+    token,
     contextWindow: Number.isFinite(context) && context >= 4096 && context <= 2_000_000 ? context : 65536,
   };
 }
@@ -208,12 +219,16 @@ export function codexProfile({ local = false, mode = 'default', cwd, home = null
       'name = "Studio local inference"',
       `base_url = ${str(`${inference.url}/v1/`)}`,
       'wire_api = "responses"',
+      // a server elsewhere that asks for a token: Codex reads it from the environment of its own process
+      ...(inference.token ? [`env_key = ${str(LOCAL_TOKEN_ENV)}`] : []),
       // the server is this one: when it does not answer, trying five times only delays the reason
       'request_max_retries = 1',
       'stream_max_retries = 1',
       // on a CPU the first word can take minutes
       'stream_idle_timeout_ms = 1800000',
     );
+    // the token is the installation's, for Codex's own requests: the commands the agent runs never see it
+    if (inference.token) lines.push('', '[shell_environment_policy]', `exclude = [${str(LOCAL_TOKEN_ENV)}]`);
   }
 
   const servers = { ...projectMcpServers(cwd) };
@@ -559,9 +574,15 @@ function mcpImages(result) {
  */
 const REASONS = [
   [/not logged in|not signed in|401 unauthorized|token (has )?(expired|been revoked)|could not be refreshed|invalid api key|incorrect api key/i,
-    () => 'Codex is not signed in, or its sign-in is no longer valid. Sign in again from Settings › Accounts, then resend the message.'],
+    (local) => local
+      ? 'The model server refused the request: it asks for a token, or the one Studio has is no longer valid. An administrator can check it in Administration → Local inference.'
+      : 'Codex is not signed in, or its sign-in is no longer valid. Sign in again from Settings › Accounts, then resend the message.'],
   [/usage limit|rate limit|quota|too many requests|\b429\b/i,
-    () => 'The usage limit of this ChatGPT plan or API key has been reached. Try again once it resets, or switch the conversation to another agent in Model & mode.'],
+    (local) => local
+      ? 'The model server says its limit has been reached. Try again in a while, or switch the conversation to another agent in Model & mode.'
+      : 'The usage limit of this ChatGPT plan or API key has been reached. Try again once it resets, or switch the conversation to another agent in Model & mode.'],
+  [/already has an active writer/i,
+    () => 'The turn before this one was still closing. Send the message again.'],
   [/no rollout found|no (session|thread|conversation) found/i,
     () => 'The previous session of this conversation is no longer on the server, so it could not be resumed. Send the message again: it starts from here.'],
   [/model .* not found|try pulling it first/i,

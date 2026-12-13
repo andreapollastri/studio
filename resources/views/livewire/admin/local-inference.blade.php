@@ -2,7 +2,11 @@
 <div class="flex h-full w-full flex-1 flex-col gap-8" @if ($running) wire:poll.3s @endif>
     <div>
         <flux:heading size="xl">{{ __('Local inference') }}</flux:heading>
-        <flux:text class="mt-1">{{ __('Open models that run on this server, so that Studio needs no account anywhere: conversations with the Local model agent, commit messages and the editor\'s code completion. Nothing of a project leaves the server.') }}</flux:text>
+        @if ($remote)
+            <flux:text class="mt-1">{{ __('Open models on a model server of yours, so that Studio needs no account with a provider: conversations with the Local model agent, commit messages and the editor\'s code completion. What they read of a project goes to that server and nowhere else.') }}</flux:text>
+        @else
+            <flux:text class="mt-1">{{ __('Open models that run on this server, so that Studio needs no account anywhere: conversations with the Local model agent, commit messages and the editor\'s code completion. Nothing of a project leaves the server.') }}</flux:text>
+        @endif
     </div>
 
     @if ($error)
@@ -12,7 +16,7 @@
     @endif
 
     {{-- The runtime --}}
-    <section class="space-y-4">
+    <section id="runtime" class="scroll-mt-6 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <flux:heading size="lg">{{ __('Runtime') }}</flux:heading>
             <div class="flex flex-wrap gap-2">
@@ -42,12 +46,44 @@
             </div>
         </div>
 
-        @unless ($managed)
+        @if ($remote)
+            {{-- A model server elsewhere: what Studio is connected to, and the way back --}}
+            <div class="rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
+                <div class="flex items-start justify-between gap-4">
+                    <div class="min-w-0 flex-1">
+                        <flux:text class="text-xs uppercase tracking-wide">{{ __('Model server elsewhere') }}</flux:text>
+                        <div class="mt-1 flex flex-wrap items-center gap-2">
+                            <span class="truncate font-mono text-sm">{{ $remote['url'] }}</span>
+                            @if ($reachable)
+                                <flux:badge size="sm" color="green">{{ __('answering') }}</flux:badge>
+                                <flux:badge size="sm" color="zinc">{{ $api === 'ollama' ? __('Ollama :version', ['version' => $version]) : __('OpenAI-compatible API') }}</flux:badge>
+                            @else
+                                <flux:badge size="sm" color="amber">{{ __('not answering') }}</flux:badge>
+                            @endif
+                            <flux:badge size="sm" color="zinc">{{ $remote['token'] ? __('with a token') : __('no token') }}</flux:badge>
+                        </div>
+                        <flux:text class="mt-2 text-xs">
+                            {{ __('Conversations of the Local model agent, commit messages and the editor\'s completion are asked of that server: what a conversation reads of a project travels to it, and nowhere else. Its models are added and removed there.') }}
+                            @if ($api === 'openai') {{ __('An OpenAI-compatible server runs conversations and commit messages; the editor\'s code completion needs Ollama\'s API.') }} @endif
+                            @if (! $reachable) {{ __('Nothing answers there now, or it refuses the token: conversations on the Local model fail until it does. Disconnect and connect again to change the address or the token.') }} @endif
+                            @if (str_starts_with($remote['url'], 'http://') && $remote['token']) {{ __('The address is plain http: the token and the code travel unencrypted, which is fine on a private network or a tunnel and nowhere else.') }} @endif
+                        </flux:text>
+                    </div>
+                    <flux:button size="sm" icon="x-mark" class="shrink-0" wire:click="disconnectRemote"
+                        wire:confirm="{{ __('Disconnect from :url? Its address and token are forgotten, and Studio goes back to this server\'s own runtime. Conversations on the Local model stay, to read or to switch.', ['url' => $remote['url']]) }}">
+                        {{ __('Disconnect') }}
+                    </flux:button>
+                </div>
+            </div>
+        @endif
+
+        @unless ($managed || $remote)
             <flux:callout icon="information-circle" variant="secondary">
                 <flux:callout.text>{{ __('This Studio is a local installation: it uses the Ollama that answers at :url. Install it on this computer and download models with "ollama pull"; they show up here.', ['url' => $url]) }}</flux:callout.text>
             </flux:callout>
         @endunless
 
+        @unless ($remote)
         <div class="grid gap-3 sm:grid-cols-3">
             <div class="rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
                 <flux:text class="text-xs uppercase tracking-wide">{{ __('Ollama') }}</flux:text>
@@ -70,10 +106,31 @@
                     <flux:text class="mt-1 text-xs">{{ $hardware->cpu }}@if ($hardware->diskFreeMb !== null) · {{ __(':gb GB free for models', ['gb' => (int) floor($hardware->diskFreeMb / 1024)]) }}@endif</flux:text>
                 @endif
                 @if ($hardware->known() && ! $hardware->hasGpu())
-                    <flux:text class="mt-1 text-xs">{{ __('Without a GPU a model answers at the pace of the processor: fine for the small ones and for those marked "Runs on the CPU", slow for the rest.') }}</flux:text>
+                    <flux:text class="mt-1 text-xs">{{ __('Without a GPU a model answers at the pace of the processor, and an agent asks a lot of it: before a message it reads thousands of words of instructions and tools, so the first answer of a conversation takes minutes, and the ones after it are still slow. Good for the editor\'s completion, for commit messages and for the day nothing else answers; for daily work, give the models a GPU, here or on a server elsewhere.') }}</flux:text>
                 @endif
             </div>
         </div>
+
+        {{-- Or a model server elsewhere: an address and, when it asks for one, a token --}}
+        @unless ($running)
+            <form wire:submit="connectRemote" class="rounded-xl border border-dashed border-zinc-300 p-4 dark:border-zinc-600">
+                <flux:heading size="sm">{{ __('Or use a model server elsewhere') }}</flux:heading>
+                <flux:text class="mt-1 text-xs">{{ __('A GPU machine in the office, a rented one, any server that speaks Ollama\'s API or an OpenAI-compatible one: Studio asks it instead of running the models here. Give its address (an IP or a name, with its port) and the token it asks for, if it asks for one. Studio tries it before keeping anything, and keeps the token encrypted.') }}</flux:text>
+                <div class="mt-3 flex flex-wrap items-end gap-2">
+                    <div class="min-w-64 flex-1">
+                        <flux:input wire:model="remote_url" size="sm" :label="__('Address')" placeholder="https://gpu.example.com:11434" autocomplete="off" />
+                    </div>
+                    <div class="min-w-56 flex-1">
+                        <flux:input wire:model="remote_token" size="sm" type="password" :label="__('Token (optional)')" placeholder="{{ __('sent as Authorization: Bearer') }}" autocomplete="new-password" />
+                    </div>
+                    <flux:button type="submit" size="sm" icon="link">{{ __('Connect') }}</flux:button>
+                </div>
+                @if ($server && $installed)
+                    <flux:text class="mt-2 text-xs">{{ __('Ollama stays installed on this server and is left alone while Studio is connected elsewhere.') }}</flux:text>
+                @endif
+            </form>
+        @endunless
+        @endunless
 
         @if ($task && $task['status'] === 'running')
             <div class="rounded-xl border border-blue-200 bg-blue-50 p-4 dark:border-blue-900 dark:bg-blue-950/40">
@@ -129,10 +186,10 @@
 
     {{-- The installed models --}}
     @if ($installed)
-        <section class="space-y-4">
-            <flux:heading size="lg">{{ __('Installed models') }}</flux:heading>
+        <section id="installed" class="scroll-mt-6 space-y-4">
+            <flux:heading size="lg">{{ $remote ? __('Models on that server') : __('Installed models') }}</flux:heading>
             @if ($models === [])
-                <flux:text>{{ __('None yet. Choose one from the list below: the one marked "Suggested" is the most capable this server runs well.') }}</flux:text>
+                <flux:text>{{ $remote ? __('None yet: add one on that server, and it shows up here.') : __('None yet. Choose one from the list below: the one marked "Suggested" is the most capable this server runs well.') }}</flux:text>
             @else
                 <div class="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-700">
                     <table class="w-full text-sm">
@@ -150,16 +207,21 @@
                                         @unless ($model['tools'] || $model['insert'])
                                             <flux:badge size="sm" color="amber" class="ml-1">{{ __('no tools: not for conversations') }}</flux:badge>
                                         @endunless
+                                        @if ($model['tools'] && \App\Inference\Inference::editorOnly($model))
+                                            <flux:badge size="sm" color="zinc" class="ml-1">{{ __('for the editor: too small for conversations') }}</flux:badge>
+                                        @endif
                                     </td>
                                     <td class="px-4 py-3 text-zinc-500">
                                         {{ implode(' · ', array_filter([$model['parameters'], $model['quantization'], $model['size'] > 0 ? Number::fileSize($model['size'], 1) : null, $model['context'] ? \App\Inference\ModelCatalog::contextLabel($model['context']).' '.__('context') : null])) }}
                                     </td>
                                     <td class="px-4 py-3 text-right whitespace-nowrap">
-                                        @if ($model['tools'] && $model['name'] !== $default)
+                                        @if ($model['tools'] && $model['name'] !== $default && ! \App\Inference\Inference::editorOnly($model))
                                             <flux:button size="xs" wire:click="makeDefault('{{ $model['name'] }}')">{{ __('Make default') }}</flux:button>
                                         @endif
-                                        <flux:button size="xs" icon="trash" wire:click="remove('{{ $model['name'] }}')" :disabled="$running"
-                                            wire:confirm="{{ __('Remove :model from the server? Conversations on it go on with the default model.', ['model' => $model['name']]) }}" />
+                                        @unless ($remote)
+                                            <flux:button size="xs" icon="trash" wire:click="remove('{{ $model['name'] }}')" :disabled="$running"
+                                                wire:confirm="{{ __('Remove :model from the server? Conversations on it go on with the default model.', ['model' => $model['name']]) }}" />
+                                        @endunless
                                     </td>
                                 </tr>
                             @endforeach
@@ -170,8 +232,9 @@
         </section>
     @endif
 
-    {{-- The catalogue --}}
-    <section class="space-y-4">
+    {{-- The catalogue: what this server could run. Elsewhere, the models are that server's business. --}}
+    @unless ($remote)
+    <section id="models" class="scroll-mt-6 space-y-4">
         <div>
             <flux:heading size="lg">{{ __('Models for coding') }}</flux:heading>
             <flux:text class="mt-1">{{ __('Open-weight models from known labs that call tools reliably, which is what an agent is made of. From a small VPS up to a GPU server: each row says what it takes, and how it would run here.') }}</flux:text>
@@ -201,7 +264,7 @@
                             <div class="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-zinc-500">
                                 <span>{{ $model['by'] }}@if ($model['license']) · {{ $model['license'] }}@endif</span>
                                 <span>{{ __('GPU: :gb GB VRAM', ['gb' => $model['vram_gb']]) }}</span>
-                                <span>{{ __('CPU only: :gb GB RAM', ['gb' => $model['ram_gb']]) }} · {{ match ($model['cpu']) { 'good' => __('usable'), 'slow' => __('slow'), default => __('not advised') } }}</span>
+                                <span>{{ __('CPU only: :gb GB RAM', ['gb' => $model['ram_gb']]) }} · {{ match ($model['cpu']) { 'good' => __('works, slowly'), 'slow' => __('very slow'), default => __('not for it') } }}</span>
                                 <span>{{ __('Download: :gb GB', ['gb' => $model['download_gb']]) }}</span>
                                 <span>{{ \App\Inference\ModelCatalog::contextLabel($model['context']) }} {{ __('context') }}</span>
                             </div>
@@ -243,9 +306,10 @@
             <flux:text class="text-xs">{{ __('Any tag of ollama.com/library works. A conversation needs a model that can use tools; the page says when one cannot.') }}</flux:text>
         @endif
     </section>
+    @endunless
 
     {{-- Code completion --}}
-    <section class="space-y-4">
+    <section id="completion" class="scroll-mt-6 space-y-4">
         <div>
             <flux:heading size="lg">{{ __('Code completion in the editor') }}</flux:heading>
             <flux:text class="mt-1">{{ __('The grey text that suggests the rest of a line while one types in the Files tab: Tab takes it, Esc leaves it. A small model of its own answers it, next to the conversations\' one, so that it comes back at once.') }}</flux:text>
@@ -295,7 +359,7 @@
     </section>
 
     {{-- The service's settings --}}
-    <section class="space-y-4">
+    <section id="settings" class="scroll-mt-6 space-y-4">
         <div>
             <flux:heading size="lg">{{ __('Memory and speed') }}</flux:heading>
             <flux:text class="mt-1">{{ __('How the service loads its models. The context is what a model can keep in mind at once: an agent fills it with its instructions, the files it reads and the commands it runs.') }}</flux:text>

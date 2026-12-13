@@ -82,18 +82,25 @@ function codexAnswer(stdout) {
   return answer;
 }
 
-/** One answer of a model the server runs, straight from its API: no agent is needed to read a diff. */
+/**
+ * One answer of a model the inference server runs, straight from its API: no agent is needed to
+ * read a diff. Ollama's own API first; a server that does not have it (an OpenAI-compatible one,
+ * elsewhere) is asked the way those are.
+ */
 async function askLocalModel(inference, model, prompt, { fetch: fetchImpl, timeoutMs }) {
   if (typeof fetchImpl !== 'function') throw new BridgeError(502, 'The local model cannot be reached from this workspace.');
 
+  const headers = { 'content-type': 'application/json', ...(inference.token ? { authorization: `Bearer ${inference.token}` } : {}) };
+  const messages = [{ role: 'user', content: prompt }];
+  const ask = (path, body) => fetchImpl(`${inference.url}${path}`, { method: 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs) });
   let response;
+  let compatible = false;
   try {
-    response = await fetchImpl(`${inference.url}/api/chat`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ model, stream: false, think: false, messages: [{ role: 'user', content: prompt }], options: { temperature: 0.2 } }),
-      signal: AbortSignal.timeout(timeoutMs),
-    });
+    response = await ask('/api/chat', { model, stream: false, think: false, messages, options: { temperature: 0.2 } });
+    if (response.status === 404 || response.status === 405) {
+      compatible = true;
+      response = await ask('/v1/chat/completions', { model, stream: false, messages, temperature: 0.2 });
+    }
   } catch (error) {
     throw new BridgeError(error?.name === 'TimeoutError' ? 504 : 502, error?.name === 'TimeoutError'
       ? 'The local model took too long to write the message: try again, or write it yourself.'
@@ -108,7 +115,9 @@ async function askLocalModel(inference, model, prompt, { fetch: fetchImpl, timeo
   }
   if (!response.ok) throw new BridgeError(502, `The local model could not write the message: ${explainCodex(payload?.error ?? `status ${response.status}`, { local: true })}`);
 
-  return typeof payload?.message?.content === 'string' ? payload.message.content.replace(/<think>[\s\S]*?<\/think>/g, '') : '';
+  const content = compatible ? payload?.choices?.[0]?.message?.content : payload?.message?.content;
+
+  return typeof content === 'string' ? content.replace(/<think>[\s\S]*?<\/think>/g, '') : '';
 }
 
 /** The text alone: no fences, no quotes around it, no "Commit message:" in front. */

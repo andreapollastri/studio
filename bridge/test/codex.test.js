@@ -12,7 +12,7 @@ import { expandSkillCommand, listSkills } from '../src/skills.js';
 import { suggestCommitMessage } from '../src/commit-message.js';
 import { Session } from '../src/session.js';
 import { here, spawnFake, startCollector, testConfig, waitFor } from './helpers.js';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn as nodeSpawn } from 'node:child_process';
 
 const fakeCodex = join(here, 'fake-codex.js');
 const inference = { url: 'http://127.0.0.1:11434', context_window: 65536 };
@@ -54,7 +54,7 @@ test('a turn is codex exec with the prompt on stdin, and resume comes after the 
   const local = codexArgs({ permissionMode: 'acceptEdits', profile: 'studio-7', local: true, model: 'qwen3-coder:30b', effort: 'max', sessionId: 'thread-9' });
   assert.deepEqual(local, [
     'exec', '--json', '--color', 'never', '--skip-git-repo-check', '--sandbox', 'workspace-write',
-    '--profile', 'studio-7', '--disable', 'multi_agent', '--model', 'qwen3-coder:30b',
+    '--profile', 'studio-7', '--disable', 'multi_agent', '--disable', 'goals', '--model', 'qwen3-coder:30b',
     '-c', 'model_reasoning_effort="high"', 'resume', 'thread-9', '-',
   ]);
 
@@ -82,6 +82,12 @@ test('the codex environment is one folder of the home, the person\'s own key, an
   const local = codexEnv(base, { codexDir: '.codex-work', apiKey: 'sk-proj-mine', local: true });
   assert.equal(local.CODEX_HOME, '/home/ada/.codex-local');
   assert.equal(local.CODEX_API_KEY, undefined);
+  assert.equal(local.STUDIO_INFERENCE_TOKEN, undefined);
+
+  // the token of a model server elsewhere reaches the local agent alone, and one left in the bridge's own environment reaches nobody
+  assert.equal(codexEnv(base, { local: true, inferenceToken: 'sk-remote-secret' }).STUDIO_INFERENCE_TOKEN, 'sk-remote-secret');
+  assert.equal(codexEnv(base, { codexDir: '.codex-work', inferenceToken: 'sk-remote-secret' }).STUDIO_INFERENCE_TOKEN, undefined);
+  assert.equal(codexEnv({ ...base, STUDIO_INFERENCE_TOKEN: 'stale' }, { local: true }).STUDIO_INFERENCE_TOKEN, undefined);
 
   assert.equal(codexEnv(base, { codexDir: '../.ssh' }).CODEX_HOME, undefined);
 });
@@ -92,11 +98,20 @@ test('a key and the inference address are checked before they are used', () => {
   assert.throws(() => normalizeCodexKey('sk-ant-api03-claude'), /invalid api_key/);
   assert.throws(() => normalizeCodexKey('not a key'), /invalid api_key/);
 
-  assert.deepEqual(normalizeInference({ url: 'http://127.0.0.1:11434/', context_window: 32768 }), { url: 'http://127.0.0.1:11434', contextWindow: 32768 });
+  assert.deepEqual(normalizeInference({ url: 'http://127.0.0.1:11434/', context_window: 32768 }), { url: 'http://127.0.0.1:11434', token: null, contextWindow: 32768 });
   assert.equal(normalizeInference({ url: 'http://10.0.0.5:11434', context_window: 'lots' }).contextWindow, 65536);
   assert.throws(() => normalizeInference(null), /inference is required/);
   assert.throws(() => normalizeInference({ url: 'file:///etc/passwd' }), /http\(s\)/);
   assert.throws(() => normalizeInference({ url: 'http://user:pass@host' }), /http\(s\)/);
+
+  // a model server elsewhere, with the token it asks for
+  assert.equal(normalizeInference({ url: 'http://127.0.0.1:11434' }).token, null);
+  assert.equal(normalizeInference({ url: 'http://127.0.0.1:11434', token: '' }).token, null);
+  assert.deepEqual(normalizeInference({ url: 'https://gpu.agency.test:8443/ollama/', context_window: 65536, token: 'sk-remote_1.2' }),
+    { url: 'https://gpu.agency.test:8443/ollama', token: 'sk-remote_1.2', contextWindow: 65536 });
+  for (const bad of ['two words', 'line\nbreak', 'x'.repeat(4097), 42, 'caffè']) {
+    assert.throws(() => normalizeInference({ url: 'https://gpu.agency.test', token: bad }), /inference\.token/);
+  }
 });
 
 test('the profile of a local conversation names the server\'s inference and what it really gives the model', () => {
@@ -114,6 +129,15 @@ test('the profile of a local conversation names the server\'s inference and what
   assert.ok(toml.indexOf('web_search') < toml.indexOf('[sandbox_workspace_write]'));
 
   assert.throws(() => codexProfile({ local: true, cwd: workspace }), /inference is required/);
+  // this server's own inference asks for no token: nothing about one in the profile
+  assert.doesNotMatch(toml, /env_key|shell_environment_policy|STUDIO_INFERENCE_TOKEN/);
+
+  // a model server elsewhere: the profile names the variable Codex reads the token from, never the token,
+  // and keeps that variable out of the commands the agent runs
+  const remote = codexProfile({ local: true, mode: 'acceptEdits', cwd: workspace, home, inference: { url: 'https://gpu.agency.test:8443', contextWindow: 65536, token: 'sk-remote-secret' } });
+  assert.match(remote, /\[model_providers\.studio-local\][\s\S]*base_url = "https:\/\/gpu\.agency\.test:8443\/v1\/"\nwire_api = "responses"\nenv_key = "STUDIO_INFERENCE_TOKEN"/);
+  assert.match(remote, /\[shell_environment_policy\]\nexclude = \["STUDIO_INFERENCE_TOKEN"\]/);
+  assert.doesNotMatch(remote, /sk-remote-secret/);
   // a ChatGPT conversation keeps OpenAI's own provider and its search
   const cloud = codexProfile({ mode: 'auto', cwd: workspace, home });
   assert.ok(!cloud.includes('model_provider') && !cloud.includes('web_search'));
@@ -201,6 +225,10 @@ test('a failed turn says why in words the person can act on', () => {
 
   assert.match(explainCodex('error sending request for url (http://127.0.0.1:11434/v1/responses)', { local: true }), /local inference server is not answering/);
   assert.match(explainCodex('unexpected status 401 Unauthorized: Incorrect API key provided'), /not signed in/);
+  // the same refusal from a model server elsewhere is about its token, not about a sign-in of the person's
+  assert.match(explainCodex('unexpected status 401 Unauthorized: {"error":"unauthorized"}', { local: true }), /model server refused the request[\s\S]*Administration → Local inference/);
+  assert.match(explainCodex('exceeded retry limit, last status: 429 Too Many Requests', { local: true }), /model server says its limit/);
+  assert.match(explainCodex('ERROR codex_core::session::session: failed to initialize thread persistence: thread-store conflict: thread 01a2 already has an active writer'), /still closing[\s\S]*Send the message again/);
   assert.match(explainCodex('You have hit your usage limit'), /usage limit/);
   assert.equal(explainCodex('something nobody expected'), 'something nobody expected');
   assert.equal(unwrapCommand(['bash', '-lc', 'ls -la']), 'bash -lc ls -la');
@@ -258,7 +286,7 @@ test('a local turn starts codex in the workspace with its profile, its context a
   assert.equal(launched.cwd, workspace);
   assert.deepEqual(launched.args, [
     'exec', '--json', '--color', 'never', '--skip-git-repo-check', '--sandbox', 'workspace-write',
-    '--profile', 'studio-42', '--disable', 'multi_agent', '--model', 'qwen3-coder:30b',
+    '--profile', 'studio-42', '--disable', 'multi_agent', '--disable', 'goals', '--model', 'qwen3-coder:30b',
     '-c', 'model_reasoning_effort="high"', '-',
   ]);
   assert.equal(launched.env.CODEX_HOME, join(home, '.codex-local'));
@@ -334,6 +362,44 @@ test('a codex turn runs on the person\'s folder and key, and its work shows as t
   assert.equal(events.find((event) => event.type === 'thinking').text, 'The tests come first.');
   assert.equal(events.find((event) => event.type === 'result').result, 'The model is there and the tests pass.');
 
+  await session.close();
+  await studio.close();
+  cleanup();
+});
+
+test('the turn after an interrupt waits for the process before it to be gone', async () => {
+  const { home, workspace, cleanup } = place();
+  const studio = await startCollector();
+  const launches = [];
+  let left = null;
+  const spawn = (bin, args, options) => {
+    if (launches.push(Date.now()) === 1) {
+      // a Codex that takes its time to leave, as one does while a model on a processor is still answering:
+      // until it has, it holds its thread, and a second process is refused ("already has an active writer")
+      const slow = nodeSpawn(process.execPath, ['-e', "process.on('SIGTERM', () => setTimeout(() => process.exit(0), 600)); process.stdin.resume(); setInterval(() => {}, 1000);"], options);
+      slow.once('exit', () => { left = Date.now(); });
+      return slow;
+    }
+    return spawnFake(fakeCodex, args, options);
+  };
+  const session = new Session('12', testConfig({ workspaceDir: workspace, home }), { spawn });
+  const turn = (text) => session.sendTurn({ text, agent: 'local', model: 'qwen3-coder:30b', permission_mode: 'plan', inference, callback: { url: studio.url, token: 'cb' } });
+  const answers = () => studio.events().filter((event) => event.type === 'result' && event.subtype !== 'interrupted');
+
+  turn('first');
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  assert.equal(session.interrupt().interrupted, true);
+  // the person writes again at once
+  turn('hello');
+  assert.equal(launches.length, 1, 'the next process is not started while the first is still there');
+  await waitFor(() => answers().length === 1);
+  assert.equal(launches.length, 2);
+  assert.ok(left !== null && launches[1] >= left, 'the second process starts once the first has exited');
+  assert.equal(answers()[0].is_error, false);
+  assert.match(answers()[0].result, /hello/);
+
+  // interrupted while it waited: nothing is started for a turn that is no longer wanted
+  await waitFor(() => session.snapshot().alive === false);
   await session.close();
   await studio.close();
   cleanup();
@@ -416,12 +482,28 @@ test('the commit message can come from codex or from a model of the server', asy
 
   let asked;
   const fetch = async (url, options) => {
-    asked = { url, body: JSON.parse(options.body) };
+    asked = { url, body: JSON.parse(options.body), headers: options.headers };
     return { ok: true, status: 200, json: async () => ({ message: { content: '<think>hm</think>Add the greeting file' } }) };
   };
   const local = await suggestCommitMessage(workspace, { agent: 'local', model: 'qwen3-coder:30b', inference }, testConfig({ home }), { fetch });
   assert.deepEqual(local, { message: 'Add the greeting file', model: 'qwen3-coder:30b' });
   assert.equal(asked.url, 'http://127.0.0.1:11434/api/chat');
+  assert.equal(asked.headers.authorization, undefined);
+
+  // a model server elsewhere: its token goes with the request; one that has no Ollama API is asked as OpenAI-compatible servers are
+  const calls = [];
+  const compatible = async (url, options) => {
+    calls.push({ url, authorization: options.headers.authorization, body: JSON.parse(options.body) });
+    return url.endsWith('/api/chat')
+      ? { ok: false, status: 404, json: async () => ({ detail: 'Not Found' }) }
+      : { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: 'Add the greeting file' } }] }) };
+  };
+  const elsewhere = { url: 'https://gpu.agency.test:8443', context_window: 65536, token: 'sk-remote-secret' };
+  const remote = await suggestCommitMessage(workspace, { agent: 'local', model: 'qwen3-coder:30b', inference: elsewhere }, testConfig({ home }), { fetch: compatible });
+  assert.deepEqual(remote, { message: 'Add the greeting file', model: 'qwen3-coder:30b' });
+  assert.deepEqual(calls.map((c) => c.url), ['https://gpu.agency.test:8443/api/chat', 'https://gpu.agency.test:8443/v1/chat/completions']);
+  assert.deepEqual(calls.map((c) => c.authorization), ['Bearer sk-remote-secret', 'Bearer sk-remote-secret']);
+  assert.equal(calls[1].body.model, 'qwen3-coder:30b');
   assert.equal(asked.body.model, 'qwen3-coder:30b');
   assert.equal(asked.body.stream, false);
   assert.match(asked.body.messages[0].content, /new\.txt/);

@@ -47,6 +47,11 @@ class LocalInference extends Component
     /** Any other tag of the Ollama library, typed by hand. */
     public string $custom_model = '';
 
+    /** A model server elsewhere: its address and, when it asks for one, its token (never sent back to the page). */
+    public string $remote_url = '';
+
+    public string $remote_token = '';
+
     public function mount(Inference $inference): void
     {
         abort_unless(auth()->user()->isAdmin(), 403);
@@ -85,6 +90,37 @@ class LocalInference extends Component
             Flux::toast(variant: 'success', text: $on
                 ? __('New conversations start on the local model, for everyone who has not chosen another agent in Settings → Accounts.')
                 : __('New conversations start on each person\'s own agent again; the local model stays one of the choices.'));
+        });
+    }
+
+    /**
+     * Use a model server elsewhere instead of this server's own runtime: a GPU machine in the
+     * office, a rented one, anything that speaks Ollama's API or an OpenAI-compatible one.
+     */
+    public function connectRemote(): void
+    {
+        $this->guard(function (Inference $inference) {
+            $found = $inference->connect($this->remote_url, $this->remote_token);
+            // on from the start, as with an install: an administrator who connects it wants it used
+            $inference->enable(true);
+            $this->enabled = true;
+            $this->remote_url = '';
+            $this->remote_token = '';
+            Audit::action('inference.remote-connected', null, ['url' => $inference->url(), 'token' => $inference->token() !== null, 'api' => $found['api']]);
+            Flux::toast(variant: 'success', text: trans_choice(
+                '{0} Connected to :url. It has no model yet: add one there.|{1} Connected to :url: one model there.|[2,*] Connected to :url: :count models there.',
+                $found['models'], ['url' => $inference->url(), 'count' => $found['models']],
+            ));
+        });
+    }
+
+    public function disconnectRemote(): void
+    {
+        $this->guard(function (Inference $inference) {
+            $url = $inference->url();
+            $inference->disconnect();
+            Audit::action('inference.remote-disconnected', null, ['url' => $url]);
+            Flux::toast(variant: 'success', text: __('Disconnected from :url: its address and token are forgotten. Studio is back on this server\'s own runtime.', ['url' => $url]));
         });
     }
 
@@ -227,8 +263,12 @@ class LocalInference extends Component
             'managed' => $inference->managed(),
             'installed' => $inference->installed(),
             'version' => $inference->version(),
-            'reachable' => $inference->version() !== null,
+            'reachable' => $inference->reachable(),
             'url' => $inference->url(),
+            // a model server elsewhere: where, whether a token goes with the requests, and what it speaks
+            'remote' => $inference->remote() !== null ? ['url' => $inference->url(), 'token' => $inference->token() !== null] : null,
+            'api' => $inference->api(),
+            'server' => config('studio.driver') === 'native',
             'hardware' => $hardware,
             'task' => $task,
             'running' => ($task['status'] ?? null) === 'running',

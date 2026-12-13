@@ -7,6 +7,7 @@ use App\Server\ServerException;
 use App\Server\StudioAdmin;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Throwable;
 
@@ -32,17 +33,186 @@ final class Inference
     /** @var array{enabled: bool, first: bool, model: string|null, completion_model: string|null, context_length: int, keep_alive: string, parallel: int, compact_cache: bool}|null */
     private ?array $settings = null;
 
+    /** The setting that holds the model server elsewhere: its address, and its token encrypted. */
+    private const REMOTE = 'inference.remote';
+
+    /** @var array{url: string, token: string|null}|false|null false: not read yet */
+    private array|false|null $remote = false;
+
     public function __construct(private readonly StudioAdmin $admin) {}
 
-    /** A server installation can install the runtime itself; a local one only uses what answers at the address. */
+    /**
+     * A server installation can install the runtime itself; a local one only uses what answers
+     * at the address, and so does one the administrators pointed at a model server elsewhere.
+     */
     public function managed(): bool
     {
-        return config('studio.driver') === 'native';
+        return config('studio.driver') === 'native' && $this->remote() === null;
     }
 
     public function url(): string
     {
-        return (string) config('inference.url');
+        return $this->remote()['url'] ?? (string) config('inference.url');
+    }
+
+    /** The token the model server asks for: the remote's own, or STUDIO_INFERENCE_TOKEN next to STUDIO_INFERENCE_URL. */
+    public function token(): ?string
+    {
+        if (($remote = $this->remote()) !== null) {
+            return $remote['token'];
+        }
+
+        $token = config('inference.token');
+
+        return is_string($token) && $token !== '' ? $token : null;
+    }
+
+    // ------------------------------------------------- a model server elsewhere --
+
+    /**
+     * The model server elsewhere the administrators connected (Administration → Local
+     * inference): a GPU machine in the office, a rented one, any server that speaks Ollama's
+     * API or an OpenAI-compatible one. Null while Studio runs on this server's own runtime.
+     *
+     * @return array{url: string, token: string|null}|null
+     */
+    public function remote(): ?array
+    {
+        if ($this->remote !== false) {
+            return $this->remote;
+        }
+
+        $kept = Setting::get(self::REMOTE);
+
+        if (! is_array($kept) || ! is_string($kept['url'] ?? null) || $kept['url'] === '') {
+            return $this->remote = null;
+        }
+
+        $token = null;
+
+        if (is_string($kept['token'] ?? null) && $kept['token'] !== '') {
+            try {
+                $token = Crypt::decryptString($kept['token']);
+            } catch (Throwable) {
+                // encrypted with another APP_KEY: the server will refuse the request, and the page says to connect again
+                $token = null;
+            }
+        }
+
+        return $this->remote = ['url' => $kept['url'], 'token' => $token];
+    }
+
+    /**
+     * Point Studio at a model server elsewhere. It is asked before anything is kept: an
+     * address that does not answer, or a token it refuses, changes nothing. The token is
+     * kept encrypted.
+     *
+     * @return array{api: string, models: int}
+     */
+    public function connect(string $address, ?string $token = null): array
+    {
+        $url = self::address($address);
+        $token = $token !== null && trim($token) !== '' ? trim($token) : null;
+
+        if ($token !== null && (strlen($token) > 4096 || ! preg_match('/^[\x21-\x7e]+$/', $token))) {
+            throw new ServerException(__('A token is one line of letters, digits and symbols, with no spaces.'));
+        }
+
+        $found = $this->probe($url, $token);
+
+        Setting::put(self::REMOTE, ['url' => $url, 'token' => $token !== null ? Crypt::encryptString($token) : null]);
+        $this->remote = false;
+        $this->forget();
+
+        return $found;
+    }
+
+    /** Back to this server's own runtime (or to none): the address and the token are forgotten. */
+    public function disconnect(): void
+    {
+        Setting::query()->where('key', self::REMOTE)->delete();
+        $this->remote = false;
+        $this->forget();
+    }
+
+    /**
+     * An address as an administrator types or pastes it: "10.0.0.5:11434" gets http://, a
+     * trailing /v1 or /api goes (Studio adds the path of each request itself).
+     */
+    public static function address(string $typed): string
+    {
+        $typed = trim($typed);
+
+        if ($typed !== '' && ! preg_match('#^[a-z][a-z0-9+.-]*://#i', $typed)) {
+            $typed = 'http://'.$typed;
+        }
+
+        $parts = parse_url($typed);
+        $scheme = is_array($parts) ? strtolower((string) ($parts['scheme'] ?? '')) : '';
+        $host = is_array($parts) ? (string) ($parts['host'] ?? '') : '';
+
+        if (! is_array($parts) || ! in_array($scheme, ['http', 'https'], true) || $host === ''
+            || isset($parts['user']) || isset($parts['pass']) || isset($parts['query']) || isset($parts['fragment'])
+            || ! (filter_var($host, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) !== false || filter_var(trim($host, '[]'), FILTER_VALIDATE_IP) !== false)) {
+            throw new ServerException(__('That is not an address Studio can reach. Write it as https://host:port, or as an IP address with its port.'));
+        }
+
+        $path = (string) preg_replace('#/(v1|api)$#', '', rtrim((string) ($parts['path'] ?? ''), '/'));
+
+        return $scheme.'://'.$host.(isset($parts['port']) ? ':'.$parts['port'] : '').$path;
+    }
+
+    /**
+     * Ask a model server what it is: Ollama's API, or an OpenAI-compatible one.
+     *
+     * @return array{api: string, models: int}
+     */
+    private function probe(string $url, ?string $token): array
+    {
+        $refused = fn (int $status): bool => in_array($status, [401, 403], true);
+
+        try {
+            $tags = $this->client($url, $token)->get('/api/tags');
+
+            if (! $refused($tags->status())) {
+                if ($tags->successful() && is_array($tags->json('models'))) {
+                    return ['api' => 'ollama', 'models' => count($tags->json('models'))];
+                }
+
+                $models = $this->client($url, $token)->get('/v1/models');
+
+                if ($models->successful() && is_array($models->json('data'))) {
+                    return ['api' => 'openai', 'models' => count($models->json('data'))];
+                }
+
+                if (! $refused($models->status())) {
+                    throw new ServerException(__(':url answers, but not as a model server: Studio asks for Ollama\'s API (/api/tags) or an OpenAI-compatible one (/v1/models).', ['url' => $url]));
+                }
+            }
+        } catch (ServerException $e) {
+            throw $e;
+        } catch (Throwable $e) {
+            throw new ServerException(__('Nothing answered at :url (:error). Check the address, the port and that this server can reach it.', ['url' => $url, 'error' => $e->getMessage()]), previous: $e);
+        }
+
+        throw new ServerException($token === null
+            ? __(':url asks for a token: write the one it expects.', ['url' => $url])
+            : __(':url refused the token.', ['url' => $url]));
+    }
+
+    /** What the model server speaks: Ollama's own API (everything works), an OpenAI-compatible one (conversations), or nothing that answers. */
+    public function api(): ?string
+    {
+        if ($this->version() !== null) {
+            return 'ollama';
+        }
+
+        return $this->models() !== [] ? 'openai' : null;
+    }
+
+    public function reachable(): bool
+    {
+        return $this->api() !== null;
     }
 
     /**
@@ -134,7 +304,7 @@ final class Inference
 
     public function installed(): bool
     {
-        return $this->managed() ? (bool) ($this->server()['installed'] ?? false) : $this->version() !== null;
+        return $this->managed() ? (bool) ($this->server()['installed'] ?? false) : $this->reachable();
     }
 
     public function hardware(): Hardware
@@ -168,7 +338,8 @@ final class Inference
             try {
                 $listed = $this->http()->get('/api/tags')->throw()->json('models');
             } catch (Throwable) {
-                return [];
+                // this server's own runtime is Ollama; a server elsewhere may be an OpenAI-compatible one
+                return $this->managed() ? [] : $this->compatibleModels();
             }
 
             $models = [];
@@ -201,6 +372,36 @@ final class Inference
     }
 
     /**
+     * The models of an OpenAI-compatible server, which says their names and nothing else: each
+     * is taken as able to use tools (a conversation finds out), none as able to complete code
+     * in the editor (that is asked of Ollama's API).
+     *
+     * @return list<array{name: string, size: int, parameters: string|null, quantization: string|null, tools: bool, insert: bool, context: int|null}>
+     */
+    private function compatibleModels(): array
+    {
+        try {
+            $listed = $this->http()->get('/v1/models')->throw()->json('data');
+        } catch (Throwable) {
+            return [];
+        }
+
+        $models = [];
+
+        foreach (is_array($listed) ? $listed : [] as $row) {
+            $name = is_array($row) && is_string($row['id'] ?? null) ? $row['id'] : '';
+
+            if ($name !== '' && preg_match(self::MODEL, $name)) {
+                $models[] = ['name' => $name, 'size' => 0, 'parameters' => null, 'quantization' => null, 'tools' => true, 'insert' => false, 'context' => null];
+            }
+        }
+
+        usort($models, fn (array $a, array $b) => strcmp($a['name'], $b['name']));
+
+        return $models;
+    }
+
+    /**
      * @return array{capabilities: list<string>|null, context: int|null}
      */
     private function show(string $model): array
@@ -226,13 +427,35 @@ final class Inference
     }
 
     /**
-     * The models a conversation can run on: installed, and able to use tools.
+     * The models a conversation can run on: installed, able to use tools, and large enough to
+     * be an agent. The small ones the editor completes code with say they can use tools and
+     * cannot drive an agent: they write the call of a tool as text, and that text is all the
+     * conversation gets.
      *
      * @return list<array{name: string, size: int, parameters: string|null, quantization: string|null, tools: bool, insert: bool, context: int|null}>
      */
     public function chatModels(): array
     {
-        return array_values(array_filter($this->models(), fn (array $model) => $model['tools']));
+        return array_values(array_filter($this->models(), fn (array $model) => $model['tools'] && ! self::editorOnly($model)));
+    }
+
+    /**
+     * A model for the editor's completion and nothing else: one the catalogue lists for it, or
+     * any under three billion parameters ("1.5B", "494M").
+     *
+     * @param  array{name: string, parameters: string|null}  $model
+     */
+    public static function editorOnly(array $model): bool
+    {
+        if (ModelCatalog::completion($model['name']) !== null) {
+            return true;
+        }
+
+        if (is_string($model['parameters']) && preg_match('/^([0-9]+(?:\.[0-9]+)?)\s*([MB])$/i', trim($model['parameters']), $m)) {
+            return (float) $m[1] * (strtoupper($m[2]) === 'M' ? 0.001 : 1.0) < 3.0;
+        }
+
+        return false;
     }
 
     /**
@@ -303,8 +526,7 @@ final class Inference
         }
 
         try {
-            $text = Http::baseUrl($this->url())->acceptJson()->asJson()->connectTimeout(2)
-                ->timeout((int) config('inference.completion_timeout', 12))
+            $text = $this->http()->timeout((int) config('inference.completion_timeout', 12))
                 ->post('/api/generate', [
                     'model' => $model,
                     'prompt' => $prefix,
@@ -324,7 +546,7 @@ final class Inference
      * while it is still installed, else the default), where the runtime answers, and the
      * context it gives that model. Null when there is no model to run on.
      *
-     * @return array{model: string, inference: array{url: string, context_window: int}}|null
+     * @return array{model: string, inference: array{url: string, context_window: int, token?: string}}|null
      */
     public function forTurn(?string $model): ?array
     {
@@ -344,6 +566,8 @@ final class Inference
                 'url' => $this->url(),
                 // never more than the model was built for: the runtime would give it less than Codex counts on
                 'context_window' => $built !== null && $built > 0 ? min($context, $built) : $context,
+                // a model server elsewhere that asks for a token: it goes with the turn and is kept nowhere in the workspace
+                ...($this->token() !== null ? ['token' => $this->token()] : []),
             ],
         ];
     }
@@ -443,6 +667,10 @@ final class Inference
     /** Remove a model from the server. The runtime's API does it: no root is needed for what it owns. */
     public function remove(string $model): void
     {
+        if ($this->remote() !== null) {
+            throw new ServerException(__('The models of a server elsewhere are added and removed there.'));
+        }
+
         $model = $this->validModel($model);
 
         try {
@@ -536,6 +764,10 @@ final class Inference
 
     private function mustManage(): void
     {
+        if ($this->remote() !== null) {
+            throw new ServerException(__('Studio is connected to a model server elsewhere (:url): its runtime and its models are managed there. Disconnect it to install Ollama on this server.', ['url' => $this->url()]));
+        }
+
         if (! $this->managed()) {
             throw new ServerException(__('This Studio is a local installation: install Ollama on this computer yourself, and Studio uses what answers at :url.', ['url' => $this->url()]));
         }
@@ -543,6 +775,14 @@ final class Inference
 
     private function http(): PendingRequest
     {
-        return Http::baseUrl($this->url())->acceptJson()->asJson()->connectTimeout(2)->timeout((int) config('inference.timeout', 5));
+        return $this->client($this->url(), $this->token());
+    }
+
+    /** A request to a model server: this one's or another's, with the token that one asks for. */
+    private function client(string $url, ?string $token): PendingRequest
+    {
+        $request = Http::baseUrl($url)->acceptJson()->asJson()->connectTimeout(3)->timeout((int) config('inference.timeout', 5));
+
+        return $token !== null ? $request->withToken($token) : $request;
     }
 }
