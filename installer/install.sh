@@ -14,7 +14,9 @@
 #   5. asks for that administrator's token there, with instructions, and verifies it
 #   6. asks whether to install local inference too: open models that run on this server
 #      (Ollama), for an AI agent that needs no account anywhere. Off unless answered yes;
-#      Administration → Local inference installs it later just the same
+#      Administration → Local inference installs it later just the same. Not asked while
+#      the newest release is older than 2.6.0, where local inference came in: this script
+#      is always the one of main, the Studio it installs is the newest release
 #   7. installs the newest release of Studio, the latest published vX.Y.Z tag (the
 #      head of main only while no release is published), in /opt/studio/releases/<tag>,
 #      with what it needs: Caddy, PHP, Composer, Node, the agents' command lines (Claude
@@ -198,6 +200,37 @@ apt_run install curl git jq openssl dnsutils ca-certificates
 printf '\n\033[1m  Studio\033[0m — one server for a team of Laravel workspaces\n'
 printf '  Ubuntu %s · %s\n' "$VERSION_ID" "$(dpkg --print-architecture)"
 
+# The build: always the newest published release (the highest vX.Y.Z tag); the head of
+# main only while no release exists, or for beta testers (STUDIO_CHANNEL=beta)
+[ "$STUDIO_CHANNEL" = beta ] || STUDIO_CHANNEL=stable
+if [ -n "$STUDIO_REF" ] && [[ ! "$STUDIO_REF" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    die "STUDIO_REF must be a release tag like v1.0.0 (for the main branch use STUDIO_CHANNEL=beta)"
+fi
+if [ "$STUDIO_CHANNEL" = beta ]; then STUDIO_REF=main; fi
+if [ -z "$STUDIO_REF" ]; then
+    STUDIO_REF=$(git ls-remote --tags --refs "$STUDIO_REPO" 'v*' 2>/dev/null | awk '{print $2}' | sed 's#^refs/tags/##' \
+        | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n1 || true)
+fi
+MAIN_SHORT=$(git ls-remote "$STUDIO_REPO" refs/heads/main 2>/dev/null | cut -c1-7 || true)
+if [ -z "$STUDIO_REF" ]; then
+    # release tags without their v (2.2.0) are not releases for the installer and the updater: say so
+    unprefixed=$(git ls-remote --tags --refs "$STUDIO_REPO" 2>/dev/null | awk '{print $2}' | sed 's#^refs/tags/##' \
+        | grep -E '^[0-9]+\.[0-9]+(\.[0-9]+)?$' | sort -V | tail -n1 || true)
+    if [ -n "$unprefixed" ]; then
+        warn "the repository has release tags without their v (the newest is $unprefixed): only vX.Y.Z tags are releases"
+    fi
+    warn "no release of Studio is published yet: installing the head of main; the first release replaces it"
+    STUDIO_REF=main
+fi
+
+# This script is the one of main, and the build it installs may be an older release. Whatever
+# the wizard offers or names that a release brought in goes behind release_has, so that a server
+# is never asked about, or promised, something the Studio it gets does not have yet.
+release_has() { # release_has X.Y.Z -> 0 when the build is main, or a release from X.Y.Z on
+    [ "$STUDIO_REF" != main ] || return 0
+    [ "$(printf '%s\n%s\n' "$1" "${STUDIO_REF#v}" | sort -V | head -n1)" = "$1" ]
+}
+
 # ---------------------------------------------------------------- wizard -----
 
 say "1/6 · The domain"
@@ -292,52 +325,40 @@ while :; do
 done
 
 say "6/6 · Local inference (optional)"
-note "Studio can run open models on this server itself: an AI agent with no account anywhere,"
-note "for when a provider is down, or for code that must not leave the server. It takes memory:"
-note "  8–16 GB RAM              small models: explanations, small edits, commit messages"
-note "  32 GB RAM, or a 16 GB GPU   models that work through a task as an agent"
-note "  a 24 GB GPU and more      the ones that come close to the commercial agents"
-SERVER_RAM_GB=$(awk '/^MemTotal:/ {printf "%d", ($2 + 524288) / 1048576}' /proc/meminfo 2>/dev/null || echo 0)
-SERVER_GPU=""
-if command -v nvidia-smi >/dev/null 2>&1; then
-    SERVER_GPU=$(nvidia-smi --query-gpu=name,memory.total --format=csv,noheader,nounits 2>/dev/null \
-        | awk -F', *' 'NF >= 2 {printf "%s%s (%d GB)", (n++ ? ", " : ""), $1, ($2 + 512) / 1024}' || true)
-fi
-note "This server: $(nproc 2>/dev/null || echo '?') threads · ${SERVER_RAM_GB} GB RAM · ${SERVER_GPU:-no NVIDIA GPU found}"
-case "$STUDIO_INFERENCE" in
-    yes|no) ;;
-    *)
-        if [ "$SERVER_RAM_GB" -lt 7 ] && [ -z "$SERVER_GPU" ]; then
-            note "Too little memory for a model here: Administration → Local inference installs it once the server grows."
-            STUDIO_INFERENCE=no
-        elif confirm_no "Install it now, with the model that fits this server? (later: Administration → Local inference)"; then
-            STUDIO_INFERENCE=yes
-        else
-            STUDIO_INFERENCE=no
-        fi ;;
-esac
-
-# The build: always the newest published release (the highest vX.Y.Z tag); the head of
-# main only while no release exists, or for beta testers (STUDIO_CHANNEL=beta)
-[ "$STUDIO_CHANNEL" = beta ] || STUDIO_CHANNEL=stable
-if [ -n "$STUDIO_REF" ] && [[ ! "$STUDIO_REF" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-    die "STUDIO_REF must be a release tag like v1.0.0 (for the main branch use STUDIO_CHANNEL=beta)"
-fi
-if [ "$STUDIO_CHANNEL" = beta ]; then STUDIO_REF=main; fi
-if [ -z "$STUDIO_REF" ]; then
-    STUDIO_REF=$(git ls-remote --tags --refs "$STUDIO_REPO" 'v*' 2>/dev/null | awk '{print $2}' | sed 's#^refs/tags/##' \
-        | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n1 || true)
-fi
-MAIN_SHORT=$(git ls-remote "$STUDIO_REPO" refs/heads/main 2>/dev/null | cut -c1-7 || true)
-if [ -z "$STUDIO_REF" ]; then
-    # release tags without their v (2.2.0) are not releases for the installer and the updater: say so
-    unprefixed=$(git ls-remote --tags --refs "$STUDIO_REPO" 2>/dev/null | awk '{print $2}' | sed 's#^refs/tags/##' \
-        | grep -E '^[0-9]+\.[0-9]+(\.[0-9]+)?$' | sort -V | tail -n1 || true)
-    if [ -n "$unprefixed" ]; then
-        warn "the repository has release tags without their v (the newest is $unprefixed): only vX.Y.Z tags are releases"
+if ! release_has 2.6.0; then
+    # neither the command nor the page is in this build: not asked, and not installed when asked for beforehand
+    note "Studio runs open models on the server itself from its release 2.6.0 on; this installs ${STUDIO_REF}."
+    note "Once the server has updated to it (every night, or  sudo studio-update apply),"
+    note "Administration → Local inference installs them."
+    if [ "$STUDIO_INFERENCE" = yes ]; then
+        warn "STUDIO_INFERENCE=yes is set aside: ${STUDIO_REF} has no local inference yet"
     fi
-    warn "no release of Studio is published yet: installing the head of main; the first release replaces it"
-    STUDIO_REF=main
+    STUDIO_INFERENCE=no
+else
+    note "Studio can run open models on this server itself: an AI agent with no account anywhere,"
+    note "for when a provider is down, or for code that must not leave the server. It takes memory:"
+    note "  8–16 GB RAM              small models: explanations, small edits, commit messages"
+    note "  32 GB RAM, or a 16 GB GPU   models that work through a task as an agent"
+    note "  a 24 GB GPU and more      the ones that come close to the commercial agents"
+    SERVER_RAM_GB=$(awk '/^MemTotal:/ {printf "%d", ($2 + 524288) / 1048576}' /proc/meminfo 2>/dev/null || echo 0)
+    SERVER_GPU=""
+    if command -v nvidia-smi >/dev/null 2>&1; then
+        SERVER_GPU=$(nvidia-smi --query-gpu=name,memory.total --format=csv,noheader,nounits 2>/dev/null \
+            | awk -F', *' 'NF >= 2 {printf "%s%s (%d GB)", (n++ ? ", " : ""), $1, ($2 + 512) / 1024}' || true)
+    fi
+    note "This server: $(nproc 2>/dev/null || echo '?') threads · ${SERVER_RAM_GB} GB RAM · ${SERVER_GPU:-no NVIDIA GPU found}"
+    case "$STUDIO_INFERENCE" in
+        yes|no) ;;
+        *)
+            if [ "$SERVER_RAM_GB" -lt 7 ] && [ -z "$SERVER_GPU" ]; then
+                note "Too little memory for a model here: Administration → Local inference installs it once the server grows."
+                STUDIO_INFERENCE=no
+            elif confirm_no "Install it now, with the model that fits this server? (later: Administration → Local inference)"; then
+                STUDIO_INFERENCE=yes
+            else
+                STUDIO_INFERENCE=no
+            fi ;;
+    esac
 fi
 
 printf '\n'
@@ -352,13 +373,21 @@ elif [ "$STUDIO_REF" = main ]; then
 else
     note "Studio:        ${STUDIO_REF}, the newest release; updated every night to each new release"
 fi
-note "AI agents:     Claude Code, Cursor and Codex, installed unmodified; each person signs in with their own plan"
+# Codex came with 2.6.0 too: the summary and the closing notes name the agents this build installs
+if release_has 2.6.0; then
+    AGENTS="Claude Code, Cursor and Codex"; ACCOUNTS="Claude, Cursor or Codex"
+else
+    AGENTS="Claude Code and Cursor"; ACCOUNTS="Claude or Cursor"
+fi
+note "AI agents:     ${AGENTS}, installed unmodified; each person signs in with their own plan"
 note "               or key, billed to them. Running them for a team is under each provider's terms, which you"
 note "               accept as the operator: https://studio.web.ap.it/#setup-claude-terms"
 if [ "$STUDIO_INFERENCE" = yes ]; then
     note "Local models:  Ollama on this server, with the model that fits it: no account, nothing leaves the server."
-else
+elif release_has 2.6.0; then
     note "Local models:  not now; Administration → Local inference installs them whenever you want."
+else
+    note "Local models:  from Studio 2.6.0 on; Administration → Local inference installs them once this server runs it."
 fi
 credentials_banner
 confirm "Saved them? Install now?" || die "aborted"
@@ -476,6 +505,7 @@ if [ "$STUDIO_INFERENCE" = yes ]; then
         :
     else
         warn "local inference could not be started: install it from Administration → Local inference"
+        STUDIO_INFERENCE=no   # nothing is downloading: the closing notes do not say it is
     fi
 fi
 
@@ -484,7 +514,7 @@ fi
 printf '\n\033[1;32m  Studio %s is installed.\033[0m\n' "$RELEASE_NAME"
 credentials_banner
 note "Next: sign in, turn on two-factor in Settings → Security, connect your AI agent in Settings → Accounts"
-note "(Claude, Cursor or Codex: a subscription or an API key), then create the first project from Administration → Projects."
+note "(${ACCOUNTS}: a subscription or an API key), then create the first project from Administration → Projects."
 if [ "$STUDIO_INFERENCE" = yes ]; then
     note "Local inference: Ollama and its model are downloading in the background; Administration → Local inference"
     note "shows how far they are. Once there, everyone finds the Local model among the agents, with nothing to connect."
