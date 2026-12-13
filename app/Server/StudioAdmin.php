@@ -24,8 +24,8 @@ final class StudioAdmin
     public function run(string $command, array $args = [], array $input = []): array
     {
         foreach ($args as $arg) {
-            // names, slugs, sizes; and the folder of one of a person's Claude or Cursor accounts
-            if (! preg_match('/^[a-z0-9][a-z0-9._-]{0,63}$/', $arg) && ! preg_match('/^\.(claude|cursor)(-[a-z0-9]{1,40})?$/', $arg)) {
+            // names, slugs, sizes; and the folder of one of a person's Claude, Cursor or Codex accounts
+            if (! preg_match('/^[a-z0-9][a-z0-9._-]{0,63}$/', $arg) && ! preg_match('/^\.(claude|cursor|codex)(-[a-z0-9]{1,40})?$/', $arg)) {
                 throw new ServerException("Refusing to pass [{$arg}] to the server helper.");
             }
         }

@@ -10,6 +10,8 @@ import { BridgeError } from './errors.js';
 import { BROWSER_READ_TOOLS, BROWSER_SERVER, browserServer, normalizeBrowser, removeBrowserFiles } from './browser.js';
 import { studioAgents, studioPrompt, writeAgentsFile } from './agents.js';
 import { CURSOR_DIR, cursorArgs, cursorEnv, normalizeCursor } from './cursor.js';
+import { CODEX_DIR, CodexEvents, codexArgs, codexEnv, codexHome, codexPrompt, codexReason, normalizeCodexKey, normalizeInference, removeCodexProfile, writeCodexProfile } from './codex.js';
+import { expandSkillCommand } from './skills.js';
 
 /**
  * One agent process per conversation.
@@ -22,6 +24,11 @@ import { CURSOR_DIR, cursorArgs, cursorEnv, normalizeCursor } from './cursor.js'
  * Cursor is print mode (`agent -p`): one process per turn, the prompt as an
  * argument, no stdin protocol and no permission question. Switching agent
  * starts that CLI fresh, because the other one's session cannot be resumed.
+ *
+ * Codex (`codex exec --json`) is one process per turn too, the prompt on its
+ * stdin, on the person's ChatGPT plan or OpenAI key (`codex`) or, with no account
+ * at all, on the models this server runs itself (`local`): see codex.js. Its
+ * sandbox follows the conversation's mode; it does not ask Studio either.
  *
  * `--permission-prompt-tool stdio` makes Claude Code ask before a tool it may
  * not run outright; the question is forwarded to Studio as
@@ -52,7 +59,11 @@ export class Session extends EventEmitter {
   #spawn;
   #log;
   #sandboxes;
-  #turn = null; // { agent, cursorDir, permission_mode, model, effort, auth, account, apiKey, claudeDir, mcp, browser, sandbox, cwd }
+  #turn = null; // { agent, cursorDir, codexDir, inference, permission_mode, model, effort, auth, account, apiKey, claudeDir, mcp, browser, sandbox, cwd }
+  #codex = null; // Codex's lines into Studio's events, for the turns of this conversation
+  #codexHome = null; // where this conversation's Codex profile was last written
+  /** Sessions Codex could not resume: Studio may still name one, and it must not be tried again. */
+  #lost = new Set();
   #stderr = ''; // the tail of what the current process said outside stream-json
   #usageRequest = null; // the request_id of the get_usage still unanswered
   #usageAskedAt = 0;
@@ -89,6 +100,8 @@ export class Session extends EventEmitter {
   warm(turn) {
     if (this.#process && this.state !== 'idle') return this.snapshot();
     const started = this.#prepare(turn);
+    // no process to start yet for the local agent, but the server can put the model in memory meanwhile
+    if (this.#turn?.agent === 'local') preloadModel(this.#turn.inference.url, this.#turn.model, this.#log);
     // ready and waiting: it ends after the idle time unless a turn comes
     this.#armIdleTimer();
     return { ...this.snapshot(), warmed: started };
@@ -110,7 +123,7 @@ export class Session extends EventEmitter {
       throw new BridgeError(422, 'unknown auth');
     }
     const agent = turn.agent == null || turn.agent === 'claude' ? 'claude' : turn.agent;
-    if (agent !== 'claude' && agent !== 'cursor') throw new BridgeError(422, 'unknown agent');
+    if (!AGENTS.includes(agent)) throw new BridgeError(422, 'unknown agent');
     let cursorDir = null;
     if (agent === 'cursor' && turn.cursor_dir != null && turn.cursor_dir !== '') {
       if (typeof turn.cursor_dir !== 'string' || !CURSOR_DIR.test(turn.cursor_dir)) {
@@ -118,7 +131,20 @@ export class Session extends EventEmitter {
       }
       cursorDir = turn.cursor_dir;
     }
-    const account = normalizeAccount(turn);
+    let codexDir = null;
+    if (agent === 'codex' && turn.codex_dir != null && turn.codex_dir !== '') {
+      if (typeof turn.codex_dir !== 'string' || !CODEX_DIR.test(turn.codex_dir)) {
+        throw new BridgeError(422, 'invalid codex_dir');
+      }
+      codexDir = turn.codex_dir;
+    }
+    // the local agent runs on this server's own inference: where it answers comes with the turn
+    const inference = agent === 'local' ? normalizeInference(turn.inference) : null;
+    if (agent === 'local' && (typeof turn.model !== 'string' || turn.model === '')) throw new BridgeError(422, 'the local agent needs a model');
+    // an OpenAI key is Codex's alone; Claude's own shape is checked below
+    const account = agent === 'codex' || agent === 'local'
+      ? { account: normalizeAccount({ account: turn.account }).account, apiKey: agent === 'codex' ? normalizeCodexKey(turn.api_key) : null, claudeDir: null }
+      : normalizeAccount(turn);
     const allowed = normalizeAllowedTools(turn.allowed_tools);
     // One turn at a time: the CLI would queue a second message and Studio would lose
     // track of which answer belongs to what. Interrupt first.
@@ -136,6 +162,9 @@ export class Session extends EventEmitter {
     const sameTarget = this.#poster && this.#turn
       && (this.#turn.agent ?? 'claude') === agent
       && (this.#turn.cursorDir ?? null) === cursorDir
+      && (this.#turn.codexDir ?? null) === codexDir
+      && (this.#turn.inference?.url ?? null) === (inference?.url ?? null)
+      && (this.#turn.inference?.contextWindow ?? null) === (inference?.contextWindow ?? null)
       && this.#turn.permission_mode === (turn.permission_mode || 'default')
       && this.#turn.model === (turn.model || null)
       && this.#turn.effort === (turn.effort || null)
@@ -157,7 +186,9 @@ export class Session extends EventEmitter {
       const previous = this.#turn?.agent ?? 'claude';
       if (previous !== agent) this.sessionId = turn.session_id || null;
       else if (turn.session_id) this.sessionId = turn.session_id;
-      this.#turn = { agent, cursorDir, permission_mode: turn.permission_mode || 'default', model: turn.model || null, effort: turn.effort || null, auth: turn.auth ?? undefined, ...account, mcp: mcp.key, mcpServers: mcp.servers, browser, sandbox: sandbox.info, cwd: sandbox.cwd, allowed };
+      // a session Codex has already said it cannot find is not asked for again
+      if (this.sessionId && this.#lost.has(this.sessionId)) this.sessionId = null;
+      this.#turn = { agent, cursorDir, codexDir, inference, permission_mode: turn.permission_mode || 'default', model: turn.model || null, effort: turn.effort || null, auth: turn.auth ?? undefined, ...account, mcp: mcp.key, mcpServers: mcp.servers, browser, sandbox: sandbox.info, cwd: sandbox.cwd, allowed };
       this.#poster = new CallbackPoster({
         url: turn.callback.url,
         token: turn.callback.token,
@@ -165,8 +196,8 @@ export class Session extends EventEmitter {
         flushInterval: this.#config.flushInterval,
         log: this.#log,
       });
-      // Cursor's prompt is the turn's text, which warm does not have yet.
-      if (agent === 'cursor') return false;
+      // Cursor's and Codex's prompt is the turn's text, which warm does not have yet.
+      if (agent !== 'claude') return false;
       this.#start();
       return true;
     }
@@ -184,6 +215,7 @@ export class Session extends EventEmitter {
 
     this.state = 'running';
     if (this.#turn.agent === 'cursor') this.#startCursor(turn.text);
+    else if (this.#turn.agent === 'codex' || this.#turn.agent === 'local') this.#startCodex(turn.text);
     else this.#write({ type: 'user', message: { role: 'user', content: [{ type: 'text', text: turn.text }] } });
     this.emit('turn', turn.text);
 
@@ -254,6 +286,7 @@ export class Session extends EventEmitter {
     this.#clearIdleTimer();
     this.#stopProcess();
     removeBrowserFiles(this.key);
+    removeCodexProfile(this.key, this.#codexHome);
     if (this.#poster) await this.#poster.drain();
   }
 
@@ -353,6 +386,46 @@ export class Session extends EventEmitter {
     try { child.stdin.end(); } catch {}
   }
 
+  /**
+   * Codex's exec mode, for the person's ChatGPT plan or key and for the local agent: the
+   * conversation's profile is written, then one process takes the prompt on stdin and ends
+   * with the turn. A slash command of the project becomes the instruction to follow that skill.
+   */
+  #startCodex(text) {
+    const turn = this.#turn;
+    const local = turn.agent === 'local';
+    const bin = this.#config.codexBin || 'codex';
+    const cwd = turn.cwd ?? this.#config.workspaceDir;
+    const home = this.#config.home || process.env.HOME || homedir();
+    const dir = codexHome({ codexDir: turn.codexDir, home, local });
+    if (!dir) throw new BridgeError(422, 'this account has no place in the workspace');
+
+    const servers = { ...(turn.mcpServers ?? {}) };
+    const browser = turn.browser ? browserServer(this.key, turn.browser, this.#config) : null;
+    const profile = writeCodexProfile(this.key, { dir, local, mode: turn.permission_mode, cwd, home, inference: turn.inference, mcpServers: servers, browser });
+    this.#codexHome = dir;
+
+    const args = codexArgs({ sessionId: this.sessionId, permissionMode: turn.permission_mode, model: turn.model, effort: turn.effort, profile, local });
+    this.#log(`spawn ${bin} ${args.join(' ')}`);
+
+    this.#codex = new CodexEvents({ cwd, local, contextWindow: turn.inference?.contextWindow ?? null });
+
+    const child = this.#spawn(bin, args, {
+      cwd,
+      env: codexEnv(process.env, { codexDir: turn.codexDir, home, apiKey: turn.apiKey, local }),
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+    this.#watch(child);
+
+    // what Studio adds goes with the first message of a session; a resumed one already has it
+    const first = !this.sessionId;
+    expandSkillCommand(text, cwd).catch(() => text).then((prompt) => {
+      if (this.#process !== child) return;
+      const context = first && this.#config.studioAgents !== false ? `${codexPrompt({ browser: turn.browser, sandbox: turn.sandbox })}\n\n` : '';
+      try { child.stdin.end(context + prompt); } catch {}
+    });
+  }
+
   #watch(child) {
     this.#process = child;
     this.#stderr = '';
@@ -427,10 +500,18 @@ export class Session extends EventEmitter {
       return;
     }
 
-    const events = this.#turn?.agent === 'cursor' ? normalizeCursor(line) : normalize(line);
+    const agent = this.#turn?.agent ?? 'claude';
+    const events = agent === 'cursor' ? normalizeCursor(line) : (agent === 'codex' || agent === 'local') ? this.#codex.normalize(line) : normalize(line);
 
     for (const event of events) {
       if (event.type === 'init' && event.session_id) this.sessionId = event.session_id;
+      // Codex names neither the model nor the sign-in it runs on: Studio chose both
+      if (event.type === 'init' && (agent === 'codex' || agent === 'local')) {
+        event.model = this.#turn.model;
+        event.permission_mode = this.#turn.permission_mode;
+        event.api_key_source = agent === 'local' ? null : (this.#turn.apiKey ? 'CODEX_API_KEY' : 'none');
+      }
+      if (event.type === 'result' && (agent === 'codex' || agent === 'local')) event.session_id = this.sessionId;
       // what runs in the background keeps the process alive past the idle time (see #armIdleTimer)
       if (event.type === 'task' && event.task_id) {
         if (event.phase === 'started') this.#background.add(event.task_id);
@@ -445,7 +526,7 @@ export class Session extends EventEmitter {
     }
 
     if (events.length) this.#emitEvents(events);
-    if (events.some((event) => event.type === 'result') && this.#turn?.agent !== 'cursor') this.#askUsage();
+    if (events.some((event) => event.type === 'result') && agent === 'claude') this.#askUsage();
   }
 
   /** At most once a minute per conversation: the CLI asks claude.ai each time. */
@@ -499,7 +580,15 @@ export class Session extends EventEmitter {
     this.#clearIdleTimer();
 
     if (wasBusy) {
-      const message = explainExit({ code, signal, error, stderr: this.#stderr, name: this.#turn?.agent === 'cursor' ? 'Cursor' : 'Claude Code' });
+      const agent = this.#turn?.agent ?? 'claude';
+      // Codex's own last words first (not signed in, a session it lost), then the common cases
+      const said = !error && (agent === 'codex' || agent === 'local') ? codexReason(stripAnsi(this.#stderr), { local: agent === 'local' }) : null;
+      const message = said ?? explainExit({ code, signal, error, stderr: this.#stderr, name: AGENT_NAMES[agent] ?? 'Claude Code' });
+      // a session the CLI no longer has is not resumed again: the next message starts from here
+      if (this.sessionId && /no rollout found|no (session|thread|conversation) found/i.test(this.#stderr)) {
+        this.#lost.add(this.sessionId);
+        this.sessionId = null;
+      }
       this.#log(`claude ended the turn early (code ${code}, signal ${signal}${error ? `, ${error.message}` : ''}): ${message}`);
       this.#emitEvents([
         { type: 'error', code: 'process_exit', message },
@@ -536,6 +625,24 @@ export class Session extends EventEmitter {
 
 const STDERR_TAIL = 4000;
 
+/** What a conversation can run on. */
+const AGENTS = ['claude', 'cursor', 'codex', 'local'];
+const AGENT_NAMES = { claude: 'Claude Code', cursor: 'Cursor', codex: 'Codex', local: 'The local agent' };
+
+/**
+ * Ask the inference server to load a model before its first turn: an empty request does only
+ * that. Nothing waits for it and nothing depends on it.
+ */
+function preloadModel(url, model, log = () => {}) {
+  if (typeof fetch !== 'function') return;
+  fetch(`${url}/api/generate`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ model }),
+    signal: AbortSignal.timeout(120_000),
+  }).then((response) => response.arrayBuffer()).catch((error) => log(`preload of ${model}: ${error?.message ?? error}`));
+}
+
 /**
  * What the CLI says when it gives up is meant for a terminal: the known cases
  * become a sentence the person can act on, the rest keep the CLI's last words.
@@ -553,6 +660,8 @@ const EXIT_REASONS = [
     'The previous Claude session for this conversation no longer exists in the workspace, so it could not be resumed.'],
   [/cannot be used with root\/sudo/i,
     '"Bypass permissions" cannot be used while Claude runs as root. Pick another permission mode.'],
+  [/no rollout found|no (session|thread) found/i,
+    'The previous session of this conversation is no longer on the server, so it could not be resumed. Send the message again: it starts from here.'],
   [/model.*(not found|not available|invalid|does not exist)|(invalid|unknown) model/i,
     'The selected model is not available for this account. Pick another model and resend the message.'],
   [/ENOSPC|no space left on device/i,

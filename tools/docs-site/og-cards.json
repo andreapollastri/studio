@@ -132,6 +132,12 @@
         "path": "/docs/how-it-works/"
     },
     {
+        "slug": "local-inference",
+        "title": "Local inference",
+        "kicker": "Docs · Set up",
+        "path": "/docs/local-inference/"
+    },
+    {
         "slug": "passwords-and-drive",
         "title": "Password manager",
         "kicker": "Docs · Tools",

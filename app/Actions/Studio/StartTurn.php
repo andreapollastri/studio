@@ -2,8 +2,10 @@
 
 namespace App\Actions\Studio;
 
+use App\Agents\Agent;
 use App\Enums\ConversationStatus;
 use App\Events\ConversationUpdated;
+use App\Inference\Inference;
 use App\Jobs\SendTurn;
 use App\Models\Conversation;
 use App\Models\Message;
@@ -43,6 +45,9 @@ final class StartTurn
                 : __('This conversation\'s sandbox is gone: start a new conversation to go on.'));
         }
 
+        // An agent that has nothing to run on says so here, in words, before a turn fails on it.
+        $this->ensureAgent($conversation);
+
         // One turn at a time on the agent: keep the next message here and send it when free.
         if ($conversation->isBusy()) {
             if ($this->queue($conversation, $text)) {
@@ -60,6 +65,23 @@ final class StartTurn
         }
 
         return $this->begin($conversation, $text);
+    }
+
+    /**
+     * Codex needs an account of the person's; the local agent needs the installation's
+     * inference switched on with a model. (Claude and Cursor say it themselves, in the turn.)
+     */
+    private function ensureAgent(Conversation $conversation): void
+    {
+        $agent = $conversation->runsOn();
+
+        if ($agent === Agent::Local && ! app(Inference::class)->ready()) {
+            throw new InvalidArgumentException(__('Local inference is not available on this server right now. Choose another agent in Model & mode, or ask an administrator: Administration → Local inference says what is missing.'));
+        }
+
+        if ($agent === Agent::Codex && ! $conversation->user->hasCodex()) {
+            throw new InvalidArgumentException(__('Codex has no account to run on: connect your ChatGPT plan or an OpenAI API key in Settings → Accounts, or choose another agent in Model & mode.'));
+        }
     }
 
     /**

@@ -23,9 +23,10 @@ export function loadConfig(env = process.env) {
     linger: Number(env.SSH_GATEWAY_LINGER ?? 1800) * 1000,
     replayChars: Number(env.SSH_GATEWAY_REPLAY_CHARS || 200_000),
     log: env.SSH_GATEWAY_LOG !== '0',
-    // The person's `claude auth login` and `agent login` go through the privileged helper, as their Linux user.
+    // The person's `claude auth login`, `agent login` and `codex login` go through the privileged helper, as their Linux user.
     loginCommand: loginCommand(env.SSH_GATEWAY_HELPER || '/usr/local/sbin/studio-admin', env.SSH_GATEWAY_HELPER_SUDO !== '0'),
     cursorLoginCommand: cursorLoginCommand(env.SSH_GATEWAY_HELPER || '/usr/local/sbin/studio-admin', env.SSH_GATEWAY_HELPER_SUDO !== '0'),
+    codexLoginCommand: codexLoginCommand(env.SSH_GATEWAY_HELPER || '/usr/local/sbin/studio-admin', env.SSH_GATEWAY_HELPER_SUDO !== '0'),
     loginTimeout: Number(env.SSH_GATEWAY_LOGIN_TIMEOUT || 600) * 1000,
     // The Terminal's Develop mode: a shell on a project's site, as its user, through the same helper.
     siteShellCommand: siteShellCommand(env.SSH_GATEWAY_HELPER || '/usr/local/sbin/studio-admin', env.SSH_GATEWAY_HELPER_SUDO !== '0'),
@@ -57,4 +58,9 @@ function loginCommand(helper, sudo) {
 function cursorLoginCommand(helper, sudo) {
   // dir: the config folder of one of the person's Cursor subscriptions (.cursor, .cursor-<slug>); the default one goes unsaid
   return (handle, cols, rows, dir = '.cursor') => [...(sudo ? ['sudo', '-n', helper] : [helper]), 'cursor-login', handle, String(cols), String(rows), ...(dir === '.cursor' ? [] : [dir])];
+}
+
+function codexLoginCommand(helper, sudo) {
+  // dir: the folder of one of the person's ChatGPT sign-ins (.codex, .codex-<slug>); the default one goes unsaid
+  return (handle, cols, rows, dir = '.codex') => [...(sudo ? ['sudo', '-n', helper] : [helper]), 'codex-login', handle, String(cols), String(rows), ...(dir === '.codex' ? [] : [dir])];
 }

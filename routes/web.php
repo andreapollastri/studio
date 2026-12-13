@@ -9,6 +9,7 @@ use App\Http\Controllers\ConversationImageController;
 use App\Http\Controllers\DatabaseTransferController;
 use App\Http\Controllers\DoorController;
 use App\Http\Controllers\DriveFileController;
+use App\Http\Controllers\EditorCompletionController;
 use App\Http\Controllers\SiteLoginController;
 use App\Http\Controllers\SshFileController;
 use App\Http\Controllers\WorkspaceFileController;
@@ -16,6 +17,7 @@ use App\Infrastructure\Git\Forges;
 use App\Livewire\Admin\AuditLog as AdminAuditLog;
 use App\Livewire\Admin\Connectors as AdminConnectors;
 use App\Livewire\Admin\Domains as AdminDomains;
+use App\Livewire\Admin\LocalInference as AdminLocalInference;
 use App\Livewire\Admin\Projects as AdminProjects;
 use App\Livewire\Admin\SingleSignOn as AdminSingleSignOn;
 use App\Livewire\Admin\System as AdminSystem;
@@ -73,6 +75,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('p/{project:slug}', Shell::class)->name('studio.show');
     Route::get('p/{project:slug}/c/{conversation}', Shell::class)->name('studio.conversation');
     Route::get('p/{project:slug}/c/{conversation}/images/{file}', ConversationImageController::class)->name('studio.conversation.image');
+    // What the editor suggests at the cursor, from the installation's own completion model
+    Route::post('editor/complete', EditorCompletionController::class)->middleware('throttle:240,1')->name('editor.complete');
     // A file of a workspace, from its Files tab
     Route::get('workspaces/{workspace:uuid}/download', WorkspaceFileController::class)->name('studio.files.download');
     // The rest of a project: its repository with the person's own account, the infrastructure and
@@ -113,6 +117,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('domains', AdminDomains::class)->name('domains');
         Route::get('system', AdminSystem::class)->name('system');
         Route::get('system/status', SystemStatusController::class)->name('system.status');
+        // Open models on this server: the runtime, the models that fit it, who may use them.
+        Route::get('inference', AdminLocalInference::class)->name('inference');
         // Single sign-on: the providers, how their people become accounts and with which role.
         Route::get('sso', AdminSingleSignOn::class)->middleware('password.confirm')->name('sso');
         // Who signed in, who tried, and who changed what (GDPR: retention, shortened addresses, pseudonyms).

@@ -17,6 +17,8 @@ export function loadConfig(env = process.env) {
     workspaceDir: resolve(env.WORKSPACE_DIR || process.cwd()),
     claudeBin: env.CLAUDE_BIN || 'claude',
     cursorBin: env.CURSOR_BIN || 'agent',
+    // Codex, for the person's ChatGPT plan or key and for the local agent on this server's own models
+    codexBin: env.CODEX_BIN || 'codex',
     // Seconds a finished session keeps its process alive for the next turn.
     idleTtl: Number(env.BRIDGE_IDLE_TTL || 600),
     // Milliseconds to coalesce text deltas before posting them to Studio.

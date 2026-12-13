@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Audit\AccessEventSubscriber;
+use App\Inference\Inference;
 use App\Infrastructure\Connectors;
 use App\Listeners\RecordSecurityEvents;
 use App\Models\User;
@@ -17,7 +18,8 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // one per request: what it read of the runtime (settings, models) serves the whole page
+        $this->app->scoped(Inference::class);
     }
 
     public function boot(): void

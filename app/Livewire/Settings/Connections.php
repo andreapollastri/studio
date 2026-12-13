@@ -2,10 +2,13 @@
 
 namespace App\Livewire\Settings;
 
+use App\Agents\Agent;
 use App\Claude\ClaudeLogin;
+use App\Codex\CodexLogin;
 use App\Cursor\CursorLogin;
 use App\Enums\ClaudeAuthMode;
 use App\Models\ClaudeAccount;
+use App\Models\CodexAccount;
 use App\Models\CursorAccount;
 use App\Models\ProjectGroup;
 use App\Models\ProjectPreference;
@@ -30,18 +33,36 @@ use Livewire\Component;
  * projects or a single project may use another (Projects). Cursor
  * subscriptions sit beside them: each is the person's own `agent login` in a
  * folder of their home (CursorLogin). Studio never holds that login either,
- * and a Cursor API key is not one of these accounts.
+ * and a Cursor API key is not one of these accounts. Codex accounts are the
+ * third kind: a ChatGPT plan signed in with OpenAI's own `codex login` in a
+ * folder of the person's home (CodexLogin), or an OpenAI API key, kept
+ * encrypted. The local model needs none: it is the installation's own.
  */
 #[Layout('layouts::app')]
 #[Title('Accounts')]
 class Connections extends Component
 {
-    /** claude, cursor, git or ssh */
+    /** claude, cursor, codex, git or ssh */
     #[Url]
     public string $tab = 'claude';
 
-    /** The agent new conversations start on: claude or cursor. */
+    /** The agent new conversations start on: claude, cursor, codex or local. */
     public string $agent = 'claude';
+
+    /** The Codex account being added: a ChatGPT plan (subscription) or an OpenAI API key. */
+    public string $new_codex_kind = CodexAccount::SUBSCRIPTION;
+
+    public string $new_codex_name = '';
+
+    /** An OpenAI API key, the only Codex credential Studio keeps. */
+    public string $new_codex_token = '';
+
+    /** uuid of the Codex account being edited */
+    public ?string $editing_codex = null;
+
+    public string $edit_codex_name = '';
+
+    public string $edit_codex_token = '';
 
     /** The Claude account being added: an API key or a subscription. */
     public string $new_kind = 'api_key';
@@ -362,6 +383,178 @@ class Connections extends Component
         Flux::toast(text: __(':account removed.', ['account' => $account->name]));
     }
 
+    /**
+     * A one-time ticket for the person's own `codex login` in their home on the server,
+     * in the folder of one of their ChatGPT plans; the page opens it in a terminal.
+     *
+     * @return array{ticket: string, url: string}|null
+     */
+    public function codexLoginTicket(?string $uuid = null): ?array
+    {
+        $account = $this->codexAccount($uuid);
+
+        if (! $account->isSubscription()) {
+            return null;
+        }
+
+        if (CodexLogin::onServer() && ! auth()->user()->ensureHandle()) {
+            Flux::toast(variant: 'danger', text: __('No free name could be found for your home on the server: ask an administrator.'));
+
+            return null;
+        }
+
+        return ['ticket' => Gateway::issueCodexLogin($account), 'url' => Gateway::url()];
+    }
+
+    /** Ask the Codex CLI whether a plan is signed in, and keep the answer. */
+    public function refreshCodex(CodexLogin $login, ?string $uuid = null, bool $quiet = false): void
+    {
+        $account = $this->codexAccount($uuid);
+
+        if (! $account->isSubscription()) {
+            return;
+        }
+
+        $status = $login->refresh($account);
+
+        if ($quiet) {
+            return;
+        }
+
+        match (true) {
+            $status['error'] !== null => Flux::toast(variant: 'danger', text: $status['error']),
+            $status['logged_in'] && $status['method'] === 'api_key' => Flux::toast(variant: 'warning', text: __('Codex is signed in there with an API key, not with a ChatGPT plan: sign in again, or add the key as an API key account.')),
+            $status['logged_in'] => Flux::toast(variant: 'success', text: __(':account is signed in with your ChatGPT plan.', ['account' => $account->name])),
+            default => Flux::toast(variant: 'warning', text: __('Not signed in to Codex yet.')),
+        };
+    }
+
+    /** Check every ChatGPT plan on page load, without a word. */
+    public function refreshCodexSubscriptions(CodexLogin $login): void
+    {
+        auth()->user()->codexAccounts()->where('kind', CodexAccount::SUBSCRIPTION)->get()
+            ->each(fn (CodexAccount $account) => $login->refresh($account));
+    }
+
+    public function logoutCodex(CodexLogin $login, string $uuid): void
+    {
+        $account = $this->codexAccount($uuid);
+        $login->logout($account);
+
+        Flux::toast(text: __('Signed out of :account.', ['account' => $account->name]));
+    }
+
+    /**
+     * Add a Codex account: an API key is checked for its shape and kept; a ChatGPT plan gets
+     * its folder and its uuid goes back to the page, which opens the sign-in for it.
+     */
+    public function addCodex(): ?string
+    {
+        $user = auth()->user();
+
+        $this->validate([
+            'new_codex_kind' => ['required', Rule::in([CodexAccount::SUBSCRIPTION, CodexAccount::API_KEY])],
+            'new_codex_name' => ['required', 'string', 'max:80', Rule::unique('codex_accounts', 'name')->where('user_id', $user->id)],
+            ...($this->new_codex_kind === CodexAccount::API_KEY ? ['new_codex_token' => $this->openAiKeyRules()] : []),
+        ], $this->openAiKeyMessages('new_codex_token'));
+
+        $subscription = $this->new_codex_kind === CodexAccount::SUBSCRIPTION;
+
+        $account = $user->codexAccounts()->create([
+            'name' => trim($this->new_codex_name),
+            'kind' => $this->new_codex_kind,
+            'token' => $subscription ? null : $this->new_codex_token,
+            // every account has a folder: the CLI keeps its sessions there, also on a key
+            'dir' => CodexAccount::freeDir($user),
+        ]);
+
+        $this->reset('new_codex_name', 'new_codex_token');
+
+        if (! $subscription) {
+            Flux::toast(variant: 'success', text: __('API key :account saved.', ['account' => $account->name]));
+
+            return null;
+        }
+
+        return $account->uuid;
+    }
+
+    public function editCodex(string $uuid): void
+    {
+        $account = $this->codexAccount($uuid);
+
+        $this->editing_codex = $account->uuid;
+        $this->edit_codex_name = $account->name;
+        $this->edit_codex_token = '';
+        $this->resetValidation();
+    }
+
+    public function saveCodex(): void
+    {
+        $account = $this->codexAccount($this->editing_codex);
+
+        $this->validate([
+            'edit_codex_name' => ['required', 'string', 'max:80', Rule::unique('codex_accounts', 'name')->where('user_id', $account->user_id)->ignore($account->id)],
+            ...(! $account->isSubscription() && $this->edit_codex_token !== '' ? ['edit_codex_token' => $this->openAiKeyRules()] : []),
+        ], $this->openAiKeyMessages('edit_codex_token'));
+
+        $account->name = trim($this->edit_codex_name);
+
+        if (! $account->isSubscription() && $this->edit_codex_token !== '') {
+            $account->token = $this->edit_codex_token;
+        }
+
+        $account->save();
+        $this->cancelCodex();
+
+        Flux::toast(variant: 'success', text: __('Saved.'));
+    }
+
+    public function cancelCodex(): void
+    {
+        $this->reset('editing_codex', 'edit_codex_name', 'edit_codex_token');
+        $this->resetValidation();
+    }
+
+    /** Remove a Codex account: a plan is signed out and its folder goes (the first one stays, signed out). */
+    public function removeCodex(CodexLogin $login, string $uuid): void
+    {
+        $account = $this->codexAccount($uuid);
+
+        try {
+            $login->forget($account);
+        } catch (ServerException $e) {
+            Flux::toast(variant: 'danger', text: __(':account could not be signed out on the server, so it stays: :error', ['account' => $account->name, 'error' => $e->getMessage()]));
+
+            return;
+        }
+
+        $account->delete();
+
+        Flux::toast(text: __(':account removed.', ['account' => $account->name]));
+    }
+
+    private function codexAccount(?string $uuid): CodexAccount
+    {
+        return auth()->user()->codexAccounts()->where('uuid', (string) $uuid)->firstOrFail();
+    }
+
+    /** @return list<mixed> */
+    private function openAiKeyRules(): array
+    {
+        // sk-ant-… is Anthropic's: it belongs to a Claude account
+        return ['required', 'string', 'min:20', 'max:2000', 'starts_with:sk-', 'not_regex:/^sk-ant-/'];
+    }
+
+    /** @return array<string, string> */
+    private function openAiKeyMessages(string $field): array
+    {
+        return [
+            $field.'.starts_with' => __('An OpenAI API key starts with sk-. For a ChatGPT plan add a subscription and sign in to Codex.'),
+            $field.'.not_regex' => __('That is an Anthropic key: add it as a Claude account.'),
+        ];
+    }
+
     private function cursorAccount(?string $uuid): CursorAccount
     {
         return auth()->user()->cursorAccounts()->where('uuid', (string) $uuid)->firstOrFail();
@@ -412,32 +605,51 @@ class Connections extends Component
 
     public function mount(): void
     {
-        $this->agent = auth()->user()->preferredAgent();
+        $this->agent = $this->startsOn();
+    }
+
+    /**
+     * What the page shows as this person's agent: their choice, and with no choice of their
+     * own the agent their conversations do start on (the installation's, or the one that can
+     * run: the local model for who has connected nothing).
+     */
+    private function startsOn(): string
+    {
+        $user = auth()->user();
+
+        return $user->agent !== null ? $user->preferredAgent() : Agent::startingFor($user)->value;
     }
 
     /** The default for this person's new conversations. A conversation can still switch. */
     public function updatedAgent(string $value): void
     {
-        if (! in_array($value, ['claude', 'cursor'], true)) {
-            $this->agent = auth()->user()->preferredAgent();
+        $offered = array_map(fn (Agent $agent) => $agent->value, Agent::offeredTo(auth()->user()));
+
+        if (! in_array($value, $offered, true)) {
+            $this->agent = $this->startsOn();
 
             return;
         }
 
         auth()->user()->forceFill(['agent' => $value])->save();
-        Flux::toast(text: __('New conversations start on :agent.', ['agent' => $value === 'cursor' ? 'Cursor' : 'Claude']));
+        Flux::toast(text: __('New conversations start on :agent.', ['agent' => Agent::of($value)->label()]));
     }
 
     public function render(): View
     {
         $user = auth()->user();
-        $this->tab = in_array($this->tab, ['claude', 'cursor', 'git', 'ssh'], true) ? $this->tab : 'claude';
+        $this->tab = in_array($this->tab, ['claude', 'cursor', 'codex', 'git', 'ssh'], true) ? $this->tab : 'claude';
 
         return view('livewire.settings.connections', [
             'user' => $user,
             'claudeAccounts' => $user->claudeAccounts()->orderBy('id')->get(),
             'claudeUsage' => $this->usage('claude_account_id'),
             'cursorAccounts' => $user->cursorAccounts()->orderBy('id')->get(),
+            'codexAccounts' => $user->codexAccounts()->orderBy('id')->get(),
+            'agents' => Agent::offeredTo($user),
+            // nothing to connect: the server has a model of its own, and this person may use it
+            'localReady' => Agent::Local->usableBy($user),
+            'localFirst' => $user->agent === null && Agent::preferredBy($user) === Agent::Local,
         ]);
     }
 }

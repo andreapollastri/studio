@@ -20,7 +20,7 @@ case "$cmd" in
     printf '{"ok":true,"app_url":"https://%s","path":"/srv/studio/workspaces/%s/.sandboxes/%s/c%s"}\n' "$host" "$1" "$2" "$3" ;;
   sandbox-delete)
     printf '{"ok":true}\n' ;;
-  claude-logout|claude-forget|cursor-logout|cursor-forget)
+  claude-logout|claude-forget|cursor-logout|cursor-forget|codex-logout|codex-forget)
     # what the helper said under PHP-FPM's ProtectSystem=full, before Studio's drop-in
     if [ "${FAKE_SIGN_OUT_FAIL:-}" = 1 ]; then
       printf '{"ok":false,"unexpected":true,"error":"studio-admin stopped (exit 1) at: chmod 755 \\"$(dirname \\"$f\\")\\""}\n'
@@ -35,6 +35,22 @@ case "$cmd" in
     else
       printf '{"ok":true,"logged_in":false,"email":null}\n'
     fi ;;
+  codex-status)
+    case "${FAKE_CODEX_METHOD:-none}" in
+      none) printf '{"ok":true,"logged_in":false,"method":null}\n' ;;
+      *) printf '{"ok":true,"logged_in":true,"method":"%s"}\n' "$FAKE_CODEX_METHOD" ;;
+    esac ;;
+  inference-status)
+    # FAKE_INFERENCE_GPUS: a JSON list of {name, vram_mb}; FAKE_INFERENCE_RAM_MB: the server's memory
+    printf '{"ok":true,"installed":%s,"active":%s,"enabled":%s,"running":false,"version":%s,"settings":null,"hardware":{"cpu":"AMD EPYC 7763","threads":%s,"ram_mb":%s,"gpus":%s,"disk_free_mb":%s}}\n' \
+      "${FAKE_INFERENCE_INSTALLED:-false}" "${FAKE_INFERENCE_INSTALLED:-false}" "${FAKE_INFERENCE_INSTALLED:-false}" \
+      "$([ "${FAKE_INFERENCE_INSTALLED:-false}" = true ] && echo '"0.41.2"' || echo null)" \
+      "${FAKE_INFERENCE_THREADS:-8}" "${FAKE_INFERENCE_RAM_MB:-32000}" "${FAKE_INFERENCE_GPUS:-[]}" "${FAKE_INFERENCE_DISK_MB:-200000}" ;;
+  inference-install|inference-pull)
+    if [ "${FAKE_INFERENCE_FAIL:-}" = 1 ]; then printf '{"ok":false,"error":"an install or a download is already running: one at a time"}\n'; exit 1; fi
+    printf '{"ok":true,"started":true,"unit":"studio-inference-task.service"}\n' ;;
+  inference-cancel|inference-configure|inference-uninstall)
+    printf '{"ok":true}\n' ;;
   claude-status)
     if [ "${FAKE_CLAUDE_METHOD:-none}" = none ]; then
       printf '{"ok":true,"logged_in":false,"auth_method":"none","status":{"authMethod":"none"}}\n'

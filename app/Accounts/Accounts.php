@@ -4,6 +4,7 @@ namespace App\Accounts;
 
 use App\Git\GitAccount;
 use App\Models\ClaudeAccount;
+use App\Models\CodexAccount;
 use App\Models\ConnectorAccount;
 use App\Models\CursorAccount;
 use App\Models\Project;
@@ -62,6 +63,18 @@ final class Accounts
         $accounts = $user->cursorAccounts()->orderBy('id')->get();
 
         return $accounts->first(fn (CursorAccount $account) => $account->signed_in) ?? $accounts->first();
+    }
+
+    /**
+     * The Codex account a conversation runs on: the first one that is ready (a
+     * subscription signed in, a key saved), otherwise the first. Like Cursor's, it
+     * is the person's own choice of agent, not the project's.
+     */
+    public static function codex(User $user): ?CodexAccount
+    {
+        $accounts = $user->codexAccounts()->orderBy('id')->get();
+
+        return $accounts->first(fn (CodexAccount $account) => $account->isUsable()) ?? $accounts->first();
     }
 
     /** @return Choice<ConnectorAccount>|null */

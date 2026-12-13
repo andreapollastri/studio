@@ -219,6 +219,17 @@ return [
     ],
 
     /*
+    | The same modes as the agents on Codex's command line read them (Codex, and the Local
+    | model): they cannot stop to ask, so each mode is a sandbox, not a question.
+    */
+    'codex_modes' => [
+        'default' => ['hint' => 'Reads, searches and answers in a read-only sandbox: this agent cannot stop to ask, so nothing changes'],
+        'acceptEdits' => ['hint' => 'Edits files and runs commands inside the workspace, in a sandbox that keeps the rest of the server out of reach'],
+        'auto' => ['hint' => 'No sandbox: it acts on its own wherever the workspace may, the network included'],
+        'plan' => ['hint' => 'Reads and proposes, changes nothing'],
+    ],
+
+    /*
     | What runs without asking in every mode but "plan", per role, beyond Claude Code's own
     | read-only commands (ls, cat, git status…): the everyday commands of a Laravel project
     | that change nothing outside the workspace. Each person adds their own with "Always
@@ -280,6 +291,17 @@ return [
         ['id' => 'claude-haiku-5-5', 'label' => 'Claude Haiku 5.5'],
         ['id' => 'gpt-5.6-sol', 'label' => 'GPT-5.6 Sol'],
         ['id' => 'gemini-3.8-flash', 'label' => 'Gemini 3.8 Flash'],
+    ],
+
+    /*
+    | Fallback Codex -m values when `codex debug models` is unavailable. An empty id
+    | leaves the account's default. Live availability follows the person's plan or key.
+    */
+    'codex_models' => [
+        ['id' => '', 'label' => 'Default'],
+        ['id' => 'gpt-6.3-astra', 'label' => 'GPT-6.3 Astra', 'hint' => 'Most capable'],
+        ['id' => 'gpt-6.2-sol', 'label' => 'GPT-6.2 Sol', 'hint' => 'Fast, for coding and everyday work'],
+        ['id' => 'gpt-6-luna', 'label' => 'GPT-6 Luna', 'hint' => 'Fast and affordable, for easier tasks'],
     ],
 
     // the quick model that writes a commit message from the changes (the wand of the Changes tab)

@@ -6,7 +6,7 @@ return [
     'nav' => 'Quickstart',
     'h1' => 'One server, one script',
     'description' => 'Install Studio on a fresh Ubuntu 24.04 or 26.04 VPS with one script and one wildcard DNS record: what it asks, what it installs, and where everything lands.',
-    'lead' => 'A fresh Ubuntu 24.04 or 26.04 VPS, a domain, an account on GitHub, GitLab, Bitbucket or Azure DevOps. The installer asks five questions and does the rest.',
+    'lead' => 'A fresh Ubuntu 24.04 or 26.04 VPS, a domain, an account on GitHub, GitLab, Bitbucket or Azure DevOps. The installer asks six questions (the last one optional: open models on the server itself) and does the rest.',
     'og' => ['title' => 'One server, one script', 'kicker' => 'Docs · Start'],
     'body' => function () { ?>
 
@@ -56,7 +56,7 @@ TXT, 'text', 'Open the dashboard') ?>
   Terms, which the operator of the installation accepts: see <a href="/docs/accounts/#setup-claude-terms">Anthropic's terms</a>.</p>
 
 <h3 id="watch-it-run">Watch it run</h3>
-<p>The five questions and the installation, as the installer prints them. Pick a step, or let them follow one another.</p>
+<p>The six questions and the installation, as the installer prints them. Pick a step, or let them follow one another.</p>
 <?= install_player(false) ?>
 
 <h3 id="quickstart-installs">What it installs</h3>

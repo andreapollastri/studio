@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Agents\Agent;
 use App\Enums\ConversationStatus;
 use App\Models\Concerns\HasPublicUuid;
 use Database\Factories\ConversationFactory;
@@ -20,7 +21,7 @@ use Illuminate\Support\Carbon;
  * @property int $workspace_id
  * @property int $user_id
  * @property string|null $title
- * @property string $agent claude or cursor
+ * @property string $agent claude, cursor, codex or local
  * @property string|null $agent_session_id
  * @property ConversationStatus $status
  * @property string $permission_mode
@@ -206,10 +207,19 @@ class Conversation extends Model
         return $this->title ?: __('New conversation');
     }
 
-    /** Claude or Cursor, as the chat names the agent in status lines and placeholders. */
+    /**
+     * What the conversation runs on. (Not agent(): Eloquent would read a method of the
+     * column's name as a relation.)
+     */
+    public function runsOn(): Agent
+    {
+        return Agent::of($this->getAttribute('agent'));
+    }
+
+    /** Claude, Cursor, Codex or the local model, as the chat names the agent in status lines and placeholders. */
     public function agentLabel(): string
     {
-        return $this->agent === 'cursor' ? 'Cursor' : 'Claude';
+        return $this->runsOn()->inSentence();
     }
 
     public function hasFollowUp(): bool

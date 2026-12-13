@@ -8,8 +8,8 @@ const terminalPy = fileURLToPath(new URL('../../bridge/src/terminal.py', import.
 
 /**
  * A person signing in to their own subscription: the official CLI
- * (`claude auth login`, or Cursor's `agent login`), run by the privileged
- * helper as the person, in their home, on a pseudo-terminal. The gateway only
+ * (`claude auth login`, Cursor's `agent login`, or Codex's `codex login`),
+ * run by the privileged helper as the person, in their home, on a pseudo-terminal. The gateway only
  * relays keystrokes and screen, like any terminal: the login lands in the
  * person's folder for that account and nothing of it is kept here or in Studio.
  *
@@ -31,6 +31,25 @@ const PROVIDERS = {
     place: 'This Cursor account has no place on the server.',
     command: (config) => config.cursorLoginCommand,
     label: 'cursor',
+    // development has no server home: the sign-in runs on this computer, in the subscription's folder
+    local: {
+      command: ['agent', 'login'],
+      env: (folder) => ({ NO_OPEN_BROWSER: '1', AGENT_CLI_CREDENTIAL_STORE: 'file', CURSOR_CONFIG_DIR: folder, XDG_CONFIG_HOME: folder }),
+      missing: 'Cursor CLI is not installed on this computer (agent was not found). Install it, then sign in again.\n',
+    },
+  },
+  'codex-login': {
+    dir: /^\.codex(-[a-z0-9]{1,40})?$/,
+    fallback: '.codex',
+    place: 'This ChatGPT account has no place on the server.',
+    command: (config) => config.codexLoginCommand,
+    label: 'codex',
+    local: {
+      // a code to type on OpenAI's page: nothing has to reach a port of this computer
+      command: ['codex', 'login', '--device-auth'],
+      env: (folder) => ({ CODEX_HOME: folder }),
+      missing: 'Codex is not installed on this computer (codex was not found). Install it (npm install -g @openai/codex), then sign in again.\n',
+    },
   },
 };
 export class LoginSession {
@@ -58,8 +77,8 @@ export class LoginSession {
   }
 
   start() {
-    if (this.#target.local && this.#target.kind === 'cursor-login') {
-      this.#startLocal();
+    if (this.#target.local && PROVIDERS[this.#target.kind]?.local) {
+      this.#startLocal(PROVIDERS[this.#target.kind]);
       return;
     }
 
@@ -86,11 +105,11 @@ export class LoginSession {
   }
 
   /**
-   * Development has no server home. `agent login` runs on this computer, in the
-   * subscription's folder, on the same terminal the page already shows.
+   * Development has no server home. The CLI's own sign-in (`agent login`, `codex login`)
+   * runs on this computer, in the subscription's folder, on the same terminal the page
+   * already shows.
    */
-  #startLocal() {
-    const provider = PROVIDERS['cursor-login'];
+  #startLocal(provider) {
     const dir = String(this.#target.dir ?? provider.fallback);
     if (!provider.dir.test(dir)) {
       this.#send({ type: 'error', message: provider.place });
@@ -103,22 +122,19 @@ export class LoginSession {
     const folder = join(home, dir);
     const path = [join(home, '.local', 'bin'), '/usr/local/bin', process.env.PATH].filter(Boolean).join(':');
 
-    this.#child = this.#spawn('python3', ['-I', terminalPy, String(cols), String(rows), 'agent', 'login'], {
+    this.#child = this.#spawn('python3', ['-I', terminalPy, String(cols), String(rows), ...provider.local.command], {
       env: {
         ...process.env,
         HOME: home,
         PATH: path,
-        NO_OPEN_BROWSER: '1',
-        AGENT_CLI_CREDENTIAL_STORE: 'file',
-        CURSOR_CONFIG_DIR: folder,
-        XDG_CONFIG_HOME: folder,
+        ...provider.local.env(folder),
       },
       stdio: ['pipe', 'pipe', 'pipe', 'pipe'],
     });
-    this.#log(`cursor login on this computer (user ${this.#target.user_id ?? '?'})`);
+    this.#log(`${provider.label} login on this computer (user ${this.#target.user_id ?? '?'})`);
     this.#follow({
       // exec of a missing program exits 127 and prints nothing, which leaves the page on an empty terminal
-      silentExit: 'Cursor CLI is not installed on this computer (agent was not found). Install it, then sign in again.\n',
+      silentExit: provider.local.missing,
     });
   }
 

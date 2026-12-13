@@ -1,4 +1,4 @@
-# Studio 2.5.0 — the documentation
+# Studio 2.6.0 — the documentation
 
 Source: https://studio.web.ap.it/
 
@@ -6,7 +6,7 @@ Source: https://studio.web.ap.it/
 
 URL: https://studio.web.ap.it/docs/accounts/
 
-Each person brings their own Claude subscription or API key, Cursor subscription, git accounts and SSH keys, stored encrypted and handed only to their own workspaces.
+Each person brings their own Claude subscription or API key, Cursor subscription, ChatGPT plan or OpenAI key for Codex, git accounts and SSH keys, stored encrypted and handed only to their own workspaces.
 
 Claude accounts
 
@@ -93,6 +93,61 @@ Cursor has not published a page that says, as Anthropic does for Claude Code, th
  platform. The CLI is documented for the machine it runs on, including a remote one, and its use draws on the
  subscription: that is the shape Studio follows. This is not legal advice: for an installation others will use, read
  Cursor's terms and, in doubt, ask Cursor.
+
+Codex accounts
+
+A conversation can run on OpenAI's Codex, chosen in Model & mode.
+ Settings → Accounts → Codex keeps your accounts, as many as you have, of two kinds:
+
+ A ChatGPT plan
+Add a Codex account → ChatGPT plan asks for a name and opens a terminal with
+ Codex's own codex login, running as you in your home on the server, in a folder of its own for that
+ plan (~/.codex for the first, ~/.codex-<name> for the others). A server has no
+ browser to come back to, so the CLI signs in with a device code: open the page the terminal prints, sign in with
+ the ChatGPT account of that plan, and type the one-time code there. The page shows the link as a button and the
+ code ready to copy; nothing is pasted into Studio. Your ChatGPT account has to allow it
+ (Settings → Security → Enable device code login there; in a workspace, its administrator).
+
+ An OpenAI API key
+From platform.openai.com → API keys. Studio keeps it encrypted and hands it
+ to Codex for your turns alone; the use is billed by the token on that account.
+
+Studio asks the CLI (codex login status) whether a plan is signed in, and that is all it knows. Codex
+ cannot stop to ask: each mode of Model & mode is a sandbox of its own (see
+ Model, effort, autopilot).
+
+OpenAI's terms
+
+Studio runs the unmodified Codex CLI that OpenAI publishes (codex login, codex login status,
+ codex logout, codex exec), installed from npm, and nothing stands between the person, that
+ binary and OpenAI. What that asks of everyone involved:
+
+ Each person authenticates with their own account, and their use is billed to them. A plan is
+ signed in with their own codex login in their own home; a key is their own. Studio never pays for,
+ resells or brokers OpenAI's models on anyone's behalf.
+
+ A plan is personal. One plan used by several people through Studio would be sharing the login.
+ For a team, a seat per person, or API keys.
+
+ Nothing in the CLI is modified. The login in every ~/.codex* folder is never read,
+ copied or logged by Studio, its bridge or its helper, and Claude Code is denied it by its policy. Codex's own
+ sandbox limits what it writes, not what it reads: like Cursor's CLI, it can read the rest of the same person's
+ home, their other sign-ins included.
+
+ Studio is an independent project, not affiliated with or endorsed by OpenAI. Codex and ChatGPT are
+ trademarks of OpenAI, named here to say what Studio runs.
+
+This is not legal advice: for an installation others will use, read
+ OpenAI's terms and, in doubt, ask OpenAI.
+
+The local model
+
+Nothing to add here. Where the administrators installed local inference, the
+ Local model shows among the agents of New conversations and of Model & mode: an open
+ model on the server itself, with no account and nothing that leaves the machine. A person with no account of
+ their own starts on it, so a workspace always has an agent; a person with accounts chooses it here to start every
+ conversation there, or reaches it for one conversation from the New menu and with Go local under
+ a chat. See Use it directly.
 
 Git accounts
 
@@ -798,19 +853,23 @@ Bypass mode is disabled in every workspace by the managed settings. A question l
 
 Model, effort, autopilot
 
-Each conversation chooses the agent (Claude or Cursor) and how it runs. Model & mode in the chat header opens the dialog; the choice applies from the next message. Claude keeps the conversation’s memory when you change model or mode; switching between Claude and Cursor starts the other CLI fresh.
+Each conversation chooses the agent (Claude, Cursor, Codex, or the Local model where the server has one) and how it runs. Model & mode in the chat header opens the dialog; the choice applies from the next message. An agent keeps the conversation’s memory when you change model or mode; switching agent starts the other CLI fresh.
 
 Model & mode. Agent, models from that agent, effort (Claude) and the permission mode of this conversation; below, the MCP servers and Studio tools this chat gets.
 
  SettingChoicesBecomes
 
- AgentClaude Code, or Cursor’s CLI on your Cursor subscriptionthe bridge’s agent for the turn
+ AgentClaude Code; Cursor’s CLI on your Cursor subscription; OpenAI’s Codex on your ChatGPT plan or API key; the Local model, an open model on the server itself, with no accountthe bridge’s agent for the turn
 
  Model (Claude)Loaded live from the workspace bridge: Anthropic’s Models API when the conversation uses an API key, else a Claude Code gateway cache if present, else Default plus the fable / opus / sonnet / haiku aliases. config/studio.php is the fallback and label hints when the bridge cannot list--model
 
  EffortDefault, low, medium, high, extra high (xhigh), max: how much Claude thinks before it answers. Cursor has no separate effort here--effort (Claude only)
 
  Model (Cursor)Loaded live with agent models for the signed-in Cursor account (Auto first). Your plan still decides what the CLI will accept; cursor_models in config/studio.php is only the fallback--model, with --approve-mcps and --sandbox disabled
+
+ Model (Codex)Loaded live from Codex’s own catalogue for the account (Default first); codex_models in config/studio.php is the fallback. Effort applies-m, model_reasoning_effort
+
+ Model (Local)The models installed on the server (Administration → Local inference); Server default follows the administrators’ choicethe model Ollama loads
 
  Ask before actionsClaude asks before edits and before commands it may not run on its own (below); on Cursor, ask mode--permission-mode default / Cursor --mode ask
 
@@ -819,6 +878,18 @@ Model & mode. Agent, models from that agent, effort (Claude) and the permission 
  AutopilotNo questions: Claude Code's classifier reviews each action before it runs; the turn goes to the end on its ownauto
 
  Plan onlyReads, reasons and proposes; changes nothingplan
+
+Codex and the Local model cannot stop to ask, so for them each mode is a sandbox of the CLI's own
+ instead of a question: Plan only and Ask before actions read, search and answer, and change nothing;
+ Ask, edits allowed edits files and runs commands inside the workspace, with the rest of the server out of
+ reach; Autopilot runs without a sandbox. They write their answer whole when it is ready, not letter by
+ letter.
+
+When a provider does not get through (an outage, a limit reached, a sign-in that expired) and the
+ server has local inference, the chat offers Continue on the local model:
+ the conversation goes on there, starting fresh. Without waiting for a failure, Go local under the chat's
+ title does the same at any time, and New → Conversation on the local model starts one there: see
+ Use it directly.
 
 Which modes a person may pick follows their role on the project: modes_by_role in
  config/studio.php; the role's starting mode is permission_mode. Bypass mode, the one with no review at all, is not offered and is disabled in
@@ -1285,6 +1356,8 @@ The installer writes /opt/studio/shared/.env, which every release links. The key
  STUDIO_UPDATE_STATE, STUDIO_UPDATE_REPOSITORYWhere the updater leaves its state (/var/lib/studio-update/state.json); the repository the release links point at
 
  STUDIO_HELPER, STUDIO_HELPER_SUDO, STUDIO_HELPER_TIMEOUTPath of studio-admin, whether to go through sudo, seconds a command may take (1200)
+
+ STUDIO_INFERENCE_URL, STUDIO_INFERENCE_TIMEOUT, STUDIO_INFERENCE_COMPLETION_TIMEOUTWhere the local models answer (http://127.0.0.1:11434, the Ollama the installer or Administration → Local inference puts on the server; another machine's works the same); seconds Studio waits for its API (5) and for a code completion (12). The models Studio suggests are config/inference.php
 
  STUDIO_BRIDGE_PORT_BASEBridges listen on 127.0.0.1 at base + workspace id (42000)
 
@@ -1994,7 +2067,7 @@ URL: https://studio.web.ap.it/
 
 One server, one script, one DNS record. Each person’s own AI agent writes, plans and ships the code of your Laravel projects; administrators decide, project by project, who sees and approves what.
 
-v2.5.0Single sign-on, passkeys and an audit log
+v2.6.0Single sign-on, passkeys and an audit log
  Your whole studioon one server.
 
  One server, one script, one DNS record. Studio puts your team’s Laravel projects in one place: each person’s own AI agent writes, plans and ships the code, and administrators decide, project by project, who sees and approves what. Previews, repositories, infrastructure, passwords and backups are there too — all you need is a browser.
@@ -2278,7 +2351,7 @@ root@vps:~# wget -qO- https://raw.githubusercontent.com/andreapollastri/studio/r
 
  Studio — one server for a team of Laravel workspaces
  Ubuntu 26.04 · amd64
-==> 1/5 · The domain
+==> 1/6 · The domain
  Every host of Studio hangs under one domain:
  studio.<domain> the dashboard
  <project>.<domain> the deploy branch of a project
@@ -2294,7 +2367,7 @@ Yes. Studio is open source under the MIT license: install it on as many servers 
 Does the team share one Claude account?
 No, and it must not. Every conversation drives the Claude Code signed in with that person’s own plan or key, inside that person’s workspace, billed to that person; a subscription is never shared between people. Running Claude Code for a team on your server is covered by Anthropic’s Commercial Terms, which the operator of the installation accepts. See Anthropic’s terms. The same holds for Cursor: each person signs in with their own subscription, never shared (Cursor’s terms).
 What do I need to install it?
-A fresh Ubuntu 24.04 or 26.04 server (amd64 or arm64, 4 GB of memory or more), a domain with one wildcard record pointing at it, and an account on GitHub, GitLab, Bitbucket Cloud or Azure DevOps. One script asks five questions and installs the rest in about ten minutes.
+A fresh Ubuntu 24.04 or 26.04 server (amd64 or arm64, 4 GB of memory or more), a domain with one wildcard record pointing at it, and an account on GitHub, GitLab, Bitbucket Cloud or Azure DevOps. One script asks six questions and installs the rest in about ten minutes.
 Which git hosts does it work with?
 All four, for everyone: GitHub, GitLab (gitlab.com or self-managed), Bitbucket Cloud and Azure DevOps. A project may live on any of them, and a workspace commits with your own account on the host of its repository.
 Can someone use Cursor instead of Claude?
@@ -2370,6 +2443,243 @@ What Maria and Claude said to each other, as the chat showed it:
  MariaPerfect, go ahead.
 
  ClaudeWorking on feature/US-014-date-filter. Before resetting the workspace database with the demo orders I'm asking you: php artisan migrate:fresh --seedAllowAlways allowDeny
+
+---
+
+# Your own AI agent, on your own server
+
+URL: https://studio.web.ap.it/docs/local-inference/
+
+Studio installs Ollama and open coding models on the server itself: an AI agent with no account anywhere, code completion in the editor, and nothing that leaves the machine. Which model for which CPU, GPU and RAM.
+
+Why run the model yourself
+
+ The data stays yours
+A model that runs on your server has no provider behind it. Nothing is sent, stored
+ or logged elsewhere, so there is no further data processor to add to your GDPR records, no transfer to a model
+ provider to justify and no retention policy of theirs to read: the code and the conversation never leave the machine you already answer for.
+
+ Always there
+When a provider does not answer (an outage, a limit reached, a sign-in that expired) the
+ chat offers Continue on the local model, and the work goes on.
+
+ Nothing to buy per seat
+Everyone on the server finds the Local model among the agents, with
+ nothing to connect. The cost is the server's.
+
+ Studio stands on its own
+With local inference a fresh installation has an agent before anyone has
+ connected an account: Claude, Cursor and Codex become choices, not requirements.
+
+Who it is for
+
+ Developers
+An agent that reads the repository, edits it and runs the tests when your plan is used up,
+ and code completion in the editor that costs nothing.
+
+ Agencies
+Clients under NDA, public bodies, health and finance: the answer to “where does our code go?”
+ is “nowhere”.
+
+ Hosting providers
+GPU servers with Studio and its models preinstalled: an AI workspace you can offer
+ without reselling anyone's API. The installer takes STUDIO_INFERENCE=yes.
+
+ Sysadmins
+One systemd service on the loopback, no open port, settings in a drop-in, updates with the
+ server's own, and an uninstall that takes it all away.
+
+Install it
+
+Two ways, the same result.
+
+ With Studio. The installer's sixth question, Local inference (optional), shows the
+ server's processor, memory and GPU and installs it when answered yes. It is off by default.
+
+ Later. Administration → Local inference → Install, on any server already running.
+
+Either way Studio installs Ollama as a service of its own, bound to
+ 127.0.0.1, and downloads the model that fits the server, plus a small one for the editor's code
+ completion where there is room for both. A model is a download of gigabytes: it goes on in the background, and the
+ page follows it.
+
+Terminal
+sudo -u studio php /opt/studio/current/artisan studio:inference # where things are
+sudo -u studio php /opt/studio/current/artisan studio:inference recommend # the model that fits this server
+sudo -u studio php /opt/studio/current/artisan studio:inference install # the runtime and that model
+
+The page
+
+ This server
+Threads, memory, every GPU with its own memory, and the free disk for models.
+
+ People can run conversations on the local models
+The switch. Off, the models stay on the server and
+ nobody is offered them.
+
+ New conversations start on the local model
+Off, a conversation starts on each person's own agent, and
+ on the local model for who has none. On, it starts on the local model for everyone who has not chosen another
+ in Settings → Accounts: see Use it directly.
+
+ Installed models
+What the runtime has, with size and context; Make default chooses the one
+ conversations start on; the bin removes one.
+
+ Models for coding
+The list below, each row marked with how it would run here: Runs on the
+ GPU, Runs on the CPU, GPU and CPU together: slower, Fits, but slow without a GPU,
+ Not for this server. One is Suggested for this server.
+
+ Another model of the Ollama library
+Any tag, by name. A conversation needs a model that can use tools;
+ the page says when one cannot.
+
+ Memory and speed
+The context every model is loaded with (64k by default, the least Ollama recommends
+ for a coding agent; memory grows with it), how long a model stays in memory, how many conversations it answers
+ at once, and the compact context that halves its memory.
+
+Which model for which server
+
+Open-weight models from known labs that call tools reliably, which is what an agent is made of. GPU
+ is the memory that keeps the model wholly on the GPU, the fast way; CPU only is the server memory
+ without one, and how it goes there. Sizes are the default 4-bit builds of the Ollama library, as of December 2026.
+
+Small VPS
+
+4–8 vCPU · 8–16 GB RAM · no GPU
+
+ModelGPUCPU onlyDownloadGood for
+qwen3.5:4b6 GB8 GB · usable3.4 GBExplanations, small edits, commit messages. Not for long tasks
+qwen3.5:9b12 GB16 GB · usable6.6 GBThe safe choice for a 16 GB server: everyday fixes and reviews
+mimo-v2.6:9b12 GB16 GB · usable6.6 GBSame size, trained for code and agent workflows
+
+Large VPS, or a 16 GB GPU
+
+8–16 vCPU · 24–32 GB RAM, or an RTX 4060 Ti 16 GB, RTX 5070 Ti, T4
+
+ModelGPUCPU onlyDownloadGood for
+gpt-oss:20b16 GB24 GB · usable14 GBCodex's own default open model: dependable tool calls, and a large VPS runs it without a GPU
+devstral-small-2:24b24 GB32 GB · slow15 GBBuilt for coding agents: explores a repository and edits several files. Wants a GPU
+
+One 24 GB GPU
+
+RTX 3090 / 4090, L4, A5000, or 32–48 GB RAM for the mixtures of experts
+
+ModelGPUCPU onlyDownloadGood for
+qwen3-coder:30b24 GB32 GB · usable19 GBThe coding specialist: fast on a 24 GB GPU, and the best choice for a 32 GB server without one
+qwen3.8:27b24 GB32 GB · slow18 GBThe strongest all-rounder on one 24 GB GPU: long multi-step tasks
+muse-glimmer:30b24 GB32 GB · slow18 GBTuned for tool use, long tasks and recovering from failures
+
+One 48 GB GPU
+
+A6000, L40S, 2 × 24 GB, or 64 GB RAM for the mixtures of experts
+
+ModelGPUCPU onlyDownloadGood for
+qwen4:35b-a3b48 GB64 GB · usable37 GBThe newest open model for coding and agents, with a 1M context
+
+GPU server
+
+80 GB and more: A100 / H100 80 GB, or several GPUs
+
+ModelGPUCPU onlyDownloadGood for
+gpt-oss:120b80 GB96 GB · slow65 GBDeeper reasoning on hard problems, on one 80 GB GPU
+devstral-2:123b96 GBnot advised75 GBMistral's full coding-agent model: two 48 GB GPUs or more
+qwen3-coder:480b320 GBnot advised290 GBThe flagship, for a multi-GPU server and a team that runs everything in house
+
+For the editor, on any of them
+
+next to the conversations' model
+
+ModelGPUCPU onlyDownloadGood for
+qwen2.5-coder:1.5b2 GB2 GB · quick1 GBCode completion on any server, without a GPU too
+qwen2.5-coder:7b6 GB6 GB4.7 GBBetter completions, whole blocks at a time: for a server with a GPU
+
+ Without a GPU a model answers at the pace of the processor. The small ones and the mixtures of experts (gpt-oss, qwen3-coder:30b, qwen4), which compute only a few billion parameters per token, stay usable; a dense model of 24 billion parameters and more takes minutes a turn. The page marks which is which on your server.
+
+The agent
+
+The Local model is one of the agents of Model & mode and of
+ Settings → Accounts. It is Codex's open-source harness pointed at the server's model,
+ so it works like an agent, not like a chat:
+
+ reads, searches and edits the repository, and runs its commands and tests;
+
+ resumes its session from one message to the next;
+
+ follows AGENTS.md and the repository's skills, started with /skill in the chat like any other;
+
+ uses the project's MCP servers, the repository's .mcp.json and Studio's browser;
+
+ writes the commit messages of the Changes tab when it is the agent you work with.
+
+It cannot stop to ask, so each mode is a sandbox: Plan only and Ask before actions read and answer
+ and change nothing; Ask, edits allowed edits and runs commands inside the workspace, with the rest of the
+ server out of reach; Autopilot runs without a sandbox.
+
+ What to expect. An open model on one server is not the best commercial agent. It is slower without a GPU, loses the thread sooner on long tasks, and writes its answer whole instead of letter by letter. On a 24 GB GPU the models above work through real tasks; on a small VPS they explain, review and make small edits. Keep your own account for the hard work and the local model for the rest, or for the day the other does not answer.
+
+Use it directly
+
+The local model is not only for emergencies. Work on it whenever you want, with or without an account anywhere.
+
+ With nothing connected
+It simply is your agent. No account to add, nothing to set up: the workspace
+ opens and every conversation starts on the server's model.
+
+ For one conversation
+New → Conversation on the local model, next to the usual one. A good
+ place for the code that should not go to a provider.
+
+ For the conversation that is open
+Go local, under the chat's title: one click, a
+ confirmation, and it goes on with the server's model. It starts fresh there, as with any change of agent.
+
+ For all of yours
+Settings → Accounts → New conversations → Local model. Your providers stay
+ connected, a choice away in the New menu and in Model & mode.
+
+ For the whole installation
+Administration → Local inference → New conversations start on the local
+ model. Studio works on its own model first: everyone who has not chosen another agent starts there, and
+ reaching a provider is each person's own, deliberate click. The setting for an agency whose rule is “the code
+ stays here unless someone decides otherwise”.
+
+When a provider does not get through
+
+A conversation whose turn failed on Claude, Cursor or Codex shows Continue on the local model. One click
+ and it goes on there: it starts fresh, so say where you were, and Model & mode switches it back whenever
+ you want.
+
+Code completion in the editor
+
+While you type in the Files tab, a small model suggests the rest of the line, or the
+ next few, in grey: Tab takes it, Esc leaves it. It reads the lines around the cursor, on the
+ server, and nothing else. Administration → Local inference → Code completion in the editor chooses the model;
+ Completion under the editor turns it off for you alone.
+
+Security and privacy
+
+ No port, no password to leak
+Ollama listens on 127.0.0.1 alone; the installer opens nothing
+ in the firewall. It has no password of its own: whoever can run commands on the server, the agents in the
+ workspaces included, can ask it for text, and nothing more.
+
+ No account, no key
+The local agent runs with no credential at all, in a folder of its own in the
+ person's home (~/.codex-local), apart from their Codex sign-ins.
+
+ Nothing leaves
+The only download is the model itself, from the Ollama library. Prompts and code go
+ from the workspace to the loopback and back.
+
+ Yours to remove
+Uninstall takes the service away, and the models too if you ask. Conversations
+ that ran on it stay, to read or to switch to another agent.
+
+Another machine can serve the models instead (a GPU box next to the server): STUDIO_INFERENCE_URL in
+ Studio's .env names its Ollama, and Studio uses what answers there.
 
 ---
 
@@ -2783,7 +3093,7 @@ Requires: Ubuntu 24.04 or 26.04 LTS (with sudo or Ubuntu
 
 Watch it run
 
-The five questions and the installation, as the installer prints them. Pick a step, or let them follow one another.
+The six questions and the installation, as the installer prints them. Pick a step, or let them follow one another.
 
 Click the terminal to skip to the end of a step. These are the installer’s own questions; the full walkthrough is in the Quickstart.
 
@@ -2792,7 +3102,7 @@ root@vps:~# wget -qO- https://raw.githubusercontent.com/andreapollastri/studio/r
 
  Studio — one server for a team of Laravel workspaces
  Ubuntu 26.04 · amd64
-==> 1/5 · The domain
+==> 1/6 · The domain
  Every host of Studio hangs under one domain:
  studio.<domain> the dashboard
  <project>.<domain> the deploy branch of a project
@@ -2993,9 +3303,10 @@ What is not committed yet: each file with an icon in the colour of its kind (PHP
  JS/TS, CSS, config, docs, images, data, scripts…), its name in the colour of what happened to it (modified, new,
  deleted and struck through, renamed, in conflict), and the lines it adds and removes with a five-block bar, as on
  GitHub. Stage and unstage, discard, commit (or Commit & push), amend the last commit. The wand in the
- message field has Claude write the message from the staged changes, or from every change: a quick model
- (STUDIO_COMMIT_MESSAGE_MODEL, Haiku) on your Claude account, apart from the conversation, in the
- style of the latest commits; edit it before committing. During a merge,
+ message field has your agent write the message from the staged changes, or from every change: a quick model
+ (STUDIO_COMMIT_MESSAGE_MODEL, Haiku) on your Claude account, your Codex account, or the server's own
+ local model when that is what you work with, apart from the conversation, in
+ the style of the latest commits; edit it before committing. During a merge,
  pick a side for each conflicting file or edit it and mark it resolved, then commit to conclude or abort.
 
  History
@@ -3650,6 +3961,26 @@ For whoever maintains Studio: set VERSION (2.1.0 today), add the release to CHAN
 URL: https://studio.web.ap.it/docs/whats-new/
 
 What Studio 2 brought: roles per project, the project as a hub, several Claude and git accounts, the agent’s browser, sandboxes, connectors, and the 2.4 releases.
+
+New in 2.6
+
+ Local inference
+Open models on the server itself, installed with Studio or from Administration → Local inference: an agent with no account anywhere, and nothing that leaves the machine. A list of coding models from a small VPS to a GPU server, each with the CPU, GPU and RAM it takes and how it would run on yours. See Local inference.
+
+ Local, directly
+Not only for emergencies: with nothing connected the local model is simply your agent; with a provider connected it is one click away (New → Conversation on the local model, Go local under a chat), your default in Settings → Accounts, or the whole installation's with one switch.
+
+ Continue on the local model
+When Claude, Cursor or Codex does not get through, the conversation goes on with the server's own model, one click away.
+
+ Code completion in the editor
+The Files tab suggests the rest of the line in grey while you type, from a small model on the server: Tab takes it.
+
+ Codex
+A third agent: OpenAI's Codex on your own ChatGPT plan (its official sign-in, in your home on the server) or OpenAI API key. See Codex accounts.
+
+ Any agent will do
+A workspace needs something to run on, not Claude in particular: an account of yours with any agent, or the server's local model.
 
 New in 2.5
 

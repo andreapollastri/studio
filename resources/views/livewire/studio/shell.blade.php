@@ -40,12 +40,22 @@
         <div class="flex items-center justify-between px-3 py-3">
             <flux:heading size="sm">{{ __('Conversations') }}</flux:heading>
             @can('chat', $project)
-                @if ($sandboxes)
+                @if ($sandboxes || $startOn !== [])
                     <flux:dropdown position="bottom" align="end">
                         <flux:button size="xs" icon="plus" icon:trailing="chevron-down" variant="subtle">{{ __('New') }}</flux:button>
                         <flux:menu>
                             <flux:menu.item icon="chat-bubble-left-right" wire:click="newConversation">{{ __('Conversation in my workspace') }}</flux:menu.item>
-                            <flux:menu.item icon="beaker" wire:click="newSandbox">{{ __('Conversation in a sandbox') }}</flux:menu.item>
+                            @if ($sandboxes)
+                                <flux:menu.item icon="beaker" wire:click="newSandbox">{{ __('Conversation in a sandbox') }}</flux:menu.item>
+                            @endif
+                            @if ($startOn !== [])
+                                <flux:menu.separator />
+                                @foreach ($startOn as $option)
+                                    <flux:menu.item :icon="$option === \App\Agents\Agent::Local ? 'cpu-chip' : 'sparkles'" wire:click="newConversation('{{ $option->value }}')">
+                                        {{ $option === \App\Agents\Agent::Local ? __('Conversation on the local model') : __('Conversation on :agent', ['agent' => $option->label()]) }}
+                                    </flux:menu.item>
+                                @endforeach
+                            @endif
                         </flux:menu>
                     </flux:dropdown>
                 @else
@@ -78,8 +88,8 @@
                     @if (in_array('git', $missing, true))
                         {{ __('Your workspace clones and pushes as you, with your own account on :host and the identity that goes with it.', ['host' => parse_url($project->repo_url, PHP_URL_HOST) ?: $project->repo_url]) }}
                     @endif
-                    @if (in_array('claude', $missing, true))
-                        {{ __('The chat runs Claude Code on your own subscription or API key.') }}
+                    @if (in_array('agent', $missing, true))
+                        {{ __('The chat runs an AI agent on your own account: Claude, Cursor or Codex, on a subscription or an API key.') }}
                     @endif
                 </flux:text>
                 <flux:button :href="route('connections.edit', in_array('git', $missing, true) ? ['tab' => 'git'] : [])" variant="primary" icon="link" wire:navigate>{{ __('Open Settings → Accounts') }}</flux:button>
@@ -91,10 +101,13 @@
                 @can('chat', $project)
                     <flux:heading size="lg">{{ __('Talk to the project') }}</flux:heading>
                     <flux:text class="max-w-md">
-                        {{ __('Every conversation runs in your workspace on the agent you choose, Claude or Cursor, with the Larapilot skills. Ask, approve, watch the preview next to it.') }}
+                        {{ __('Every conversation runs in your workspace on the agent you choose (Claude, Cursor, Codex, or this server\'s own model where it has one) with the Larapilot skills. Ask, approve, watch the preview next to it.') }}
                     </flux:text>
                     <div class="flex flex-wrap justify-center gap-2">
                         <flux:button variant="primary" icon="chat-bubble-left-right" wire:click="newConversation">{{ __('New conversation') }}</flux:button>
+                        @if (in_array(\App\Agents\Agent::Local, $startOn, true))
+                            <flux:button icon="cpu-chip" wire:click="newConversation('local')">{{ __('New on the local model') }}</flux:button>
+                        @endif
                         @if ($sandboxes)
                             <flux:button icon="beaker" wire:click="newSandbox">{{ __('New in a sandbox') }}</flux:button>
                         @endif

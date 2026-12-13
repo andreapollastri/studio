@@ -319,7 +319,7 @@ test('the wand fills the message with what Claude writes from the staged changes
     fakeGitClient();
 
     gitPane()
-        ->assertSee('Write it with Claude, from the staged changes')
+        ->assertSee('Write it with your AI agent, from the staged changes')
         ->call('suggestCommitMessage', 'staged')
         ->assertSet('gitError', null)
         ->assertSet('commitMessage', "Add a date range filter to orders\n\nThe back office lists orders between two dates.");

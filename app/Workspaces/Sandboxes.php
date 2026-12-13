@@ -235,7 +235,7 @@ final class Sandboxes
         }
 
         if ($conversation->isBusy()) {
-            throw new InvalidArgumentException(__(':agent is still working in the sandbox: wait for it, or interrupt it.', ['agent' => $conversation->agentLabel()]));
+            throw new InvalidArgumentException(__(':Agent is still working in the sandbox: wait for it, or interrupt it.', ['agent' => $conversation->agentLabel()]));
         }
     }
 

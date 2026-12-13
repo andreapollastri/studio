@@ -4,7 +4,7 @@
 --}}
 <div
     class="flex h-full min-h-0 w-full flex-col"
-    x-data="studioEditor(@js($this->editorScope()))"
+    x-data="studioEditor(@js($this->editorScope()), @js($this->completing()))"
     x-on:files-open="openFile($event.detail)"
     x-on:files-renamed="renamed($event.detail)"
     x-on:files-deleted="removed($event.detail)"
@@ -147,6 +147,15 @@
                 <span class="min-w-0 flex-1 truncate font-mono" x-text="active ?? ''"></span>
                 <span x-show="message" x-text="message"></span>
                 <span x-show="current()?.dirty" class="text-amber-600">{{ __('Unsaved') }}</span>
+                <button
+                    type="button"
+                    x-show="canComplete"
+                    x-cloak
+                    class="rounded px-1.5 py-0.5 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                    :class="completes ? 'text-zinc-700 dark:text-zinc-200' : 'text-zinc-400 line-through'"
+                    x-on:click="toggleCompletion()"
+                    title="{{ __('Code completion from this server\'s own model: Tab takes a suggestion, Esc leaves it. Click to turn it on or off for you.') }}"
+                >{{ __('Completion') }}</button>
                 <button
                     type="button"
                     class="rounded bg-zinc-900 px-2 py-0.5 text-white disabled:opacity-40 dark:bg-zinc-100 dark:text-zinc-900"

@@ -12,10 +12,15 @@
 #   4. asks for the git provider of this Studio (GitHub, GitLab, Bitbucket or Azure
 #      DevOps: the same ones Larapilot integrates with) and its address
 #   5. asks for that administrator's token there, with instructions, and verifies it
-#   6. installs the newest release of Studio, the latest published vX.Y.Z tag (the
+#   6. asks whether to install local inference too: open models that run on this server
+#      (Ollama), for an AI agent that needs no account anywhere. Off unless answered yes;
+#      Administration → Local inference installs it later just the same
+#   7. installs the newest release of Studio, the latest published vX.Y.Z tag (the
 #      head of main only while no release is published), in /opt/studio/releases/<tag>,
-#      with what it needs: Caddy, PHP, Composer, Node, Claude Code, the provider's CLI,
-#      MariaDB, PostgreSQL, redis
+#      with what it needs: Caddy, PHP, Composer, Node, the agents' command lines (Claude
+#      Code, Cursor, Codex), the provider's CLI, MariaDB, PostgreSQL, redis
+#
+# STUDIO_INFERENCE=yes (or no) answers the sixth question beforehand.
 #
 # Beta testers install the head of main instead, and keep following it:
 #   wget -qO- https://raw.githubusercontent.com/andreapollastri/studio/refs/heads/main/installer/install.sh | sudo STUDIO_CHANNEL=beta bash
@@ -32,6 +37,7 @@ trap 'printf "\n\033[1;31mERROR: the installer stopped at %s:%s\n  command: %s\n
 STUDIO_REPO=${STUDIO_REPO:-https://github.com/andreapollastri/studio.git}
 STUDIO_REF=${STUDIO_REF:-}          # a release tag (vX.Y.Z) to install instead of the newest one
 STUDIO_CHANNEL=${STUDIO_CHANNEL:-stable}   # stable: release tags · beta: the main branch (beta testers)
+STUDIO_INFERENCE=${STUDIO_INFERENCE:-}     # yes / no: install local inference without asking
 STUDIO_HOME=/opt/studio
 STUDIO_ETC=/etc/studio
 export STUDIO_HOME STUDIO_ETC
@@ -63,6 +69,13 @@ confirm() { # confirm "Question" -> 0 yes
     printf '%s [Y/n]: ' "$1"
     read -r ans < /dev/tty || true
     [[ -z "$ans" || "$ans" =~ ^[Yy] ]]
+}
+
+confirm_no() { # confirm_no "Question" -> 0 yes; Enter alone is no
+    local ans
+    printf '%s [y/N]: ' "$1"
+    read -r ans < /dev/tty || true
+    [[ "$ans" =~ ^[Yy] ]]
 }
 
 random_hex() { openssl rand -hex "${1:-16}"; }
@@ -187,7 +200,7 @@ printf '  Ubuntu %s · %s\n' "$VERSION_ID" "$(dpkg --print-architecture)"
 
 # ---------------------------------------------------------------- wizard -----
 
-say "1/5 · The domain"
+say "1/6 · The domain"
 note "Every host of Studio hangs under one domain:"
 note "  studio.<domain>             the dashboard"
 note "  <project>.<domain>          the deploy branch of a project"
@@ -199,7 +212,7 @@ while :; do
 done
 
 SERVER_IP=$(public_ip)
-say "2/5 · DNS"
+say "2/6 · DNS"
 note "Create this record at your DNS provider, then come back here:"
 printf '\n      \033[1m*.%s    A    %s\033[0m\n\n' "$DOMAIN" "$SERVER_IP"
 note "(a wildcard covers every project and preview; nothing else is needed)"
@@ -217,7 +230,7 @@ while :; do
     warn "not yet: $probe → ${got_probe:-nothing}, studio.$DOMAIN → ${got_studio:-nothing} (expected $SERVER_IP). DNS can take a few minutes."
 done
 
-say "3/5 · The first administrator"
+say "3/6 · The first administrator"
 choice=""   # set by ask
 ask ADMIN_NAME "Name"
 while :; do
@@ -228,7 +241,7 @@ done
 ADMIN_PASSWORD=$(generate_password)
 note "The password of this account is generated: the summary below shows it, save it."
 
-say "4/5 · The git provider"
+say "4/6 · The git provider"
 note "Studio works with ONE git provider, chosen now: every project is a repository there and"
 note "every person connects a token for it. The same forges Larapilot integrates with:"
 note "  1) GitHub      2) GitLab (gitlab.com or self-managed)      3) Bitbucket Cloud      4) Azure DevOps"
@@ -265,7 +278,7 @@ if [ "$GIT_PROVIDER" = azure ]; then
     GIT_URL=$API_BASE
 fi
 
-say "5/5 · Your $GIT_LABEL token"
+say "5/6 · Your $GIT_LABEL token"
 note "Studio clones and deploys project sites with the administrator's token, and creates"
 note "new repositories with it; every person later adds their own in Settings → Connections."
 token_help
@@ -277,6 +290,32 @@ while :; do
     if [ -n "$GIT_LOGIN" ]; then note "✓ the token belongs to $GIT_LOGIN"; break; fi
     warn "$GIT_LABEL did not accept that token"
 done
+
+say "6/6 · Local inference (optional)"
+note "Studio can run open models on this server itself: an AI agent with no account anywhere,"
+note "for when a provider is down, or for code that must not leave the server. It takes memory:"
+note "  8–16 GB RAM              small models: explanations, small edits, commit messages"
+note "  32 GB RAM, or a 16 GB GPU   models that work through a task as an agent"
+note "  a 24 GB GPU and more      the ones that come close to the commercial agents"
+SERVER_RAM_GB=$(awk '/^MemTotal:/ {printf "%d", ($2 + 524288) / 1048576}' /proc/meminfo 2>/dev/null || echo 0)
+SERVER_GPU=""
+if command -v nvidia-smi >/dev/null 2>&1; then
+    SERVER_GPU=$(nvidia-smi --query-gpu=name,memory.total --format=csv,noheader,nounits 2>/dev/null \
+        | awk -F', *' 'NF >= 2 {printf "%s%s (%d GB)", (n++ ? ", " : ""), $1, ($2 + 512) / 1024}' || true)
+fi
+note "This server: $(nproc 2>/dev/null || echo '?') threads · ${SERVER_RAM_GB} GB RAM · ${SERVER_GPU:-no NVIDIA GPU found}"
+case "$STUDIO_INFERENCE" in
+    yes|no) ;;
+    *)
+        if [ "$SERVER_RAM_GB" -lt 7 ] && [ -z "$SERVER_GPU" ]; then
+            note "Too little memory for a model here: Administration → Local inference installs it once the server grows."
+            STUDIO_INFERENCE=no
+        elif confirm_no "Install it now, with the model that fits this server? (later: Administration → Local inference)"; then
+            STUDIO_INFERENCE=yes
+        else
+            STUDIO_INFERENCE=no
+        fi ;;
+esac
 
 # The build: always the newest published release (the highest vX.Y.Z tag); the head of
 # main only while no release exists, or for beta testers (STUDIO_CHANNEL=beta)
@@ -313,9 +352,14 @@ elif [ "$STUDIO_REF" = main ]; then
 else
     note "Studio:        ${STUDIO_REF}, the newest release; updated every night to each new release"
 fi
-note "Claude Code:   installed unmodified; each person signs in with their own plan or key, billed to them."
-note "               Running it for a team is covered by Anthropic's Commercial Terms, which you accept as the operator:"
-note "               https://studio.web.ap.it/#setup-claude-terms"
+note "AI agents:     Claude Code, Cursor and Codex, installed unmodified; each person signs in with their own plan"
+note "               or key, billed to them. Running them for a team is under each provider's terms, which you"
+note "               accept as the operator: https://studio.web.ap.it/#setup-claude-terms"
+if [ "$STUDIO_INFERENCE" = yes ]; then
+    note "Local models:  Ollama on this server, with the model that fits it: no account, nothing leaves the server."
+else
+    note "Local models:  not now; Administration → Local inference installs them whenever you want."
+fi
 credentials_banner
 confirm "Saved them? Install now?" || die "aborted"
 
@@ -423,12 +467,28 @@ jq -n --arg c "$RELEASE_NAME" --arg cc "$STUDIO_COMMIT" --arg ch "$STUDIO_CHANNE
     '{current: $c, current_commit: $cc, current_dir: $c, channel: $ch, status: "installed", message: "Installed.", finished_at: $t, auto: true, upgrades: $u, system: {auto: true}}' > /var/lib/studio-update/state.json
 chmod 644 /var/lib/studio-update/state.json
 
+# Local inference, when the wizard was answered yes: the runtime and the model that fits this
+# server, as a unit of its own. A model is a download of gigabytes: it goes on after the
+# installer has ended, and Administration → Local inference follows it.
+if [ "$STUDIO_INFERENCE" = yes ]; then
+    say "Local inference"
+    if as_studio "php${STUDIO_PHP}" "$STUDIO_HOME/current/artisan" studio:inference install --model=recommended 2>&1 | sed 's/^/    /'; then
+        :
+    else
+        warn "local inference could not be started: install it from Administration → Local inference"
+    fi
+fi
+
 # ---------------------------------------------------------------- done -------
 
 printf '\n\033[1;32m  Studio %s is installed.\033[0m\n' "$RELEASE_NAME"
 credentials_banner
-note "Next: sign in, turn on two-factor in Settings → Security, add your own Claude account (a subscription"
-note "signed in to Claude Code, or an API key) in Settings → Accounts, then create the first project from Administration → Projects."
+note "Next: sign in, turn on two-factor in Settings → Security, connect your AI agent in Settings → Accounts"
+note "(Claude, Cursor or Codex: a subscription or an API key), then create the first project from Administration → Projects."
+if [ "$STUDIO_INFERENCE" = yes ]; then
+    note "Local inference: Ollama and its model are downloading in the background; Administration → Local inference"
+    note "shows how far they are. Once there, everyone finds the Local model among the agents, with nothing to connect."
+fi
 note "Updates: every night to the newest release (Administration → System, or  sudo studio-update apply),"
 note "         and every package on the server to its newest version an hour before (sudo studio-update system)."
 printf '\n'
