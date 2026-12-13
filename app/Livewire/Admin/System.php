@@ -4,12 +4,14 @@ namespace App\Livewire\Admin;
 
 use App\Audit\Audit;
 use App\Livewire\Concerns\CreatesSshKeys;
+use App\Models\Domain;
 use App\Models\Project;
 use App\Models\SshKey;
 use App\Server\DashboardVisibility;
 use App\Server\PhpVersions;
 use App\Server\SecurityPolicy;
 use App\Server\ServerException;
+use App\Server\StudioDomain;
 use App\Server\Updates;
 use App\Support\SecurityLog;
 use Flux\Flux;
@@ -22,8 +24,9 @@ use Livewire\Attributes\Title;
 use Livewire\Component;
 
 /**
- * The installation itself: its release and updates, its SSH keys and the
- * projects they are shared with, and the git hosts.
+ * The installation itself: its release and updates, its domain, the dashboard's
+ * address and the certificates, its SSH keys and the projects they are shared
+ * with, and the git hosts.
  */
 #[Layout('layouts::app')]
 #[Title('System · Administration')]
@@ -42,8 +45,23 @@ class System extends Component
     /** Every package on the server to its newest version, every night. */
     public bool $serverAutomatic = true;
 
-    /** Whether studio.<domain> shows its sign-in page to anyone; the switch on the page. */
+    /** Whether the dashboard shows its sign-in page to anyone; the switch on the page. */
     public bool $visible = true;
+
+    /** The domain Studio would move to: the field of its form. */
+    public string $newDomain = '';
+
+    /** The address the dashboard would answer at: the field of its form. */
+    public string $newDashboard = '';
+
+    /**
+     * The certificates Caddy keeps, once the page asked root's helper for them; null until then.
+     *
+     * @var list<array{host: string, days: int, state: string, served: bool, expires_at: string|null, issuer: string|null}>|null
+     */
+    public ?array $certificateList = null;
+
+    public ?string $certificateListError = null;
 
     /** Who must have two-factor authentication set up: off, admins or all (SecurityPolicy). */
     public string $twoFactor = SecurityPolicy::OFF;
@@ -99,6 +117,161 @@ class System extends Component
         Audit::action('settings.door-rotated');
 
         Flux::toast(variant: 'success', text: __('New link made: the previous one no longer opens Studio.'));
+    }
+
+    /** The certificates, asked after the page is drawn: the helper asks Studio about every host Caddy keeps one for. */
+    public function loadCertificates(): void
+    {
+        abort_unless(auth()->user()->isAdmin(), 403);
+
+        $domain = app(StudioDomain::class);
+
+        if (! $domain->managed()) {
+            $this->certificateList = [];
+
+            return;
+        }
+
+        try {
+            $this->certificateList = $domain->certificates();
+            $this->certificateListError = null;
+        } catch (ServerException $e) {
+            $this->certificateList = [];
+            $this->certificateListError = $e->getMessage();
+        }
+    }
+
+    /** The form that moves Studio to another domain, for whoever typed their password again. */
+    public function askDomain(): void
+    {
+        if ($this->passwordAgain()) {
+            return;
+        }
+
+        $this->newDomain = '';
+        $this->resetValidation('newDomain');
+        Flux::modal('change-domain')->show();
+    }
+
+    /** Studio, every site, preview and sandbox to another domain: root's studio-domain does it, as its own unit. */
+    public function changeDomain(): void
+    {
+        $domain = app(StudioDomain::class);
+        $from = (string) config('studio.domain');
+        $to = $this->newDomain = strtolower(trim($this->newDomain));
+
+        $this->domainTask($domain, 'newDomain', fn () => $domain->whyNotDomain($to), function () use ($domain, $from, $to) {
+            $domain->change($to);
+            SecurityLog::record('domain.change-requested', ['from' => $from, 'to' => $to, 'by' => auth()->user()->email], 'notice');
+            Audit::action('settings.domain-change-requested', null, ['from' => $from, 'to' => $to]);
+            Flux::modal('change-domain')->close();
+            Flux::toast(variant: 'success', text: __('Studio is moving to :domain. This address stops answering: open the new one and sign in again.', ['domain' => $to]));
+        });
+    }
+
+    /** The form that gives the dashboard an address of its own. */
+    public function askDashboard(): void
+    {
+        if ($this->passwordAgain()) {
+            return;
+        }
+
+        $this->newDashboard = '';
+        $this->resetValidation('newDashboard');
+        Flux::modal('move-dashboard')->show();
+    }
+
+    /** The dashboard alone at another host; the sites, previews and sandboxes stay where they are. */
+    public function moveDashboard(): void
+    {
+        $this->dashboardTo($this->newDashboard = strtolower(trim($this->newDashboard)), 'newDashboard');
+    }
+
+    /** The dashboard back at studio.<domain>. */
+    public function resetDashboard(): void
+    {
+        $this->dashboardTo(StudioDomain::defaultDashboardHost(), 'dashboardReset');
+    }
+
+    /** @param  string  $field  where what is wrong is said: the form's field, or under the button that asked */
+    private function dashboardTo(string $to, string $field): void
+    {
+        $domain = app(StudioDomain::class);
+        $from = StudioDomain::dashboardHost();
+
+        $this->domainTask($domain, $field, fn () => $domain->whyNotDashboard($to), function () use ($domain, $from, $to) {
+            $domain->moveDashboard($to);
+            SecurityLog::record('dashboard.move-requested', ['from' => $from, 'to' => $to, 'by' => auth()->user()->email], 'notice');
+            Audit::action('settings.dashboard-move-requested', null, ['from' => $from, 'to' => $to]);
+            Flux::modal('move-dashboard')->close();
+            Flux::toast(variant: 'success', text: __('The dashboard is moving to :host. This address stops answering: open the new one and sign in again.', ['host' => $to]));
+        });
+    }
+
+    /** A new certificate for a host Studio serves: Caddy forgets the one it keeps and asks for another. */
+    public function renewCertificate(string $host): void
+    {
+        $domain = app(StudioDomain::class);
+        $host = strtolower(trim($host));
+
+        $this->domainTask($domain, 'certificates', fn (): ?string => preg_match(Domain::PATTERN, $host) === 1 ? null : (string) __('That is not a host name.'), function () use ($domain, $host) {
+            $domain->renew($host);
+            Audit::action('settings.certificate-renewal-requested', null, ['host' => $host]);
+            Flux::toast(variant: 'success', text: __('A new certificate for :host is on its way. Caddy restarts for it: open terminals and live previews reconnect.', ['host' => $host]));
+        });
+    }
+
+    /**
+     * One of the three things that reach root's studio-domain: for an administrator who typed
+     * their password again, on a server installation, once Studio's own checks pass ($why says
+     * what is wrong, on $field). What the helper refuses is said on the field too.
+     *
+     * @param  callable(): (string|null)  $why
+     */
+    private function domainTask(StudioDomain $domain, string $field, callable $why, callable $start): void
+    {
+        abort_unless(auth()->user()->isAdmin(), 403);
+
+        if ($this->passwordAgain()) {
+            return;
+        }
+
+        $this->resetValidation($field);
+
+        if (! $domain->managed()) {
+            $this->addError($field, __('The domain and the certificates are the server\'s. This Studio is a local installation.'));
+
+            return;
+        }
+
+        if (($reason = $why()) !== null) {
+            $this->addError($field, $reason);
+
+            return;
+        }
+
+        try {
+            $start();
+            $this->dispatch('domain-task-started');
+        } catch (ServerException $e) {
+            $this->addError($field, $e->getMessage());
+        }
+    }
+
+    /**
+     * These reach root: the password again, as for the SSH terminal, for as long as that page
+     * would take it. True when the person was sent to type it; they come back to this section.
+     */
+    private function passwordAgain(): bool
+    {
+        if (time() - (int) session('auth.password_confirmed_at', 0) < (int) config('auth.password_timeout', 10800)) {
+            return false;
+        }
+
+        session()->put('url.intended', route('admin.system').'#domain');
+        $this->redirect(route('password.confirm'));
+
+        return true;
     }
 
     public function updatedAutomatic(bool $on): void
@@ -284,6 +457,42 @@ class System extends Component
         });
     }
 
+    /**
+     * Where the dashboard is, or is about to be, after the task: the address to open once this one
+     * stops answering. Null for a certificate, which moves nothing.
+     *
+     * @param  array<string, mixed>  $task
+     */
+    private function destination(array $task): ?string
+    {
+        $target = (string) ($task['target'] ?? '');
+
+        $host = match ($task['action'] ?? null) {
+            // before the switch the dashboard still has to follow the domain; after it, it has
+            StudioDomain::CHANGE => $target === strtolower((string) config('studio.domain')) ? StudioDomain::dashboardHost() : StudioDomain::dashboardHostOn($target),
+            StudioDomain::DASHBOARD => $target === 'default' ? StudioDomain::defaultDashboardHost() : $target,
+            default => null,
+        };
+
+        return $host === null || $host === '' ? null : 'https://'.$host.route('admin.system', absolute: false).'#domain';
+    }
+
+    /**
+     * A task that failed is said for a week: everything was put back, so it is news, not a state.
+     *
+     * @param  array<string, mixed>  $task
+     */
+    private function failedLately(array $task): bool
+    {
+        if (($task['status'] ?? null) !== 'failed') {
+            return false;
+        }
+
+        $finished = strtotime((string) ($task['finished_at'] ?? ''));
+
+        return $finished === false || $finished > now()->subWeek()->getTimestamp();
+    }
+
     private function guard(Updates $updates, callable $action): void
     {
         abort_unless(auth()->user()->isAdmin(), 403);
@@ -307,6 +516,8 @@ class System extends Component
         $updates = app(Updates::class);
         $state = $updates->state();
         $visibility = app(DashboardVisibility::class);
+        $studioDomain = app(StudioDomain::class);
+        $domainTask = $studioDomain->state();
 
         return view('livewire.admin.system', [
             'managed' => $updates->managed(),
@@ -321,6 +532,12 @@ class System extends Component
             'projectCount' => Project::query()->count(),
             'php' => app(PhpVersions::class),
             'domain' => (string) config('studio.domain'),
+            'dashboardHost' => StudioDomain::dashboardHost(),
+            'dashboardDefault' => StudioDomain::dashboardHost() === StudioDomain::defaultDashboardHost(),
+            'domainTask' => $domainTask,
+            'domainRunning' => ($domainTask['status'] ?? null) === 'running',
+            'domainFailed' => $this->failedLately($domainTask),
+            'domainDestination' => $this->destination($domainTask),
             'hidden' => $visibility->hidden(),
             'doorUrl' => $visibility->hidden() ? $visibility->doorUrl() : null,
             'twoFactorOptions' => SecurityPolicy::options(),

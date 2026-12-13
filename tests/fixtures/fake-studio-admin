@@ -83,6 +83,13 @@ case "$cmd" in
     printf '{"ok":true,"version":"%s"}\n' "$1" ;;
   system-update-start)
     printf '{"ok":true,"started":true,"unit":"studio-system-update.service"}\n' ;;
+  domain-certificates)
+    # FAKE_DOMAIN_CERTIFICATES: the JSON list studio-domain certificates --json would give
+    if [ "${FAKE_DOMAIN_CERTIFICATES_FAIL:-}" = 1 ]; then printf '{"ok":false,"error":"the certificates could not be read: sudo studio-domain status says why"}\n'; exit 1; fi
+    printf '{"ok":true,"domain":"agency.test","dashboard":"studio.agency.test","certificates":%s}\n' "${FAKE_DOMAIN_CERTIFICATES:-[]}" ;;
+  domain-start)
+    if [ "${FAKE_DOMAIN_START_FAIL:-}" = 1 ]; then printf '{"ok":false,"error":"an update is running: do this once it is done"}\n'; exit 1; fi
+    printf '{"ok":true,"started":true,"unit":"studio-domain-task.service"}\n' ;;
   fail)
     printf '{"ok":false,"error":"boom"}\n'; exit 1 ;;
   fail-in-subshell)

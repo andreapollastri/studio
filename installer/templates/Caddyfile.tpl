@@ -18,7 +18,8 @@
 # Plain HTTP on the loopback, for Caddy itself (the "ask" endpoint, forward_auth), the
 # bridges' callbacks, the SSH gateway's tickets and the updater's health check. Every other process on this server
 # (a workspace's agent, a project's PHP) can reach this port too, so nothing else of
-# Studio is served here: the dashboard is only at https://studio.__DOMAIN__.
+# Studio is served here: the dashboard is only at https://__DASHBOARD_HOST__ (studio.<domain>,
+# or the address an administrator gave it: studio-domain dashboard).
 # Any Host header: forward_auth keeps the visitor's Host, and a block for host 127.0.0.1
 # answers that with an empty 200, which lets everyone in. The listener stays :8081 as it
 # always was (closed to the outside by the firewall): a reload keeps the same socket.
@@ -39,9 +40,9 @@ https:// {
     }
     encode zstd gzip
 
-    @not_studio not host studio.__DOMAIN__
+    @not_studio not host __DASHBOARD_HOST__
 
-    @studio host studio.__DOMAIN__
+    @studio host __DASHBOARD_HOST__
     handle @studio {
         root * __STUDIO_DIR__/public
         # nothing says what serves the pages (PHP's own header is off in the pool)
@@ -73,7 +74,7 @@ https:// {
     # here, so the app behind never sees a Studio password. Credentials meant for the app (a
     # public site's API) carry no such answer and go through as they came.
     @studio_signed_in {
-        not host studio.__DOMAIN__
+        not host __DASHBOARD_HOST__
         header X-Studio-Strip-Auth 1
     }
     request_header @studio_signed_in -Authorization
@@ -85,8 +86,8 @@ https:// {
     header @not_studio {
         -Server
         -X-Frame-Options
-        Content-Security-Policy "frame-ancestors[^;]*" "frame-ancestors 'self' https://studio.__DOMAIN__"
-        +Content-Security-Policy "frame-ancestors 'self' https://studio.__DOMAIN__"
+        Content-Security-Policy "frame-ancestors[^;]*" "frame-ancestors 'self' https://__DASHBOARD_HOST__"
+        +Content-Security-Policy "frame-ancestors 'self' https://__DASHBOARD_HOST__"
         defer
     }
 

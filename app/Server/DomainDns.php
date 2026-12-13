@@ -8,8 +8,9 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 /**
- * Does a domain point at this server? This server is what studio.<domain> resolves to (the
- * wildcard the installer asked for), or STUDIO_SERVER_IPS when that is not the whole story.
+ * Does a domain point at this server? This server is what the dashboard's host resolves to
+ * (studio.<domain>, under the wildcard the installer asked for, or the address the dashboard
+ * was given), or STUDIO_SERVER_IPS when that is not the whole story.
  * A domain pointing here is its own proof: Caddy issues a certificate only for a host whose
  * DNS sends the CA here, so nobody gets one for a name they do not control.
  */
@@ -24,7 +25,16 @@ class DomainDns
             return array_values($configured);
         }
 
-        return Cache::remember('studio:server-addresses', 600, fn () => $this->resolve('studio.'.config('studio.domain')));
+        return Cache::remember('studio:server-addresses', 600, fn () => $this->resolve(StudioDomain::dashboardHost()));
+    }
+
+    /** The host resolves, and to this server alone: the rule a domain of Administration → Domains is held to. */
+    public function pointsHere(string $host): bool
+    {
+        $seen = $this->resolve($host);
+        $expected = $this->serverAddresses();
+
+        return $seen !== [] && $expected !== [] && array_diff($seen, $expected) === [];
     }
 
     /** @return list<string> the IPv4 addresses of a host, following CNAMEs, sorted */
@@ -84,7 +94,7 @@ class DomainDns
     private function why(Domain $domain, array $expected): string
     {
         if ($expected === []) {
-            return __('Studio could not tell this server\'s address: studio.:domain does not resolve. Set STUDIO_SERVER_IPS.', ['domain' => config('studio.domain')]);
+            return __('Studio could not tell this server\'s address: :host does not resolve. Set STUDIO_SERVER_IPS.', ['host' => StudioDomain::dashboardHost()]);
         }
 
         $seen = (array) ($domain->records['name'] ?? []);

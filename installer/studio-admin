@@ -73,6 +73,15 @@
 #                                      settings, applied by restarting it
 #   inference-uninstall                {purge}: removes Ollama; with purge its models too
 #   (inference-run install [model…] | pull <model>   what the unit runs; not for Studio to call)
+#   domain-certificates                {ok, domain, dashboard, certificates: [{host, days, state, served,
+#                                      expires_at, issuer}]}: every certificate Caddy keeps (studio-domain)
+#   domain-start                       {action, target}: change <domain> (Studio and every site, preview and
+#                                      sandbox to another domain), dashboard <host>|default (the dashboard
+#                                      alone at an address of its own, or back at studio.<domain>) or
+#                                      renew <host> (a new certificate for a host Studio serves), as a unit
+#                                      of its own (studio-domain-task) that runs studio-domain and writes
+#                                      /var/lib/studio-domain/state.json and task.log
+#   (domain-run <action> <target>      what the unit runs; not for Studio to call)
 #   git-cli          <provider>        github|gitlab|bitbucket|azure: the agents' CLI for that forge, installed
 #                                      when missing (ensure_git_cli of the release's installer/lib/system.sh)
 #   php-install      <version>         one of the release's optional PHP versions (8.3, 8.4), with its
@@ -1612,6 +1621,119 @@ cmd_sandbox_delete() {
     echo '{"ok":true}'
 }
 
+# ------------------------------------------- the domain and the certificates --
+# Administration → System: the move to another domain, the dashboard's own address and a new
+# certificate for a host are studio-domain's work, which only root runs. Each goes as a unit of
+# its own: it restarts Caddy, PHP-FPM and the queue worker, the very processes that asked for
+# it. Studio reads /var/lib/studio-domain/state.json and task.log itself.
+
+DOMAIN_UNIT=studio-domain-task
+DOMAIN_DIR=${STUDIO_DOMAIN_DIR:-/var/lib/studio-domain}
+STUDIO_DOMAIN_BIN=${STUDIO_DOMAIN_BIN:-/usr/local/sbin/studio-domain}
+
+domain_task_running() { systemctl is-active --quiet "$DOMAIN_UNIT.service" 2>/dev/null; }
+
+# valid_domain_task ACTION TARGET — change <domain> | dashboard <host>|default | renew <host>
+valid_domain_task() {
+    case "$1" in
+        change|renew) valid_host "$2" ;;
+        dashboard) [ "$2" = default ] || valid_host "$2" ;;
+        *) fail "invalid domain task: $1" ;;
+    esac
+}
+
+# domain_state ACTION TARGET STATUS [MESSAGE] — what the page shows of the task: running, ok
+# or failed, and why. The start time stays while the same task runs.
+domain_state() {
+    local action=$1 target=$2 status=$3 message=${4:-} f="$DOMAIN_DIR/state.json" started='' now
+    now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+    mkdir -p "$DOMAIN_DIR"; chmod 755 "$DOMAIN_DIR"
+    if [ -f "$f" ]; then
+        started=$(jq -r --arg a "$action" --arg t "$target" 'if .action == $a and .target == $t and .status == "running" then .started_at // "" else "" end' "$f" 2>/dev/null || true)
+    fi
+    jq -n --arg a "$action" --arg t "$target" --arg s "$status" --arg m "$message" --arg st "${started:-$now}" --arg now "$now" \
+        '{action: $a, target: $t, status: $s, message: (if $m == "" then null else $m end), started_at: $st,
+          finished_at: (if $s == "running" then null else $now end)}' > "$f.new" && mv -f "$f.new" "$f"
+    chmod 644 "$f"
+}
+
+# domain_task_why LOG RC ACTION -> one line for a task that failed: studio-domain's own ERROR
+# when it gave one (its rollback speaks after it), else the last thing it said
+domain_task_why() {
+    local plain why
+    plain=$(sed 's/\x1b\[[0-9;]*m//g' "$1" 2>/dev/null | grep -v '^[[:space:]]*$' || true)
+    why=$(printf '%s\n' "$plain" | sed -n 's/^ERROR: //p' | tail -n 1)
+    [ -n "$why" ] || why=$(printf '%s\n' "$plain" | tail -n 1 | sed 's/^[[:space:]!]*//')
+    printf '%s' "${why:-studio-domain $3 stopped (exit $2)}"
+}
+
+# domain_settle — a state that says "running" with no unit behind it (the server restarted in
+# the middle, the unit was killed): the page reads only the state, and would wait for ever.
+# A state written a moment ago is left alone: its unit is being started.
+domain_settle() {
+    local f="$DOMAIN_DIR/state.json" written
+    [ -f "$f" ] || return 0
+    [ "$(jq -r '.status // empty' "$f" 2>/dev/null)" = running ] || return 0
+    domain_task_running && return 0
+    written=$(stat -c %Y "$f" 2>/dev/null || stat -f %m "$f" 2>/dev/null || date +%s)
+    [ $(( $(date +%s) - written )) -ge "${DOMAIN_SETTLE_AFTER:-20}" ] || return 0
+    domain_state "$(jq -r '.action // "change"' "$f")" "$(jq -r '.target // empty' "$f")" failed \
+        "It stopped before the end (the server restarted, or the task was interrupted). On the server, sudo studio-domain status says where Studio is; journalctl -u $DOMAIN_UNIT says more."
+}
+
+cmd_domain_certificates() {
+    local out
+    [ -x "$STUDIO_DOMAIN_BIN" ] || fail "studio-domain is not installed on this server"
+    domain_settle
+    out=$("$STUDIO_DOMAIN_BIN" certificates --json 2>/dev/null) && [ -n "$out" ] \
+        || fail "the certificates could not be read: sudo studio-domain status says why"
+    printf '%s\n' "$out"
+}
+
+cmd_domain_start() {
+    local action target
+    action=$(require_field action); target=$(require_field target)
+    valid_domain_task "$action" "$target"
+    [ -x "$STUDIO_DOMAIN_BIN" ] || fail "studio-domain is not installed on this server"
+    domain_task_running && fail "a change of the domain or of a certificate is already running: one at a time"
+    update_running && fail "an update is running: do this once it is done"
+    domain_state "$action" "$target" running
+    # the log of this task alone, readable by Studio from its first line
+    install -m 644 /dev/null "$DOMAIN_DIR/task.log"
+    systemd-run --unit="$DOMAIN_UNIT" --collect --quiet --property=TimeoutStopSec=60 --setenv=HOME=/root \
+        /usr/local/sbin/studio-admin domain-run "$action" "$target" || fail "could not start $DOMAIN_UNIT"
+    jq -n --arg u "$DOMAIN_UNIT.service" '{ok: true, started: true, unit: $u}'
+}
+
+# What the unit runs: studio-domain itself, answering yes for the administrator who confirmed on
+# the page. What it prints is the task's log; whatever stops it, the state says so.
+domain_run_ended() {
+    local rc=$? f="$DOMAIN_DIR/state.json"
+    [ "$rc" != 0 ] || return 0
+    # a failure the run already wrote says more than this one
+    if [ ! -f "$f" ] || [ "$(jq -r '.status // empty' "$f" 2>/dev/null)" = running ]; then
+        domain_state "${RUN_ACTION:-change}" "${RUN_TARGET:-}" failed "It could not start (exit $rc): journalctl -u $DOMAIN_UNIT says why." || true
+    fi
+}
+
+cmd_domain_run() { # change <domain> | dashboard <host>|default | renew <host>
+    local action=${1:-} target=${2:-} args=() rc=0 log="$DOMAIN_DIR/task.log"
+    RUN_ACTION=$action; RUN_TARGET=$target
+    trap domain_run_ended EXIT
+    [ $# -eq 2 ] || fail "usage: domain-run change <domain> | dashboard <host>|default | renew <host>"
+    valid_domain_task "$action" "$target"
+    if [ "$action" = dashboard ] && [ "$target" = default ]; then args=(dashboard --default); else args=("$action" "$target"); fi
+    mkdir -p "$DOMAIN_DIR"; chmod 755 "$DOMAIN_DIR"
+    [ -f "$log" ] || install -m 644 /dev/null "$log"
+    "$STUDIO_DOMAIN_BIN" "${args[@]}" --yes >> "$log" 2>&1 || rc=$?
+    if [ "$rc" = 0 ]; then
+        domain_state "$action" "$target" ok
+    else
+        domain_state "$action" "$target" failed "$(domain_task_why "$log" "$rc" "$action")"
+    fi
+    echo '{"ok":true}'
+}
+
 # ------------------------------------------------------------------ updates --
 # Administration → System: Studio reads /var/lib/studio-update/state.json itself;
 # these start what needs root. The update runs as its own systemd unit, so it
@@ -1634,6 +1756,7 @@ cmd_update_start() { # [force] — force builds and installs the channel's newes
     local unit=studio-update.service
     [ "${1:-}" = force ] && unit=studio-update-force.service
     update_running && fail "an update is already running"
+    domain_task_running && fail "the domain or a certificate is being changed: update once it is done"
     systemctl start --no-block "$unit" || fail "could not start $unit"
     jq -n --arg u "$unit" '{ok:true, started:true, unit:$u}'
 }
@@ -1650,6 +1773,7 @@ cmd_update_auto() {
 
 cmd_system_update_start() { # every package on the server to its newest version, as its own unit
     update_running && fail "an update is already running"
+    domain_task_running && fail "the domain or a certificate is being changed: update once it is done"
     systemctl start --no-block studio-system-update.service || fail "could not start studio-system-update.service"
     jq -n '{ok:true, started:true, unit:"studio-system-update.service"}'
 }
@@ -1700,6 +1824,10 @@ case "$cmd" in
     inference-run)       cmd_inference_run "$@" ;;
     site-shell)       [ $# -eq 2 ] || fail "usage: site-shell <key> <php>"; cmd_site_shell "$1" "$2" ;;
     project-db)       [ $# -eq 1 ] || fail "usage: project-db <slug>"; cmd_project_db "$1" ;;
+    domain-certificates) [ $# -eq 0 ] || fail "usage: domain-certificates"; cmd_domain_certificates ;;
+    domain-start)        [ $# -eq 0 ] || fail "usage: domain-start"; cmd_domain_start ;;
+    # its arguments are its own to check
+    domain-run)          cmd_domain_run "$@" ;;
     git-cli)          [ $# -eq 1 ] || fail "usage: git-cli <provider>"; cmd_git_cli "$1" ;;
     php-install)      [ $# -eq 1 ] || fail "usage: php-install <version>"; cmd_php_install "$1" ;;
     update-check)     cmd_update_check ;;

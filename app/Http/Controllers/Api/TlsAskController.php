@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Domain;
 use App\Server\SiteAccess;
+use App\Server\StudioDomain;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
@@ -12,7 +13,8 @@ use Illuminate\Support\Facades\RateLimiter;
 
 /**
  * Caddy asks before issuing a certificate on demand: is this host one of
- * ours? Studio itself, a project site, a workspace preview or a sandbox's, on Studio's
+ * ours? Studio itself (studio.<domain>, or the address the dashboard was given), a project
+ * site, a workspace preview or a sandbox's, on Studio's
  * domain or on a verified one of Administration → Domains. Any other
  * name under the domain gets Studio's welcome page, so it may have one too,
  * within a daily budget: a stranger typing random names must not use up the
@@ -25,7 +27,7 @@ class TlsAskController extends Controller
         $host = strtolower(trim((string) $request->query('domain', '')));
         $domain = strtolower((string) config('studio.domain'));
 
-        if ($host === '' || $host === 'studio.'.$domain) {
+        if ($host === '' || $host === StudioDomain::dashboardHost()) {
             return response('', $host === '' ? 404 : 200);
         }
 

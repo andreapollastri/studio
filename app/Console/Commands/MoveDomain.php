@@ -3,13 +3,13 @@
 namespace App\Console\Commands;
 
 use App\Console\Concerns\ReadsTextInput;
+use App\Console\Concerns\RenewsWebhooks;
 use App\Models\Conversation;
 use App\Models\Project;
 use App\Models\Workspace;
 use App\Server\ProjectSites;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
-use Throwable;
 
 /**
  * The database's half of a move to another domain: the previews (`app_url`) and the
@@ -17,11 +17,13 @@ use Throwable;
  * the old domain. With --webhooks, once Studio runs on the new domain, every push webhook
  * is registered again at Studio's new address (the old one would call a host that is gone).
  * Root runs it through `studio-domain change`, which moves the server's half (the .env
- * files, Caddy, the certificates) around it.
+ * files, Caddy, the certificates) around it, and registers the webhooks last, with
+ * `studio:move-dashboard --webhooks`, once the move can no longer be put back.
  */
 class MoveDomain extends Command
 {
     use ReadsTextInput;
+    use RenewsWebhooks;
 
     protected $signature = 'studio:move-domain
         {from : the domain Studio was on}
@@ -93,20 +95,7 @@ class MoveDomain extends Command
             return self::FAILURE;
         }
 
-        $failed = 0;
-
-        foreach (Project::query()->whereNotNull('webhook_id')->orderBy('slug')->get() as $project) {
-            try {
-                $sites->renewWebhook($project);
-                $this->line("webhook of {$project->slug}: registered at ".route('api.git.webhook', $project));
-            } catch (Throwable $e) {
-                $failed++;
-                $this->line("webhook of {$project->slug}: FAILED, {$e->getMessage()} (Deploy the site from its settings to try again)");
-                Log::warning("The push webhook of {$project->slug} could not be registered again after the domain moved: {$e->getMessage()}");
-            }
-        }
-
-        return $failed === 0 ? self::SUCCESS : self::FAILURE;
+        return $this->renewWebhooks($sites, 'the domain moved') === 0 ? self::SUCCESS : self::FAILURE;
     }
 
     /** `<anything>.<from>` on `<anything>.<to>`; null when the host is not under `from`. */

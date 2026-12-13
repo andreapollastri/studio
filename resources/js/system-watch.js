@@ -75,7 +75,73 @@ function systemWatch({ url, running, finishedAt, serverFinishedAt }) {
     };
 }
 
-const register = () => window.Alpine.data('systemWatch', systemWatch);
+/**
+ * The same page's Domain section follows a move of the domain or of the dashboard's address,
+ * or a new certificate (root's studio-domain, as its own unit): Caddy and Studio restart under
+ * it, and after a move this very address is no longer Studio's. It asks the same status until
+ * the task ends, then draws the page again; while nothing answers as Studio it counts, and the
+ * page says where Studio went.
+ */
+function domainWatch({ url, running, finishedAt, log }) {
+    return {
+        running,
+        away: 0,
+        domainLog: log ?? [],
+        domainTimer: null,
+        lastDomainFinished: finishedAt,
+
+        init() {
+            if (this.running) {
+                this.follow(2000);
+            }
+            window.addEventListener('domain-task-started', () => {
+                this.running = true;
+                this.away = 0;
+                this.domainLog = [];
+                this.follow(1500);
+            });
+        },
+
+        destroy() {
+            clearTimeout(this.domainTimer);
+        },
+
+        follow(delay = 3000) {
+            clearTimeout(this.domainTimer);
+            this.domainTimer = setTimeout(() => this.ask(), delay);
+        },
+
+        async ask() {
+            try {
+                const response = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin', cache: 'no-store' });
+                const json = response.ok && (response.headers.get('content-type') ?? '').includes('json') ? await response.json() : null;
+                const domain = json?.domain;
+
+                if (!domain) {
+                    // Maintenance, Caddy restarting, or an address that is no longer Studio's.
+                    this.away++;
+                } else {
+                    this.away = 0;
+                    this.domainLog = domain.log ?? this.domainLog;
+
+                    if (domain.status !== 'running' && domain.finished_at !== this.lastDomainFinished) {
+                        // Done, or put back: show where Studio is now.
+                        setTimeout(() => window.location.reload(), 800);
+                        return;
+                    }
+                }
+            } catch {
+                this.away++;
+            }
+            this.follow();
+        },
+    };
+}
+
+const register = () => {
+    window.Alpine.data('systemWatch', systemWatch);
+    window.Alpine.data('domainWatch', domainWatch);
+};
 
 if (window.Alpine) {
     register();
