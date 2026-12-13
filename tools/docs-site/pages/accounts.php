@@ -127,7 +127,9 @@ return [
 <p>Nothing to add here. Where the administrators installed <a href="/docs/local-inference/">local inference</a>, the
   <em>Local model</em> shows among the agents of <em>New conversations</em> and of <em>Model &amp; mode</em>: an open
   model on the server itself, with no account and nothing that leaves the machine. A person with no account of
-  their own starts on it, so a workspace always has an agent.</p>
+  their own starts on it, so a workspace always has an agent; a person with accounts chooses it here to start every
+  conversation there, or reaches it for one conversation from the <em>New</em> menu and with <em>Go local</em> under
+  a chat. See <a href="/docs/local-inference/#local-direct">Use it directly</a>.</p>
 
 <h3 id="setup-accounts-git">Git accounts</h3>
 <?= shot('accounts-git', 'Settings → Accounts, Git tab: git accounts with their host, login and commit identity', ['caption' => '<strong>Settings → Accounts → Git.</strong> Each account with its host, its login, the name and email its commits carry, and the state of its token.']) ?>

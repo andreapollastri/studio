@@ -53,6 +53,9 @@ return [
   <dl><dt>This server</dt><dd>Threads, memory, every GPU with its own memory, and the free disk for models.</dd></dl>
   <dl><dt>People can run conversations on the local models</dt><dd>The switch. Off, the models stay on the server and
     nobody is offered them.</dd></dl>
+  <dl><dt>New conversations start on the local model</dt><dd>Off, a conversation starts on each person's own agent, and
+    on the local model for who has none. On, it starts on the local model for everyone who has not chosen another
+    in <em>Settings → Accounts</em>: see <a href="#local-direct">Use it directly</a>.</dd></dl>
   <dl><dt>Installed models</dt><dd>What the runtime has, with size and context; <em>Make default</em> chooses the one
     conversations start on; the bin removes one.</dd></dl>
   <dl><dt>Models for coding</dt><dd>The list below, each row marked with how it would run <em>here</em>: <em>Runs on the
@@ -124,6 +127,23 @@ return [
   and change nothing; <em>Ask, edits allowed</em> edits and runs commands inside the workspace, with the rest of the
   server out of reach; <em>Autopilot</em> runs without a sandbox.</p>
 <?= callout('<strong>What to expect.</strong> An open model on one server is not the best commercial agent. It is slower without a GPU, loses the thread sooner on long tasks, and writes its answer whole instead of letter by letter. On a 24 GB GPU the models above work through real tasks; on a small VPS they explain, review and make small edits. Keep your own account for the hard work and the local model for the rest, or for the day the other does not answer.', 'note') ?>
+
+<h3 id="local-direct">Use it directly</h3>
+<p>The local model is not only for emergencies. Work on it whenever you want, with or without an account anywhere.</p>
+<div class="defs">
+  <dl><dt>With nothing connected</dt><dd>It simply is your agent. No account to add, nothing to set up: the workspace
+    opens and every conversation starts on the server's model.</dd></dl>
+  <dl><dt>For one conversation</dt><dd><em>New → Conversation on the local model</em>, next to the usual one. A good
+    place for the code that should not go to a provider.</dd></dl>
+  <dl><dt>For the conversation that is open</dt><dd><em>Go local</em>, under the chat's title: one click, a
+    confirmation, and it goes on with the server's model. It starts fresh there, as with any change of agent.</dd></dl>
+  <dl><dt>For all of yours</dt><dd><em>Settings → Accounts → New conversations → Local model</em>. Your providers stay
+    connected, a choice away in the <em>New</em> menu and in <em>Model &amp; mode</em>.</dd></dl>
+  <dl><dt>For the whole installation</dt><dd><em>Administration → Local inference → New conversations start on the local
+    model</em>. Studio works on its own model first: everyone who has not chosen another agent starts there, and
+    reaching a provider is each person's own, deliberate click. The setting for an agency whose rule is “the code
+    stays here unless someone decides otherwise”.</dd></dl>
+</div>
 
 <h3 id="local-fallback">When a provider does not get through</h3>
 <p>A conversation whose turn failed on Claude, Cursor or Codex shows <em>Continue on the local model</em>. One click

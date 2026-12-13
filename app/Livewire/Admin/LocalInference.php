@@ -30,6 +30,9 @@ class LocalInference extends Component
     /** People may run conversations on it; the switch on the page. */
     public bool $enabled = false;
 
+    /** New conversations start on it, for everyone who has not chosen an agent themselves. */
+    public bool $first = false;
+
     public int $context_length = 65536;
 
     public string $keep_alive = '30m';
@@ -55,6 +58,7 @@ class LocalInference extends Component
     {
         $settings = $inference->settings();
         $this->enabled = $settings['enabled'];
+        $this->first = $settings['first'];
         $this->context_length = $settings['context_length'];
         $this->keep_alive = $settings['keep_alive'];
         $this->parallel = $settings['parallel'];
@@ -70,6 +74,17 @@ class LocalInference extends Component
             Flux::toast(variant: 'success', text: $on
                 ? __('People can run conversations on the local models: Local model, in Model & mode and in Settings → Accounts.')
                 : __('Local inference is off for conversations. Those that ran on it stay, to read or to switch.'));
+        });
+    }
+
+    public function updatedFirst(bool $on): void
+    {
+        $this->guard(function (Inference $inference) use ($on) {
+            $inference->putFirst($on);
+            Audit::action($on ? 'inference.first' : 'inference.not-first');
+            Flux::toast(variant: 'success', text: $on
+                ? __('New conversations start on the local model, for everyone who has not chosen another agent in Settings → Accounts.')
+                : __('New conversations start on each person\'s own agent again; the local model stays one of the choices.'));
         });
     }
 

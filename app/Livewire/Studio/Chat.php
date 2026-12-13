@@ -148,15 +148,23 @@ class Chat extends Component
     }
 
     /**
-     * The way out when a provider does not answer (a limit reached, an outage, a sign-in that
-     * expired): the conversation goes on with the model this server runs itself. It starts
-     * fresh there, as with any change of agent; the messages stay on the page.
+     * The conversation goes on with the model this server runs itself: the way out when a
+     * provider does not answer (a limit reached, an outage, a sign-in that expired), and the
+     * direct way for whoever wants this one on the server, whatever else they have connected
+     * ("Go local" under the chat). It starts fresh there, as with any change of agent; the
+     * messages stay on the page.
      */
     public function continueOnLocal(): void
     {
         $this->authorize('update', $this->conversation);
 
         $inference = app(Inference::class);
+
+        if ($this->conversation->isBusy()) {
+            Flux::toast(variant: 'warning', text: __('The agent is working: wait for it, or stop it, then go to the local model.'));
+
+            return;
+        }
 
         if (! $inference->ready()) {
             Flux::toast(variant: 'warning', text: __('Local inference is not available on this server right now.'));
@@ -530,7 +538,7 @@ class Chat extends Component
         $this->authorize('update', $this->conversation);
 
         if ($this->conversation->isBusy()) {
-            Flux::toast(variant: 'warning', text: __(':agent is still working in the sandbox: wait for it, or interrupt it.', ['agent' => $this->conversation->agentLabel()]));
+            Flux::toast(variant: 'warning', text: __(':Agent is still working in the sandbox: wait for it, or interrupt it.', ['agent' => $this->conversation->agentLabel()]));
 
             return;
         }

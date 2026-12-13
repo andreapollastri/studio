@@ -123,8 +123,11 @@ as they work with, all in *Settings → Accounts*:
   (`~/.codex`, `~/.codex-<slug>`): a device code, typed on OpenAI's page, never into Studio; a key is stored
   encrypted and goes with each message. See [Codex and OpenAI's terms](#codex-and-openais-terms).
 - **Local model**: nothing to connect. Where the administrators installed [local inference](#local-inference),
-  everyone finds it among the agents, and a conversation a provider could not answer offers to go on there.
+  everyone finds it among the agents: it is the agent of whoever has connected nothing, a choice for whoever has,
+  and what a conversation a provider could not answer offers to go on with.
 - Each person chooses the agent new conversations start on, and can switch a conversation in *Model & mode*.
+  With no choice of their own they follow the installation: Claude, or the local model where the administrators
+  put it first.
 - **Groups** (*Projects*): each person puts their projects in groups of their own (Personal, Open source, Work,
   Clients…). A group picks the Claude account and the git account its projects use; a project may pick others. Each
   card shows what it runs on and why. A Claude change applies to the next message; a git change restarts only the
@@ -278,6 +281,12 @@ depend on nobody. Prompts, code and answers stay on the machine; there is no key
   resumes its session, follows `AGENTS.md` and the repository's skills (`/skill` in the chat), uses the project's
   MCP servers and Studio's browser, and writes the commit messages of the *Changes* tab. Like Codex it cannot stop
   to ask: each mode is a sandbox.
+- **Use it directly**, with or without an account anywhere. With nothing connected it simply is the agent: no
+  setup, the workspace opens and conversations start on it. With a provider connected it is one click away: *New →
+  Conversation on the local model* for one conversation, *Go local* under a chat to move the one that is open,
+  *Local model* in *Settings → Accounts* to start every conversation there. And an installation can work on its
+  own model first: *Administration → Local inference → New conversations start on the local model* makes it the
+  default for everyone who has not chosen another agent, with the providers a choice away.
 - **When a provider does not get through**, the chat offers *Continue on the local model*: the conversation goes on
   there, starting fresh, and can switch back later.
 - **Code completion in the editor.** A small model of its own suggests the rest of a line in grey while one types

@@ -9,6 +9,15 @@
                     <flux:radio :value="$option->value" :label="$option->label()" :description="$option === \App\Agents\Agent::Local ? __('An open model on this server: no account to connect, nothing leaves the server.') : null" />
                 @endforeach
             </flux:radio.group>
+            @if ($localReady)
+                <flux:callout icon="cpu-chip" variant="secondary">
+                    <flux:callout.text>
+                        {{ $localFirst
+                            ? __('This Studio works on its own model first: your conversations start on the local model, with nothing to connect. Choose another agent above if you prefer one of yours; either way the other is one click away, in the New menu and in the chat.')
+                            : __('This server has a model of its own: you can work with nothing connected below. Choose Local model above to start every conversation there, or use it for one conversation from the New menu, or with Go local under a chat.') }}
+                    </flux:callout.text>
+                </flux:callout>
+            @endif
 
             <flux:radio.group wire:model.live="tab" variant="segmented" class="max-sm:w-full">
                 <flux:radio value="claude" label="Claude" icon="sparkles" />

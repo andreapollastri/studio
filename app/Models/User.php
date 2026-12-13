@@ -36,7 +36,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property UserRole $role
  * @property string|null $handle
  * @property int|null $claude_account_id the person's default Claude account
- * @property string $agent claude, cursor, codex or local: what a new conversation runs on
+ * @property string|null $agent claude, cursor, codex or local: what a new conversation runs on; null follows the installation
  * @property Carbon|null $email_verified_at
  * @property string $password
  * @property string|null $two_factor_secret
@@ -303,10 +303,13 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
      * Talks to the agent somewhere: an administrator, a PM or developer by default, or the
      * PM or developer of at least one project (what each project allows is its role's).
      */
-    /** Claude, unless the person chose another agent for new conversations. */
+    /**
+     * The agent of this person's new conversations: their choice, else the installation's
+     * (the local model where the administrators put it first, Claude otherwise).
+     */
     public function preferredAgent(): string
     {
-        return Agent::of($this->agent)->value;
+        return Agent::preferredBy($this)->value;
     }
 
     public function canChat(): bool

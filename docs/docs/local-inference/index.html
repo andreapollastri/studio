@@ -113,6 +113,9 @@
   <dl><dt>This server</dt><dd>Threads, memory, every GPU with its own memory, and the free disk for models.</dd></dl>
   <dl><dt>People can run conversations on the local models</dt><dd>The switch. Off, the models stay on the server and
     nobody is offered them.</dd></dl>
+  <dl><dt>New conversations start on the local model</dt><dd>Off, a conversation starts on each person's own agent, and
+    on the local model for who has none. On, it starts on the local model for everyone who has not chosen another
+    in <em>Settings → Accounts</em>: see <a href="#local-direct">Use it directly</a>.</dd></dl>
   <dl><dt>Installed models</dt><dd>What the runtime has, with size and context; <em>Make default</em> chooses the one
     conversations start on; the bin removes one.</dd></dl>
   <dl><dt>Models for coding</dt><dd>The list below, each row marked with how it would run <em>here</em>: <em>Runs on the
@@ -156,6 +159,22 @@
   and change nothing; <em>Ask, edits allowed</em> edits and runs commands inside the workspace, with the rest of the
   server out of reach; <em>Autopilot</em> runs without a sandbox.</p>
 <div class="callout note"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg><div><strong>What to expect.</strong> An open model on one server is not the best commercial agent. It is slower without a GPU, loses the thread sooner on long tasks, and writes its answer whole instead of letter by letter. On a 24 GB GPU the models above work through real tasks; on a small VPS they explain, review and make small edits. Keep your own account for the hard work and the local model for the rest, or for the day the other does not answer.</div></div>
+<h3 id="local-direct">Use it directly<a class="anchor" href="#local-direct" aria-label="Link to this section">#</a></h3>
+<p>The local model is not only for emergencies. Work on it whenever you want, with or without an account anywhere.</p>
+<div class="defs">
+  <dl><dt>With nothing connected</dt><dd>It simply is your agent. No account to add, nothing to set up: the workspace
+    opens and every conversation starts on the server's model.</dd></dl>
+  <dl><dt>For one conversation</dt><dd><em>New → Conversation on the local model</em>, next to the usual one. A good
+    place for the code that should not go to a provider.</dd></dl>
+  <dl><dt>For the conversation that is open</dt><dd><em>Go local</em>, under the chat's title: one click, a
+    confirmation, and it goes on with the server's model. It starts fresh there, as with any change of agent.</dd></dl>
+  <dl><dt>For all of yours</dt><dd><em>Settings → Accounts → New conversations → Local model</em>. Your providers stay
+    connected, a choice away in the <em>New</em> menu and in <em>Model &amp; mode</em>.</dd></dl>
+  <dl><dt>For the whole installation</dt><dd><em>Administration → Local inference → New conversations start on the local
+    model</em>. Studio works on its own model first: everyone who has not chosen another agent starts there, and
+    reaching a provider is each person's own, deliberate click. The setting for an agency whose rule is “the code
+    stays here unless someone decides otherwise”.</dd></dl>
+</div>
 <h3 id="local-fallback">When a provider does not get through<a class="anchor" href="#local-fallback" aria-label="Link to this section">#</a></h3>
 <p>A conversation whose turn failed on Claude, Cursor or Codex shows <em>Continue on the local model</em>. One click
   and it goes on there: it starts fresh, so say where you were, and <em>Model &amp; mode</em> switches it back whenever
@@ -185,7 +204,7 @@
   </main>
   <aside class="toc" aria-label="On this page">
           <h5>On this page</h5>
-      <ul><li class=""><a href="#local-why">Why run the model yourself</a></li><li class="sub"><a href="#local-who">Who it is for</a></li><li class=""><a href="#local-install">Install it</a></li><li class="sub"><a href="#local-page">The page</a></li><li class=""><a href="#local-models">Which model for which server</a></li><li class="sub"><a href="#local-models-small">Small VPS</a></li><li class="sub"><a href="#local-models-medium">Large VPS, or a 16 GB GPU</a></li><li class="sub"><a href="#local-models-large">One 24 GB GPU</a></li><li class="sub"><a href="#local-models-xl">One 48 GB GPU</a></li><li class="sub"><a href="#local-models-xxl">GPU server</a></li><li class="sub"><a href="#local-models-editor">For the editor, on any of them</a></li><li class=""><a href="#local-agent">The agent</a></li><li class="sub"><a href="#local-fallback">When a provider does not get through</a></li><li class=""><a href="#local-completion">Code completion in the editor</a></li><li class=""><a href="#local-security">Security and privacy</a></li></ul>
+      <ul><li class=""><a href="#local-why">Why run the model yourself</a></li><li class="sub"><a href="#local-who">Who it is for</a></li><li class=""><a href="#local-install">Install it</a></li><li class="sub"><a href="#local-page">The page</a></li><li class=""><a href="#local-models">Which model for which server</a></li><li class="sub"><a href="#local-models-small">Small VPS</a></li><li class="sub"><a href="#local-models-medium">Large VPS, or a 16 GB GPU</a></li><li class="sub"><a href="#local-models-large">One 24 GB GPU</a></li><li class="sub"><a href="#local-models-xl">One 48 GB GPU</a></li><li class="sub"><a href="#local-models-xxl">GPU server</a></li><li class="sub"><a href="#local-models-editor">For the editor, on any of them</a></li><li class=""><a href="#local-agent">The agent</a></li><li class="sub"><a href="#local-direct">Use it directly</a></li><li class="sub"><a href="#local-fallback">When a provider does not get through</a></li><li class=""><a href="#local-completion">Code completion in the editor</a></li><li class=""><a href="#local-security">Security and privacy</a></li></ul>
         <a class="edit" href="https://github.com/andreapollastri/studio/edit/main/tools/docs-site/pages/local-inference.php"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Edit this page</a>
   </aside>
 </div>

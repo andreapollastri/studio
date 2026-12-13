@@ -100,7 +100,9 @@ return [
   letter.</p>
 <p><strong>When a provider does not get through</strong> (an outage, a limit reached, a sign-in that expired) and the
   server has <a href="/docs/local-inference/">local inference</a>, the chat offers <em>Continue on the local model</em>:
-  the conversation goes on there, starting fresh.</p>
+  the conversation goes on there, starting fresh. Without waiting for a failure, <em>Go local</em> under the chat's
+  title does the same at any time, and <em>New → Conversation on the local model</em> starts one there: see
+  <a href="/docs/local-inference/#local-direct">Use it directly</a>.</p>
 <p>Which modes a person may pick follows their role on the project: <code>modes_by_role</code> in
   <code>config/studio.php</code>; the role's starting mode is <code>permission_mode</code>. Bypass mode, the one with no review at all, is not offered and is disabled in
   every workspace by the managed settings: autopilot is as far as it goes.</p>

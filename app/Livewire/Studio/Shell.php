@@ -4,6 +4,7 @@ namespace App\Livewire\Studio;
 
 use App\Accounts\Accounts;
 use App\Actions\Studio\StartConversation;
+use App\Agents\Agent;
 use App\Enums\WorkspaceStatus;
 use App\Jobs\ProvisionWorkspace;
 use App\Models\Conversation;
@@ -98,11 +99,15 @@ class Shell extends Component
         $this->workspace->refresh();
     }
 
-    public function newConversation(StartConversation $start): void
+    /**
+     * A conversation in the workspace, on the person's agent or, asked from the New menu, on
+     * another one they can run: the server's own model, with or without an account elsewhere.
+     */
+    public function newConversation(StartConversation $start, ?string $on = null): void
     {
         $this->authorize('chat', $this->project);
 
-        $conversation = $start->handle($this->workspace, auth()->user());
+        $conversation = $start->handle($this->workspace, auth()->user(), on: $on !== null ? Agent::tryFrom($on) : null);
 
         $this->redirectRoute('studio.conversation', ['project' => $this->project, 'conversation' => $conversation], navigate: true);
     }
@@ -139,6 +144,8 @@ class Shell extends Component
             'title' => $this->project->name,
             'missing' => $this->missingConnections(),
             'sandboxes' => $this->project->agentSettings()['sandboxes'] && auth()->user()->can('chat', $this->project),
+            // the agents a conversation can start on besides the usual one: the local model, a provider
+            'startOn' => auth()->user()->can('chat', $this->project) ? Agent::alternativesFor(auth()->user()) : [],
             // the pane works where the open conversation works: its sandbox, or the workspace
             'paneSandbox' => $sandboxed ? $this->conversation->sandboxName() : null,
             'paneSandboxUrl' => $sandboxed ? $this->conversation->previewUrl() : null,

@@ -13,6 +13,8 @@
     $cursor = $onCursor ? \App\Accounts\Accounts::cursor($user) : null;
     $codex = $onCodex ? \App\Accounts\Accounts::codex($user) : null;
     $local = $onLocal ? app(\App\Inference\Inference::class) : null;
+    // one click to the server's own model, for whoever wants this conversation there
+    $goLocal = $canChat && ! $onLocal && ! $conversation->isBusy() && app(\App\Inference\Inference::class)->ready();
     $claude = $choice?->account;
     $account = $claude?->isUsable() ? $claude->kind->value : null;
     $ran = $conversation->runtime['auth'] ?? null;
@@ -155,4 +157,14 @@
         <flux:icon :name="match ($mode) { 'auto' => 'rocket-launch', 'plan' => 'map', 'acceptEdits' => 'pencil-square', default => 'hand-raised' }" variant="micro" class="size-3" />
         {{ $conversation->modeLabel() }}
     </{{ $settings }}>
+    {{-- Go local: this conversation on the server's own model, in one click, whatever else is connected --}}
+    @if ($goLocal)
+        <button type="button" wire:click="continueOnLocal"
+            wire:confirm="{{ __('Continue this conversation on the local model? It runs on this server, with no account, and nothing leaves it. The agent starts fresh there: the messages stay, say where you were.') }}"
+            @class([$chip, 'cursor-pointer bg-lime-50 text-lime-800 ring-lime-300 hover:ring-lime-500 dark:bg-lime-950/50 dark:text-lime-300 dark:ring-lime-800'])
+            title="{{ __('Continue this conversation on this server\'s own model: no account, nothing leaves the server') }}">
+            <flux:icon name="cpu-chip" variant="micro" class="size-3" />
+            {{ __('Go local') }}
+        </button>
+    @endif
 </div>

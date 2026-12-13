@@ -43,6 +43,15 @@ enum Agent: string
         };
     }
 
+    /**
+     * As a sentence names it ("Write to the local model…"; ":Agent is working…" capitalises
+     * it at the start of one). The providers' agents are names; the server's is a thing.
+     */
+    public function inSentence(): string
+    {
+        return $this === self::Local ? __('the local model') : $this->label();
+    }
+
     /** Claude Code alone stops to ask on a card; the others follow the conversation's mode. */
     public function asks(): bool
     {
@@ -73,13 +82,27 @@ enum Agent: string
     }
 
     /**
-     * The agent a person's new conversation starts on: the one they chose when it can run,
+     * The agent a person means for their new conversations: the one they chose in Settings →
+     * Accounts; with no choice of their own, the installation's, which is the local model
+     * where the administrators put it first, and Claude otherwise.
+     */
+    public static function preferredBy(User $user): self
+    {
+        if ($user->agent !== null) {
+            return self::of($user->agent);
+        }
+
+        return app(Inference::class)->first() ? self::Local : self::Claude;
+    }
+
+    /**
+     * The agent a person's new conversation starts on: the one they prefer when it can run,
      * otherwise the first that can, so a provider that is not connected (or the local
      * inference an administrator removed) never leaves a new conversation with nothing behind it.
      */
     public static function startingFor(User $user): self
     {
-        $preferred = self::of($user->agent);
+        $preferred = self::preferredBy($user);
 
         if ($preferred->usableBy($user)) {
             return $preferred;
@@ -109,5 +132,19 @@ enum Agent: string
         }
 
         return $offered;
+    }
+
+    /**
+     * The other agents a person could start a conversation on right now, next to the one
+     * a new conversation starts on anyway: what the "New" menu offers, so that going to the
+     * local model (or to a provider) for one conversation takes one click.
+     *
+     * @return list<self>
+     */
+    public static function alternativesFor(User $user): array
+    {
+        $starting = self::startingFor($user);
+
+        return array_values(array_filter(self::cases(), fn (self $agent) => $agent !== $starting && $agent->usableBy($user)));
     }
 }

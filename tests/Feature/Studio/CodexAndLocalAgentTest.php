@@ -242,7 +242,7 @@ test('a conversation on the local model needs no account: the bridge gets the mo
         ->set('draft', 'go')
         ->call('send');
 
-    expect($conversation->fresh()->agent)->toBe('local')->and($conversation->fresh()->agentLabel())->toBe('Local model');
+    expect($conversation->fresh()->agent)->toBe('local')->and($conversation->fresh()->agentLabel())->toBe('the local model');
 
     Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/turns')
         && $request['agent'] === 'local'
@@ -389,4 +389,175 @@ test('the commit message is written by the agent the person works with: the serv
     $ask();
     Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/git/commit-message')
         && $request['agent'] === 'codex' && $request['codex_dir'] === '.codex-key' && $request['api_key'] === $key->token);
+});
+
+// ------------------------------------------------------------------ the local model, directly --
+
+test('a person\'s agent is their own choice, and with none the installation\'s: the local model where it comes first', function () {
+    $user = User::factory()->create();
+    bridgeAndLocalModel();
+
+    // nobody chose anything: Claude, as before there was a choice
+    expect($user->fresh()->agent)->toBeNull()
+        ->and(Agent::preferredBy($user))->toBe(Agent::Claude)
+        ->and(app(Inference::class)->first())->toBeFalse();
+
+    // the administrators put the server's model first
+    app(Inference::class)->putFirst(true);
+    expect(Agent::preferredBy($user))->toBe(Agent::Local)->and($user->preferredAgent())->toBe('local');
+
+    // a choice of the person's own wins over the installation's
+    $user->forceFill(['agent' => 'cursor'])->save();
+    expect(Agent::preferredBy($user->fresh()))->toBe(Agent::Cursor);
+    $user->forceFill(['agent' => 'claude'])->save();
+    expect(Agent::preferredBy($user->fresh()))->toBe(Agent::Claude);
+
+    // first means nothing while local inference is off
+    $user->forceFill(['agent' => null])->save();
+    app(Inference::class)->enable(false);
+    expect(app(Inference::class)->first())->toBeFalse()->and(Agent::preferredBy($user->fresh()))->toBe(Agent::Claude);
+});
+
+test('on an installation that works on its own model first, conversations start there also for who has a provider connected', function () {
+    [$user, $conversation] = devWithConversation();
+    $claude = ClaudeAccount::factory()->for($user)->create();
+    $user->forceFill(['claude_account_id' => $claude->id])->save();
+    bridgeAndLocalModel();
+    $start = fn () => app(StartConversation::class)->handle($conversation->workspace, $user->fresh())->agent;
+
+    expect($start())->toBe('claude');
+
+    app(Inference::class)->putFirst(true);
+    expect($start())->toBe('local');
+
+    // the commit messages follow: the server's model writes them
+    (new BridgeClient($conversation->workspace))->gitCommitMessage($user->fresh(), all: false);
+    Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/git/commit-message') && $request['agent'] === 'local');
+
+    // who chose Claude themselves stays on Claude
+    $user->forceFill(['agent' => 'claude'])->save();
+    expect($start())->toBe('claude');
+
+    // and with the model gone, nobody is left without an agent
+    $user->forceFill(['agent' => null])->save();
+    app(Inference::class)->enable(false);
+    expect($start())->toBe('claude');
+});
+
+test('the New menu starts one conversation on the local model, whatever else the person has connected', function () {
+    [$user, $conversation] = devWithConversation();
+    $claude = ClaudeAccount::factory()->for($user)->create();
+    $user->forceFill(['claude_account_id' => $claude->id])->save();
+    $project = $conversation->workspace->project;
+    bridgeAndLocalModel(enabled: false);
+
+    // no local inference: the plain button, as before
+    Livewire::actingAs($user->fresh())->test(Shell::class, ['project' => $project])
+        ->assertDontSee('Conversation on the local model')
+        ->assertDontSee('New on the local model');
+
+    app(Inference::class)->enable(true);
+    expect(Agent::alternativesFor($user->fresh()))->toBe([Agent::Local]);
+
+    Livewire::actingAs($user->fresh())->test(Shell::class, ['project' => $project])
+        ->assertSee('Conversation on the local model')
+        ->call('newConversation', 'local')
+        ->assertRedirect();
+
+    $new = $conversation->workspace->conversations()->latest('id')->first();
+    expect($new->agent)->toBe('local')->and($new->id)->not->toBe($conversation->id);
+
+    // the usual button still starts on the person's own agent
+    Livewire::actingAs($user->fresh())->test(Shell::class, ['project' => $project])->call('newConversation');
+    expect($conversation->workspace->conversations()->latest('id')->first()->agent)->toBe('claude');
+
+    // an agent the person cannot run, or a name that is none, starts where the others do
+    Livewire::actingAs($user->fresh())->test(Shell::class, ['project' => $project])->call('newConversation', 'codex');
+    expect($conversation->workspace->conversations()->latest('id')->first()->agent)->toBe('claude');
+    Livewire::actingAs($user->fresh())->test(Shell::class, ['project' => $project])->call('newConversation', 'nothing');
+    expect($conversation->workspace->conversations()->latest('id')->first()->agent)->toBe('claude');
+
+    // where conversations start on the local model already, the menu offers the provider instead
+    $user->forceFill(['agent' => 'local'])->save();
+    expect(Agent::alternativesFor($user->fresh()))->toBe([Agent::Claude]);
+    Livewire::actingAs($user->fresh())->test(Shell::class, ['project' => $project])
+        ->assertDontSee('Conversation on the local model')
+        ->assertSee('Conversation on Claude')
+        ->call('newConversation', 'claude');
+    expect($conversation->workspace->conversations()->latest('id')->first()->agent)->toBe('claude');
+});
+
+test('with nothing connected the server\'s model is simply the agent: no menu, nothing to set up', function () {
+    config(['studio.driver' => 'native']);
+    [$user, $conversation] = devWithConversation(['handle' => 'maria']);
+    $project = $conversation->workspace->project;
+    bridgeAndLocalModel();
+
+    expect(Agent::startingFor($user))->toBe(Agent::Local)->and(Agent::alternativesFor($user))->toBe([]);
+
+    $shell = Livewire::actingAs($user)->test(Shell::class, ['project' => $project]);
+    expect($shell->instance()->missingConnections())->not->toContain('agent');
+    $shell->assertDontSee('Conversation on the local model')->call('newConversation')->assertRedirect();
+    expect($conversation->workspace->conversations()->latest('id')->first()->agent)->toBe('local');
+
+    // Settings → Accounts shows what happens, and says nothing has to be connected
+    Livewire::actingAs($user)->test(Connections::class)
+        ->assertSet('agent', 'local')
+        ->assertSee('This server has a model of its own');
+    expect($user->fresh()->agent)->toBeNull();
+});
+
+test('Go local takes a conversation to the server\'s model in one click, when the agent is not working', function () {
+    [$user, $conversation] = devWithConversation();
+    $claude = ClaudeAccount::factory()->for($user)->create();
+    $user->forceFill(['claude_account_id' => $claude->id])->save();
+    $conversation->forceFill(['agent_session_id' => 'sess-claude'])->save();
+    bridgeAndLocalModel(enabled: false);
+
+    Livewire::actingAs($user->fresh())->test(Chat::class, ['conversation' => $conversation])->assertDontSee('Go local');
+
+    app(Inference::class)->enable(true);
+
+    // a turn is running: not now
+    $conversation->forceFill(['status' => ConversationStatus::Running])->save();
+    Livewire::actingAs($user->fresh())->test(Chat::class, ['conversation' => $conversation->fresh()])
+        ->assertDontSee('Go local')
+        ->call('continueOnLocal');
+    expect($conversation->fresh()->agent)->toBe('claude')
+        ->and($conversation->fresh()->agent_session_id)->toBe('sess-claude')
+        ->and($conversation->fresh()->status)->toBe(ConversationStatus::Running);
+
+    // idle, on Claude, nothing failed: the chip is there, and one click moves the conversation
+    $conversation->forceFill(['status' => ConversationStatus::Idle])->save();
+    Livewire::actingAs($user->fresh())->test(Chat::class, ['conversation' => $conversation->fresh()])
+        ->assertSee('Go local')
+        ->assertDontSee('did not get through')
+        ->call('continueOnLocal')
+        ->assertSet('agent', 'local')
+        ->assertDontSee('Go local')
+        ->assertSee('On this server')
+        // named as a sentence names it
+        ->assertSee('Write to the local model');
+
+    $conversation->forceFill(['status' => ConversationStatus::Running])->save();
+    Livewire::actingAs($user->fresh())->test(Chat::class, ['conversation' => $conversation->fresh()])->assertSee('The local model is working');
+    $conversation->forceFill(['status' => ConversationStatus::Idle])->save();
+
+    expect($conversation->fresh()->agent)->toBe('local')->and($conversation->fresh()->agent_session_id)->toBeNull();
+});
+
+test('Settings → Accounts says when the installation works on its own model first, and a person can still choose theirs', function () {
+    $user = User::factory()->create();
+    ClaudeAccount::factory()->for($user)->create();
+    bridgeAndLocalModel();
+    app(Inference::class)->putFirst(true);
+
+    Livewire::actingAs($user->fresh())->test(Connections::class)
+        ->assertSet('agent', 'local')
+        ->assertSee('This Studio works on its own model first')
+        ->set('agent', 'claude')
+        ->assertDontSee('This Studio works on its own model first')
+        ->assertSee('This server has a model of its own');
+
+    expect($user->fresh()->agent)->toBe('claude')->and(Agent::preferredBy($user->fresh()))->toBe(Agent::Claude);
 });

@@ -113,6 +113,16 @@
                         {{ __('Off: the models stay on the server, nobody is offered them.') }}
                     @endif
                 </flux:text>
+                @if ($enabled)
+                    <div class="mt-4 border-t border-zinc-200 pt-4 dark:border-zinc-700">
+                        <flux:switch wire:model.live="first" :label="__('New conversations start on the local model')" />
+                        <flux:text class="mt-2 text-xs">
+                            {{ $first
+                                ? __('On: Studio works on its own model first. Everyone who has not chosen an agent in Settings → Accounts starts there, with or without an account of their own; a provider is a choice in Model & mode, or in the New menu.')
+                                : __('Off: a conversation starts on the person\'s own agent, and on the local model only for who has no account, or chose it in Settings → Accounts. Either way it is one click away in the New menu and in the chat.') }}
+                        </flux:text>
+                    </div>
+                @endif
             </div>
         @endif
     </section>

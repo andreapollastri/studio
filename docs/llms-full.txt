@@ -145,7 +145,9 @@ The local model
 Nothing to add here. Where the administrators installed local inference, the
  Local model shows among the agents of New conversations and of Model & mode: an open
  model on the server itself, with no account and nothing that leaves the machine. A person with no account of
- their own starts on it, so a workspace always has an agent.
+ their own starts on it, so a workspace always has an agent; a person with accounts chooses it here to start every
+ conversation there, or reaches it for one conversation from the New menu and with Go local under
+ a chat. See Use it directly.
 
 Git accounts
 
@@ -885,7 +887,9 @@ Codex and the Local model cannot stop to ask, so for them each mode is a sandbox
 
 When a provider does not get through (an outage, a limit reached, a sign-in that expired) and the
  server has local inference, the chat offers Continue on the local model:
- the conversation goes on there, starting fresh.
+ the conversation goes on there, starting fresh. Without waiting for a failure, Go local under the chat's
+ title does the same at any time, and New → Conversation on the local model starts one there: see
+ Use it directly.
 
 Which modes a person may pick follows their role on the project: modes_by_role in
  config/studio.php; the role's starting mode is permission_mode. Bypass mode, the one with no review at all, is not offered and is disabled in
@@ -2513,6 +2517,11 @@ Threads, memory, every GPU with its own memory, and the free disk for models.
 The switch. Off, the models stay on the server and
  nobody is offered them.
 
+ New conversations start on the local model
+Off, a conversation starts on each person's own agent, and
+ on the local model for who has none. On, it starts on the local model for everyone who has not chosen another
+ in Settings → Accounts: see Use it directly.
+
  Installed models
 What the runtime has, with size and context; Make default chooses the one
  conversations start on; the bin removes one.
@@ -2610,6 +2619,32 @@ It cannot stop to ask, so each mode is a sandbox: Plan only and Ask before actio
  server out of reach; Autopilot runs without a sandbox.
 
  What to expect. An open model on one server is not the best commercial agent. It is slower without a GPU, loses the thread sooner on long tasks, and writes its answer whole instead of letter by letter. On a 24 GB GPU the models above work through real tasks; on a small VPS they explain, review and make small edits. Keep your own account for the hard work and the local model for the rest, or for the day the other does not answer.
+
+Use it directly
+
+The local model is not only for emergencies. Work on it whenever you want, with or without an account anywhere.
+
+ With nothing connected
+It simply is your agent. No account to add, nothing to set up: the workspace
+ opens and every conversation starts on the server's model.
+
+ For one conversation
+New → Conversation on the local model, next to the usual one. A good
+ place for the code that should not go to a provider.
+
+ For the conversation that is open
+Go local, under the chat's title: one click, a
+ confirmation, and it goes on with the server's model. It starts fresh there, as with any change of agent.
+
+ For all of yours
+Settings → Accounts → New conversations → Local model. Your providers stay
+ connected, a choice away in the New menu and in Model & mode.
+
+ For the whole installation
+Administration → Local inference → New conversations start on the local
+ model. Studio works on its own model first: everyone who has not chosen another agent starts there, and
+ reaching a provider is each person's own, deliberate click. The setting for an agency whose rule is “the code
+ stays here unless someone decides otherwise”.
 
 When a provider does not get through
 
@@ -3931,6 +3966,9 @@ New in 2.6
 
  Local inference
 Open models on the server itself, installed with Studio or from Administration → Local inference: an agent with no account anywhere, and nothing that leaves the machine. A list of coding models from a small VPS to a GPU server, each with the CPU, GPU and RAM it takes and how it would run on yours. See Local inference.
+
+ Local, directly
+Not only for emergencies: with nothing connected the local model is simply your agent; with a provider connected it is one click away (New → Conversation on the local model, Go local under a chat), your default in Settings → Accounts, or the whole installation's with one switch.
 
  Continue on the local model
 When Claude, Cursor or Codex does not get through, the conversation goes on with the server's own model, one click away.

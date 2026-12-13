@@ -219,7 +219,7 @@ class Conversation extends Model
     /** Claude, Cursor, Codex or the local model, as the chat names the agent in status lines and placeholders. */
     public function agentLabel(): string
     {
-        return $this->runsOn()->label();
+        return $this->runsOn()->inSentence();
     }
 
     public function hasFollowUp(): bool

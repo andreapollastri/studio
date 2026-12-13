@@ -243,7 +243,7 @@ final class BridgeClient implements FileStore
         $codex = fn (): array => ['agent' => 'codex', ...(Accounts::codex($user)?->forTurn() ?? [])];
         $local = fn (): array => ['agent' => 'local', ...(app(Inference::class)->forTurn(null) ?? [])];
 
-        $order = match (Agent::of($user->agent)) {
+        $order = match (Agent::preferredBy($user)) {
             Agent::Local => [Agent::Local, Agent::Claude, Agent::Codex],
             Agent::Codex => [Agent::Codex, Agent::Claude, Agent::Local],
             default => [Agent::Claude, Agent::Local, Agent::Codex],

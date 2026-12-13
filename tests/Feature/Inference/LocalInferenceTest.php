@@ -309,6 +309,34 @@ test('the switch, the default, the settings and the removal of a model', functio
     Livewire::actingAs(User::factory()->create())->test(LocalInference::class)->assertForbidden();
 });
 
+test('the administrators can put the server\'s model first: new conversations start there for who has not chosen', function () {
+    fakeOllama();
+    installedServer();
+    $admin = User::factory()->admin()->create();
+
+    // only once people may use it
+    $page = Livewire::actingAs($admin)->test(LocalInference::class)->assertDontSee('New conversations start on the local model');
+
+    $page->set('enabled', true)
+        ->assertSee('New conversations start on the local model')
+        ->assertSet('first', false)
+        ->set('first', true)
+        ->assertSee('Studio works on its own model first');
+
+    expect(Setting::get('inference')['first'])->toBeTrue()
+        ->and(app(Inference::class)->first())->toBeTrue()
+        ->and(Agent::preferredBy(User::factory()->create()))->toBe(Agent::Local)
+        ->and(Agent::preferredBy(User::factory()->create(['agent' => 'cursor'])))->toBe(Agent::Cursor);
+
+    $page->set('first', false);
+    expect(app(Inference::class)->first())->toBeFalse()->and(Agent::preferredBy(User::factory()->create()))->toBe(Agent::Claude);
+
+    // turned off for people, it is first for nobody, and comes back as it was left
+    $page->set('first', true)->set('enabled', false);
+    expect(app(Inference::class)->first())->toBeFalse();
+    Livewire::actingAs($admin)->test(LocalInference::class)->assertSet('first', true)->assertDontSee('New conversations start on the local model');
+});
+
 test('a local installation uses the Ollama that answers, and installs nothing itself', function () {
     config(['studio.driver' => 'local']);
     fakeOllama(['gpt-oss:20b']);

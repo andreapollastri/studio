@@ -605,7 +605,19 @@ class Connections extends Component
 
     public function mount(): void
     {
-        $this->agent = auth()->user()->preferredAgent();
+        $this->agent = $this->startsOn();
+    }
+
+    /**
+     * What the page shows as this person's agent: their choice, and with no choice of their
+     * own the agent their conversations do start on (the installation's, or the one that can
+     * run: the local model for who has connected nothing).
+     */
+    private function startsOn(): string
+    {
+        $user = auth()->user();
+
+        return $user->agent !== null ? $user->preferredAgent() : Agent::startingFor($user)->value;
     }
 
     /** The default for this person's new conversations. A conversation can still switch. */
@@ -614,7 +626,7 @@ class Connections extends Component
         $offered = array_map(fn (Agent $agent) => $agent->value, Agent::offeredTo(auth()->user()));
 
         if (! in_array($value, $offered, true)) {
-            $this->agent = auth()->user()->preferredAgent();
+            $this->agent = $this->startsOn();
 
             return;
         }
@@ -635,6 +647,9 @@ class Connections extends Component
             'cursorAccounts' => $user->cursorAccounts()->orderBy('id')->get(),
             'codexAccounts' => $user->codexAccounts()->orderBy('id')->get(),
             'agents' => Agent::offeredTo($user),
+            // nothing to connect: the server has a model of its own, and this person may use it
+            'localReady' => Agent::Local->usableBy($user),
+            'localFirst' => $user->agent === null && Agent::preferredBy($user) === Agent::Local,
         ]);
     }
 }

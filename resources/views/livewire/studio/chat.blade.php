@@ -160,7 +160,7 @@
         <div x-show="text !== ''" x-cloak class="max-w-3xl whitespace-pre-wrap text-sm leading-relaxed"><span x-text="text"></span><span class="animate-pulse">▍</span></div>
         @if ($conversation->status === \App\Enums\ConversationStatus::Running)
             <div x-show="text === ''" class="flex items-center gap-2 text-xs text-zinc-500">
-                <flux:icon.loading class="size-3" /> {{ __(':agent is working…', ['agent' => $conversation->agentLabel()]) }}
+                <flux:icon.loading class="size-3" /> {{ __(':Agent is working…', ['agent' => $conversation->agentLabel()]) }}
             </div>
         @endif
 
@@ -169,7 +169,7 @@
             <div wire:key="local-fallback" class="max-w-3xl rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-700 dark:bg-zinc-800/60">
                 <div class="flex flex-wrap items-center justify-between gap-3">
                     <div class="min-w-0 flex-1 basis-64">
-                        <div class="text-sm font-semibold">{{ __(':agent did not get through', ['agent' => $conversation->agentLabel()]) }}</div>
+                        <div class="text-sm font-semibold">{{ __(':Agent did not get through', ['agent' => $conversation->agentLabel()]) }}</div>
                         <flux:text class="mt-0.5 text-xs">{{ __('This server has a model of its own. The conversation can go on there: no account, nothing leaves the server. It starts fresh, so say where you were; you can switch back in Model & mode.') }}</flux:text>
                     </div>
                     <flux:button size="sm" icon="cpu-chip" wire:click="continueOnLocal">{{ __('Continue on the local model') }}</flux:button>
@@ -207,7 +207,7 @@
                     <flux:icon.chat-bubble-left-ellipsis class="mt-0.5 size-5 shrink-0 text-sky-600" />
                     <form wire:submit="answer('{{ $this->pending->uuid }}')" class="min-w-0 flex-1 space-y-4">
                         <div class="flex items-center justify-between gap-3">
-                            <div class="text-sm font-semibold">{{ $total > 1 ? __(':agent has :count questions for you', ['agent' => $conversation->agentLabel(), 'count' => $total]) : __(':agent has a question for you', ['agent' => $conversation->agentLabel()]) }}</div>
+                            <div class="text-sm font-semibold">{{ $total > 1 ? __(':Agent has :count questions for you', ['agent' => $conversation->agentLabel(), 'count' => $total]) : __(':Agent has a question for you', ['agent' => $conversation->agentLabel()]) }}</div>
                             @if ($total > 1)
                                 <div class="shrink-0 text-xs tabular-nums text-zinc-500" x-text="`${step + 1} / ${total}`"></div>
                             @endif
@@ -282,7 +282,7 @@
                 <div class="flex items-start gap-3">
                     <flux:icon.hand-raised class="mt-0.5 size-5 shrink-0 text-amber-600" />
                     <div class="min-w-0 flex-1">
-                        <div class="text-sm font-semibold">{{ __(':agent wants to run :tool', ['agent' => $conversation->agentLabel(), 'tool' => $this->pending->tool_name]) }}</div>
+                        <div class="text-sm font-semibold">{{ __(':Agent wants to run :tool', ['agent' => $conversation->agentLabel(), 'tool' => $this->pending->tool_name]) }}</div>
                         <pre class="mt-2 max-h-40 overflow-auto whitespace-pre-wrap rounded bg-white/70 p-2 font-mono text-xs dark:bg-black/30">{{ $this->pending->summary() }}</pre>
                         @if ($this->pending->description)
                             <div class="mt-2 text-xs text-zinc-600 dark:text-zinc-300">{{ $this->pending->description }}</div>
@@ -481,7 +481,7 @@
                         x-on:keydown="key($event)"
                         rows="2"
                         resize="none"
-                        :placeholder="! $conversation->workspace->isRunning() ? __('Start the workspace to write') : (! $conversation->acceptsMessages() ? ($conversation->sandboxStatus() === \App\Models\Conversation::SANDBOX_CREATING ? __('The sandbox is being prepared…') : __('This conversation is history: its sandbox is gone')) : ($conversation->isBusy() ? __(':agent is working… Enter queues your next message · ⌘/Ctrl+Enter sends now', ['agent' => $conversation->agentLabel()]) : ($conversation->isSandboxed() ? __('Write to :agent in the sandbox… (⏎ to send, ⇧⏎ new line, / for skills)', ['agent' => $conversation->agentLabel()]) : __('Write to :agent… (⏎ to send, ⇧⏎ new line, / for skills)', ['agent' => $conversation->agentLabel()]))))"
+                        :placeholder="! $conversation->workspace->isRunning() ? __('Start the workspace to write') : (! $conversation->acceptsMessages() ? ($conversation->sandboxStatus() === \App\Models\Conversation::SANDBOX_CREATING ? __('The sandbox is being prepared…') : __('This conversation is history: its sandbox is gone')) : ($conversation->isBusy() ? __(':Agent is working… Enter queues your next message · ⌘/Ctrl+Enter sends now', ['agent' => $conversation->agentLabel()]) : ($conversation->isSandboxed() ? __('Write to :agent in the sandbox… (⏎ to send, ⇧⏎ new line, / for skills)', ['agent' => $conversation->agentLabel()]) : __('Write to :agent… (⏎ to send, ⇧⏎ new line, / for skills)', ['agent' => $conversation->agentLabel()]))))"
                         :disabled="! $conversation->workspace->isRunning() || ! $conversation->acceptsMessages()"
                     />
                     <flux:error name="draft" />

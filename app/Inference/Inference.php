@@ -29,7 +29,7 @@ final class Inference
     /** A tag of the Ollama library, or of a person's namespace there: name[:tag], nothing a shell could read otherwise. */
     public const MODEL = '/^[A-Za-z0-9][A-Za-z0-9._-]{0,60}(\/[A-Za-z0-9][A-Za-z0-9._-]{0,80})?(:[A-Za-z0-9][A-Za-z0-9._-]{0,80})?$/';
 
-    /** @var array{enabled: bool, model: string|null, completion_model: string|null, context_length: int, keep_alive: string, parallel: int, compact_cache: bool}|null */
+    /** @var array{enabled: bool, first: bool, model: string|null, completion_model: string|null, context_length: int, keep_alive: string, parallel: int, compact_cache: bool}|null */
     private ?array $settings = null;
 
     public function __construct(private readonly StudioAdmin $admin) {}
@@ -46,7 +46,7 @@ final class Inference
     }
 
     /**
-     * @return array{enabled: bool, model: string|null, completion_model: string|null, context_length: int, keep_alive: string, parallel: int, compact_cache: bool}
+     * @return array{enabled: bool, first: bool, model: string|null, completion_model: string|null, context_length: int, keep_alive: string, parallel: int, compact_cache: bool}
      */
     public function settings(): array
     {
@@ -63,6 +63,7 @@ final class Inference
 
         return $this->settings = [
             'enabled' => (bool) ($kept['enabled'] ?? false),
+            'first' => (bool) ($kept['first'] ?? false),
             'model' => is_string($kept['model'] ?? null) && $kept['model'] !== '' ? $kept['model'] : null,
             'completion_model' => is_string($kept['completion_model'] ?? null) && $kept['completion_model'] !== '' ? $kept['completion_model'] : null,
             'context_length' => in_array($context, $lengths, true) ? $context : (int) $defaults['context_length'],
@@ -83,6 +84,21 @@ final class Inference
     public function enabled(): bool
     {
         return $this->settings()['enabled'];
+    }
+
+    /**
+     * The installation works on its own model first: new conversations start there for
+     * everyone who has not chosen an agent themselves (a person's own choice still wins,
+     * and a provider stays one click away).
+     */
+    public function first(): bool
+    {
+        return $this->enabled() && $this->settings()['first'];
+    }
+
+    public function putFirst(bool $on): void
+    {
+        $this->keep(['first' => $on]);
     }
 
     /** Switched on, answering, and with a model an agent can work with. */
