@@ -4,11 +4,14 @@ namespace App\Livewire\Studio;
 
 use App\Actions\Studio\DecidePermission;
 use App\Actions\Studio\StartTurn;
+use App\Agents\Agent;
 use App\Bridge\BridgeClient;
 use App\Bridge\BridgeException;
 use App\Claude\AllowRules;
 use App\Enums\ConversationStatus;
 use App\Events\ConversationUpdated;
+use App\Inference\Inference;
+use App\Inference\ModelCatalog;
 use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\PermissionRequest;
@@ -19,6 +22,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
@@ -40,7 +44,7 @@ class Chat extends Component
 
     public string $model = '';
 
-    /** claude or cursor, for this conversation. */
+    /** claude, cursor, codex or local, for this conversation. */
     public string $agent = 'claude';
 
     public string $effort = '';
@@ -83,7 +87,7 @@ class Chat extends Component
         $this->model = (string) $conversation->model;
         $this->effort = (string) $conversation->effort;
         $this->mode = $conversation->permission_mode;
-        $this->agent = $conversation->agent === 'cursor' ? 'cursor' : 'claude';
+        $this->agent = $conversation->runsOn()->value;
         $this->signal = $conversation->signal();
         $this->sandboxStatus = $conversation->sandboxStatus();
         $this->readSandbox();
@@ -92,32 +96,35 @@ class Chat extends Component
     /** The model list changes with the agent: drop a choice the other side does not offer. */
     public function updatedAgent(string $value): void
     {
-        $ids = array_column($this->availableModelsFor($value === 'cursor' ? 'cursor' : 'claude'), 'id');
+        $agent = Agent::of($value);
+        $ids = array_column($this->availableModelsFor($agent->value), 'id');
 
         if (! in_array($this->model, $ids, true)) {
             $this->model = '';
         }
 
-        if ($value === 'cursor') {
+        if (! $agent->hasEffort()) {
             $this->effort = '';
         }
     }
 
     /**
      * Model, effort, mode and agent apply from the next message on. Claude
-     * resumes its session. Switching between Claude and Cursor starts the
-     * other CLI fresh: it cannot resume the session it did not write.
+     * resumes its session. Switching agent starts the other CLI fresh: it
+     * cannot resume a session it did not write.
      */
     public function saveSettings(): void
     {
         $this->authorize('update', $this->conversation);
 
-        $agent = $this->agent === 'cursor' ? 'cursor' : 'claude';
-        $models = array_column($this->availableModelsFor($agent), 'id');
+        $offered = array_map(fn (Agent $agent) => $agent->value, Agent::offeredTo(auth()->user()));
+        $this->validate(['agent' => ['required', Rule::in(array_unique([...$offered, $this->conversation->runsOn()->value]))]]);
+
+        $agent = Agent::of($this->agent);
+        $models = array_column($this->availableModelsFor($agent->value), 'id');
         $modes = $this->allowedModes();
 
         $this->validate([
-            'agent' => ['required', Rule::in(['claude', 'cursor'])],
             'model' => ['nullable', Rule::in($models)],
             'effort' => ['nullable', Rule::in(array_keys((array) config('studio.efforts', [])))],
             'mode' => ['required', Rule::in($modes)],
@@ -125,19 +132,73 @@ class Chat extends Component
             'mode.in' => __('Your role cannot use this mode.'),
         ]);
 
-        $switching = $agent !== ($this->conversation->agent === 'cursor' ? 'cursor' : 'claude');
+        $switching = $agent !== $this->conversation->runsOn();
 
         $this->conversation->forceFill([
-            'agent' => $agent,
+            'agent' => $agent->value,
             'model' => $this->model !== '' ? $this->model : null,
-            // Effort is Claude Code only; Cursor encodes it in the model id when it matters.
-            'effort' => $agent === 'claude' && $this->effort !== '' ? $this->effort : null,
+            // Cursor encodes the effort in the model id when it matters.
+            'effort' => $agent->hasEffort() && $this->effort !== '' ? $this->effort : null,
             'permission_mode' => $this->mode,
             ...($switching ? ['agent_session_id' => null] : []),
         ])->save();
 
         Flux::modal('chat-settings')->close();
         Flux::toast(variant: 'success', text: __('Settings apply from the next message.'));
+    }
+
+    /**
+     * The way out when a provider does not answer (a limit reached, an outage, a sign-in that
+     * expired): the conversation goes on with the model this server runs itself. It starts
+     * fresh there, as with any change of agent; the messages stay on the page.
+     */
+    public function continueOnLocal(): void
+    {
+        $this->authorize('update', $this->conversation);
+
+        $inference = app(Inference::class);
+
+        if (! $inference->ready()) {
+            Flux::toast(variant: 'warning', text: __('Local inference is not available on this server right now.'));
+
+            return;
+        }
+
+        $this->conversation->forceFill([
+            'agent' => Agent::Local->value,
+            'model' => null,
+            'effort' => null,
+            'agent_session_id' => null,
+            'status' => ConversationStatus::Idle,
+        ])->save();
+
+        $this->agent = Agent::Local->value;
+        $this->model = '';
+        $this->effort = '';
+        $this->reload();
+
+        Flux::toast(variant: 'success', text: __('This conversation goes on with the local model (:model). It starts fresh there: say where you were.', ['model' => (string) $inference->defaultModel()]));
+    }
+
+    /**
+     * The modes this person may choose, as the agent reads them: Claude and Cursor ask or
+     * act; the agents on Codex's command line cannot ask, so each mode is a sandbox.
+     *
+     * @return array<string, array{label: string, hint: string}>
+     */
+    private function modesFor(Agent $agent): array
+    {
+        $modes = array_intersect_key((array) config('studio.modes', []), array_flip($this->allowedModes()));
+
+        if ($agent->onCodex()) {
+            foreach ((array) config('studio.codex_modes', []) as $mode => $definition) {
+                if (isset($modes[$mode])) {
+                    $modes[$mode] = [...$modes[$mode], ...$definition];
+                }
+            }
+        }
+
+        return $modes;
     }
 
     /** @return list<string> */
@@ -663,9 +724,15 @@ class Chat extends Component
 
         return view('livewire.studio.chat', [
             'canChat' => auth()->user()->can('chat', $this->conversation->workspace->project) && $this->conversation->user_id === auth()->id(),
-            'models' => $this->availableModelsFor($this->agent === 'cursor' ? 'cursor' : 'claude'),
+            'models' => $this->availableModelsFor($this->agent),
+            'agents' => Agent::offeredTo(auth()->user()),
+            // the way out when the conversation's provider failed: the server's own model, where there is one
+            'localFallback' => $this->conversation->status === ConversationStatus::Failed
+                && $this->conversation->runsOn() !== Agent::Local
+                && app(Inference::class)->ready(),
             'efforts' => (array) config('studio.efforts', []),
-            'modes' => array_intersect_key((array) config('studio.modes', []), array_flip($this->allowedModes())),
+            'modes' => $this->modesFor(Agent::of($this->agent)),
+            'onAgent' => Agent::of($this->agent),
             'mcpNames' => array_keys((new BridgeClient($this->conversation->workspace))->mcpServers($this->conversation) ?? []),
             'browser' => $this->conversation->workspace->project->agentSettings()['browser'],
             // "Always allow" on the card, and what runs without asking, in the settings
@@ -677,15 +744,25 @@ class Chat extends Component
 
     /**
      * Models for the settings picker: what the bridge reports for this agent (Cursor
-     * account / Claude API or aliases), with config/studio.php as a quiet fallback.
+     * account / Codex catalogue / Claude API or aliases), with config/studio.php as a quiet
+     * fallback; for the local agent, the models installed on the server.
      *
      * @return list<array{id: string, label: string, hint?: string}>
      */
     public function availableModelsFor(string $agent): array
     {
-        $agent = $agent === 'cursor' ? 'cursor' : 'claude';
+        $agent = Agent::of($agent)->value;
+
+        if ($agent === Agent::Local->value) {
+            return $this->withSavedModel($this->localModels(), $agent);
+        }
+
         /** @var list<array{id: string, label: string, hint?: string}> $fallback */
-        $fallback = array_values((array) config($agent === 'cursor' ? 'studio.cursor_models' : 'studio.models', []));
+        $fallback = array_values((array) config(match ($agent) {
+            'cursor' => 'studio.cursor_models',
+            'codex' => 'studio.codex_models',
+            default => 'studio.models',
+        }, []));
 
         if (! $this->conversation->workspace->isRunning()) {
             return $this->withSavedModel($fallback, $agent);
@@ -759,6 +836,31 @@ class Chat extends Component
     }
 
     /**
+     * The models of the server a conversation can run on, the administrators' default first
+     * (an empty id follows it, whatever it becomes), each with what it is.
+     *
+     * @return list<array{id: string, label: string, hint?: string}>
+     */
+    private function localModels(): array
+    {
+        $inference = app(Inference::class);
+        $default = $inference->defaultModel();
+        $models = [['id' => '', 'label' => $default !== null ? __('Server default (:model)', ['model' => $default]) : __('Server default')]];
+
+        foreach ($inference->chatModels() as $model) {
+            $known = ModelCatalog::find($model['name']);
+            $hint = implode(' · ', array_filter([$model['parameters'], $model['size'] > 0 ? Number::fileSize($model['size']) : null]));
+            $models[] = [
+                'id' => $model['name'],
+                'label' => $known !== null ? $known['name'] : $model['name'],
+                ...($hint !== '' ? ['hint' => $hint] : []),
+            ];
+        }
+
+        return $models;
+    }
+
+    /**
      * The model the conversation already runs on stays in the list (and valid) even when the
      * agent no longer lists it: changing only the mode must not fail on the model.
      *
@@ -768,7 +870,7 @@ class Chat extends Component
     private function withSavedModel(array $models, string $agent): array
     {
         $saved = (string) $this->conversation->model;
-        $savedAgent = $this->conversation->agent === 'cursor' ? 'cursor' : 'claude';
+        $savedAgent = $this->conversation->runsOn()->value;
 
         if ($saved === '' || $savedAgent !== $agent || in_array($saved, array_column($models, 'id'), true)) {
             return $models;

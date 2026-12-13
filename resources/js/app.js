@@ -9,6 +9,7 @@ import './ssh';
 import './search-picker';
 import './claude-login';
 import './cursor-login';
+import './codex-login';
 import './system-watch';
 import './workspace-shell';
 import './chat-composer';

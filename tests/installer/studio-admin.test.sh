@@ -23,9 +23,9 @@ ok "the helper parses"
 
 # A live terminal keeps stdin open. Reading it as the JSON input waits forever, and the
 # command never starts: the sign-in page stays on an empty terminal.
-grep -F '[ "${1:-}" = claude-login ] || [ "${1:-}" = cursor-login ] || [ "${1:-}" = site-shell ]' "$ADMIN" >/dev/null \
-    || fail "cursor-login must not read stdin"
-ok "cursor-login does not read stdin"
+grep -F '[ "${1:-}" = claude-login ] || [ "${1:-}" = cursor-login ] || [ "${1:-}" = codex-login ] || [ "${1:-}" = site-shell ]' "$ADMIN" >/dev/null \
+    || fail "cursor-login and codex-login must not read stdin"
+ok "cursor-login and codex-login do not read stdin"
 
 # extract NAME — the definition of one function of the helper, as written there (a here-document
 # inside it is skipped over: its closing brace is not the function's)
@@ -36,7 +36,7 @@ extract() {
         on { print; if (match($0, /<<.?[A-Z]+/)) { doc = substr($0, RSTART + 2, RLENGTH - 2); gsub(/[^A-Z]/, "", doc) } else if ($0 == "}") exit }
     ' "$ADMIN"
 }
-for fn in valid_host site_hosts valid_claude_dir claude_dir_layout claude_dir_remove ensure_claude_dir valid_cursor_dir cursor_dir_layout cursor_dir_remove ensure_cursor_dir cursor_read_status ensure_claude_policy field has_field git_identity cmd_git_cli cmd_php_install set_env unset_env write_workspace_env workspace_agent_env; do
+for fn in valid_host site_hosts valid_claude_dir claude_dir_layout claude_dir_remove ensure_claude_dir valid_cursor_dir cursor_dir_layout cursor_dir_remove ensure_cursor_dir cursor_read_status valid_codex_dir codex_dir_layout codex_dir_remove ensure_codex_dir valid_model valid_inference_settings inference_settings keep_inference_settings ensure_claude_policy field has_field git_identity cmd_git_cli cmd_php_install set_env unset_env write_workspace_env workspace_agent_env; do
     def=$(extract "$fn"); [ -n "$def" ] || fail "no function $fn in studio-admin"
     eval "$def"
 done
@@ -133,6 +133,67 @@ out=$( ( HOMES="$T/people"; sudo() { shift 2; "$@"; }; fail() { admin_fail "$@";
 [ -d "$H3/.cursor-link" ] && [ ! -L "$H3/.cursor-link" ] || fail "ensure_cursor_dir followed a link"
 ok "ensure_cursor_dir makes a real directory, never a link"
 
+# ---------------------------------------------------------------- the Codex directories
+
+for d in .codex .codex-work .codex-local ".codex-$(printf 'a%.0s' $(seq 40))"; do
+    ( fail() { admin_fail "$@"; }; valid_codex_dir "$d" ) >/dev/null || fail "valid_codex_dir refused $d"
+done
+for d in .codex- .codex-Work codex ../.codex .codex/x .codexx .cursor .claude ".codex-$(printf 'a%.0s' $(seq 41))" ""; do
+    if ( fail() { admin_fail "$@"; }; valid_codex_dir "$d" ) >/dev/null 2>&1; then fail "valid_codex_dir accepted '$d'"; fi
+done
+ok "a Codex directory is .codex or .codex- and lowercase letters and digits"
+
+H4="$T/people/ws-ada"; mkdir -p "$H4"
+out=$( ( HOMES="$T/people"; sudo() { shift 2; "$@"; }; fail() { admin_fail "$@"; }; ensure_codex_dir ada .codex-work ) 2>&1 )
+[ -z "$out" ] || fail "ensure_codex_dir said: $out"
+[ -d "$H4/.codex-work" ] && [ ! -L "$H4/.codex-work" ] || fail "ensure_codex_dir did not make .codex-work"
+mode=$(stat -c %a "$H4/.codex-work" 2>/dev/null || stat -f %Lp "$H4/.codex-work")
+[ "$mode" = 700 ] || fail ".codex-work is $mode, not 700"
+grep -qx 'cli_auth_credentials_store = "file"' "$H4/.codex-work/config.toml" || fail "the sign-in must go to a file of that folder, not a keyring"
+echo 'model = "gpt-x"' > "$H4/.codex-work/config.toml"
+codex_dir_layout "$H4" .codex-work
+[ "$(cat "$H4/.codex-work/config.toml")" = 'model = "gpt-x"' ] || fail "a config the person wrote is left alone"
+ln -s /tmp "$H4/.codex-link"
+codex_dir_layout "$H4" .codex-link
+[ -d "$H4/.codex-link" ] && [ ! -L "$H4/.codex-link" ] || fail "codex_dir_layout followed a link"
+ok "a Codex account gets a real directory of the person's, with its sign-in kept in a file there"
+
+mkdir -p "$H4/.codex" "$H4/.codex-local"
+codex_dir_remove "$H4" .codex-work || fail "codex_dir_remove .codex-work"
+[ ! -e "$H4/.codex-work" ] || fail ".codex-work is still there"
+if codex_dir_remove "$H4" .codex; then fail "codex_dir_remove took .codex"; fi
+if codex_dir_remove "$H4" .codex-local; then fail "codex_dir_remove took the local agent's directory"; fi
+if codex_dir_remove "$H4" ../.ssh; then fail "codex_dir_remove took a path"; fi
+[ -d "$H4/.codex" ] && [ -d "$H4/.codex-local" ] || fail "the first directory and the local agent's stay"
+ok "removing an account removes its directory alone: never .codex, never the local agent's"
+
+# ---------------------------------------------------------------- local inference
+
+for m in qwen3-coder:30b gpt-oss:20b qwen3.5:4b devstral-small-2 hf.co/unsloth:UD-Q4_K_M mimo-v2.6:9b-q4_K_M; do
+    ( fail() { admin_fail "$@"; }; valid_model "$m" ) >/dev/null || fail "valid_model refused $m"
+done
+for m in "" "-rf" "a b" 'x;reboot' '$(id)' "a/b/c:d" "../etc" "model:" ":tag" "a:b:c"; do
+    if ( fail() { admin_fail "$@"; }; valid_model "$m" ) >/dev/null 2>&1; then fail "valid_model accepted '$m'"; fi
+done
+ok "a model is a tag of the Ollama library, nothing a shell would read otherwise"
+
+( fail() { admin_fail "$@"; }; valid_inference_settings 65536 30m 1 1 && valid_inference_settings 32768 -1 4 0 ) >/dev/null || fail "valid settings refused"
+for bad in "100 30m 1 1" "65536 forever 1 1" "65536 30m 9 1" "65536 30m 1 yes"; do
+    # shellcheck disable=SC2086
+    if ( fail() { admin_fail "$@"; }; valid_inference_settings $bad ) >/dev/null 2>&1; then fail "valid_inference_settings accepted '$bad'"; fi
+done
+INFERENCE_DIR="$T/inference"
+INPUT='{"context_length":131072,"keep_alive":"2h","parallel":2,"compact_cache":false,"model":"qwen3-coder:30b"}'
+[ "$(inference_settings)" = "131072 2h 2 0" ] || fail "inference_settings from the input: $(inference_settings)"
+keep_inference_settings
+[ "$(stat -c %a "$INFERENCE_DIR/settings.json" 2>/dev/null || stat -f %Lp "$INFERENCE_DIR/settings.json")" = 600 ] || fail "the kept settings are root's alone"
+jq -e 'has("model") | not' "$INFERENCE_DIR/settings.json" >/dev/null || fail "only the service's settings are kept"
+INPUT='{}'
+[ "$(inference_settings)" = "131072 2h 2 0" ] || fail "the unit reads the settings that were kept: $(inference_settings)"
+rm -f "$INFERENCE_DIR/settings.json"
+[ "$(inference_settings)" = "65536 30m 1 1" ] || fail "the defaults: $(inference_settings)"
+ok "the service's settings are checked, kept for the unit that installs, and default to 64k, 30 minutes, one at a time"
+
 status_of() { cursor_read_status "$1" "$2"; }
 got=$(status_of '{"authenticated":true,"email":"maria@cursor.test","accessToken":"secret"}' 0)
 printf '%s' "$got" | jq -e '.logged_in == true and .email == "maria@cursor.test" and (has("accessToken") | not) and (has("authenticated") | not)' >/dev/null || fail "status kept a token: $got"
@@ -156,13 +217,15 @@ jq -e '.permissions.deny | index("Read(/home/*/.claude-*/**)") != null' "$CLAUDE
 jq -e '.permissions.deny | index("Read(/home/*/.claude/**)") != null' "$CLAUDE_POLICY" >/dev/null || fail "a new policy denies .claude"
 jq -e '.permissions.deny | index("Read(/home/*/.cursor/**)") != null' "$CLAUDE_POLICY" >/dev/null || fail "a new policy denies .cursor"
 jq -e '.permissions.deny | index("Read(/home/*/.cursor-*/**)") != null' "$CLAUDE_POLICY" >/dev/null || fail "a new policy denies the other Cursor subscriptions"
+jq -e '.permissions.deny | (index("Read(/home/*/.codex/**)") != null and index("Read(/home/*/.codex-*/**)") != null)' "$CLAUDE_POLICY" >/dev/null || fail "a new policy denies the Codex logins"
 cat > "$CLAUDE_POLICY" <<'JSON'
 {"forceLoginMethod":"claudeai","permissions":{"deny":["Read(/etc/studio/**)","Read(/home/*/.claude/**)"],"disableBypassPermissionsMode":"disable"}}
 JSON
 ensure_claude_policy; ensure_claude_policy
 [ "$(jq '[.permissions.deny[] | select(. == "Read(/home/*/.claude-*/**)")] | length' "$CLAUDE_POLICY")" = 1 ] || fail "the rule is added to an older policy, once"
 [ "$(jq '[.permissions.deny[] | select(. == "Read(/home/*/.cursor/**)")] | length' "$CLAUDE_POLICY")" = 1 ] || fail "the Cursor rule is added once"
-[ "$(jq '.permissions.deny | length' "$CLAUDE_POLICY")" = 5 ] || fail "the other rules stay"
+[ "$(jq '[.permissions.deny[] | select(. == "Read(/home/*/.codex-*/**)")] | length' "$CLAUDE_POLICY")" = 1 ] || fail "the Codex rule is added once"
+[ "$(jq '.permissions.deny | length' "$CLAUDE_POLICY")" = 7 ] || fail "the other rules stay"
 jq -e 'has("forceLoginMethod") | not' "$CLAUDE_POLICY" >/dev/null || fail "forceLoginMethod is still taken out"
 [ ! -e "$CLAUDE_POLICY.new" ] || fail "a temporary file is left behind"
 ok "the policy denies reading every Claude and Cursor directory, an older one patched once"
@@ -239,6 +302,9 @@ case "$out" in *'"ok":false'*'PHP 8.3 could not be installed'*) ;; *) fail "a fa
 ok "php-install adds a PHP through the release's add_php, never during an update, and refreshes the forms"
 
 grep -qE '^    git-cli\)' "$ADMIN" && grep -qE '^    php-install\)' "$ADMIN" && grep -qE '^    claude-forget\)' "$ADMIN" && grep -qE '^    cursor-login\)' "$ADMIN" || fail "git-cli, php-install, claude-forget and cursor-login are dispatched"
+for cmd in codex-status codex-logout codex-forget codex-login inference-status inference-install inference-pull inference-cancel inference-configure inference-uninstall inference-run; do
+    grep -qE "^    $cmd\\)" "$ADMIN" || fail "$cmd is not dispatched"
+done
 ok "the new commands are dispatched"
 
 # ---------------------------------------------------------------- the workspace's environment

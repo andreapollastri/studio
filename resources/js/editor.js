@@ -2,7 +2,13 @@
  * The editor behind the Files tab: Monaco, the editor of VS Code, loaded on
  * first use so the rest of Studio stays light. Livewire owns the tree and the
  * disk; this Alpine component owns the open tabs and their unsaved text.
+ *
+ * Where the installation has a completion model (Administration → Local
+ * inference), the editor suggests the rest of a line in grey while one types:
+ * Tab takes it, Esc leaves it. The text around the cursor goes to that model on
+ * the server itself, never to a provider.
  */
+import { around, fetchCompletion, toBase64 } from './code-completion';
 import './file-drop';
 
 const LANGUAGES = {
@@ -31,19 +37,70 @@ function loadMonaco() {
 
 const isDark = () => document.documentElement.classList.contains('dark');
 
-/** UTF-8 text as base64, so the content reaches the server untouched by any input trimming. */
-function toBase64(text) {
-    const bytes = new TextEncoder().encode(text);
-    let binary = '';
-    for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-    return btoa(binary);
+// ---------------------------------------------------------------- code completion
+
+// One provider for every editor of the page (the SSH page has one per host): where to ask, and
+// whether this person wants it, which their browser remembers.
+const COMPLETION_KEY = 'studio.editor.completion';
+const completion = { url: null, token: null, registered: false };
+
+function completionWanted() {
+    try {
+        return window.localStorage.getItem(COMPLETION_KEY) !== 'off';
+    } catch {
+        return true;
+    }
+}
+
+/** Resolves after a pause in the typing; false when another keystroke came first. */
+function settled(token, ms) {
+    return new Promise((resolve) => {
+        const timer = setTimeout(() => { listener.dispose(); resolve(true); }, ms);
+        const listener = token.onCancellationRequested(() => { clearTimeout(timer); listener.dispose(); resolve(false); });
+    });
+}
+
+function registerCompletion(monaco) {
+    if (completion.registered) return;
+    completion.registered = true;
+    const none = { items: [] };
+
+    monaco.languages.registerInlineCompletionsProvider('*', {
+        async provideInlineCompletions(model, position, context, token) {
+            if (!completion.url || !completionWanted()) return none;
+            // typed, not asked for: wait for the hands to stop (asked for with the shortcut, answer at once)
+            const automatic = context.triggerKind === monaco.languages.InlineCompletionTriggerKind.Automatic;
+            if (automatic && !(await settled(token, 350))) return none;
+
+            const { prefix, suffix } = around(model.getValue(), model.getOffsetAt(position));
+            if (prefix.trim() === '') return none;
+
+            const controller = new AbortController();
+            const cancelled = token.onCancellationRequested(() => controller.abort());
+            try {
+                const insertText = await fetchCompletion(completion, prefix, suffix, controller.signal, window.fetch.bind(window));
+                if (!insertText || token.isCancellationRequested) return none;
+                return { items: [{ insertText, range: new monaco.Range(position.lineNumber, position.column, position.lineNumber, position.column) }] };
+            } catch {
+                // no suggestion is never an error: the model was busy, or the keystroke moved on
+                return none;
+            } finally {
+                cancelled.dispose();
+            }
+        },
+        disposeInlineCompletions() {},
+        freeInlineCompletions() {},
+    });
 }
 
 // A phone (the md breakpoint of resources/css/app.css): the tree lays over the editor.
 const isPhone = () => window.matchMedia('(width < 48rem)').matches;
 
-/** scope keeps the models of this editor apart from another's on the same page (the SSH page has one per host). */
-function studioEditor(scope = '') {
+/**
+ * scope keeps the models of this editor apart from another's on the same page (the SSH page has one per host).
+ * completing is { url, token } where the installation completes code, null where it does not.
+ */
+function studioEditor(scope = '', completing = null) {
     // Monaco objects stay out of Alpine's reactive proxy: only tabs, active, saving and message are reactive.
     let monaco = null;
     let editor = null;
@@ -56,9 +113,17 @@ function studioEditor(scope = '') {
         tree: true,
         saving: false,
         message: '',
+        // code completion: whether the installation has it, and whether this person wants it
+        canComplete: Boolean(completing && completing.url),
+        completes: completionWanted(),
 
         async init() {
             monaco = await loadMonaco();
+            if (this.canComplete) {
+                completion.url = completing.url;
+                completion.token = completing.token;
+                registerCompletion(monaco);
+            }
             editor = monaco.editor.create(this.$refs.editor, {
                 automaticLayout: true,
                 theme: isDark() ? 'vs-dark' : 'vs',
@@ -67,6 +132,7 @@ function studioEditor(scope = '') {
                 scrollBeyondLastLine: false,
                 tabSize: 4,
                 renderWhitespace: 'selection',
+                inlineSuggest: { enabled: true },
                 // a narrow screen: wrap the lines and keep the gutter thin
                 ...(isPhone() ? { wordWrap: 'on', lineNumbersMinChars: 3, folding: false, glyphMargin: false, lineDecorationsWidth: 4 } : {}),
             });
@@ -87,6 +153,16 @@ function studioEditor(scope = '') {
 
         current() {
             return this.tabs.find((tab) => tab.path === this.active) ?? null;
+        },
+
+        /** The person's own switch for the grey suggestions, kept in this browser. */
+        toggleCompletion() {
+            this.completes = !this.completes;
+            try {
+                window.localStorage.setItem(COMPLETION_KEY, this.completes ? 'on' : 'off');
+            } catch {
+                // a browser that keeps nothing: the switch holds until the page goes
+            }
         },
 
         async openFile({ path, content, hash }) {

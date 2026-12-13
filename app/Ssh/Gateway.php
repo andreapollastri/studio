@@ -5,6 +5,7 @@ namespace App\Ssh;
 use App\Enums\UserRole;
 use App\Livewire\Studio\Files;
 use App\Models\ClaudeAccount;
+use App\Models\CodexAccount;
 use App\Models\CursorAccount;
 use App\Models\Project;
 use App\Models\SshConnection;
@@ -71,6 +72,19 @@ final class Gateway
     {
         $ticket = Str::random(48);
         Cache::put(self::key($ticket), ['kind' => 'cursor-login', 'user_id' => $account->user_id, 'account_id' => $account->id], now()->addSeconds(config('studio.ssh.ticket_ttl', 60)));
+
+        return $ticket;
+    }
+
+    /**
+     * A ticket for the person's own `codex login`, in their home on this server, in the
+     * folder of one of their ChatGPT plans: the gateway runs OpenAI's CLI on a terminal
+     * (a device code: a page to open, a code to type there) and relays it.
+     */
+    public static function issueCodexLogin(CodexAccount $account): string
+    {
+        $ticket = Str::random(48);
+        Cache::put(self::key($ticket), ['kind' => 'codex-login', 'user_id' => $account->user_id, 'account_id' => $account->id], now()->addSeconds(config('studio.ssh.ticket_ttl', 60)));
 
         return $ticket;
     }
@@ -150,6 +164,22 @@ final class Gateway
             return $local
                 ? ['kind' => 'cursor-login', 'user_id' => $user->id, 'dir' => $cursor->dir, 'local' => true]
                 : ['kind' => 'cursor-login', 'user_id' => $user->id, 'handle' => $user->handle, 'dir' => $cursor->dir];
+        }
+
+        if (($issued['kind'] ?? null) === 'codex-login') {
+            $codex = $user?->codexAccounts()->whereKey($issued['account_id'] ?? 0)->first();
+
+            $local = config('studio.driver') !== 'native';
+
+            // an API key has nothing to sign in to
+            if ($user === null || $codex === null || $codex->kind !== CodexAccount::SUBSCRIPTION || ! $user->canChat() || (! $local && ! filled($user->handle))) {
+                return null;
+            }
+            Log::info('Codex sign-in started', ['user' => $user->email, 'account' => $codex->name, 'local' => $local]);
+
+            return $local
+                ? ['kind' => 'codex-login', 'user_id' => $user->id, 'dir' => $codex->dir, 'local' => true]
+                : ['kind' => 'codex-login', 'user_id' => $user->id, 'handle' => $user->handle, 'dir' => $codex->dir];
         }
 
         if (($issued['kind'] ?? null) === 'site-shell') {

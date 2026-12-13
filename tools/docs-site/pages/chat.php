@@ -73,17 +73,19 @@ return [
   clicking and typing in it ask unless the mode allows edits.</p>
 
 <h2 id="work-settings">Model, effort, autopilot</h2>
-<p>Each conversation chooses the agent (Claude or Cursor) and how it runs. <em>Model &amp; mode</em> in the chat header opens the dialog; the choice applies from the next message. Claude keeps the conversation’s memory when you change model or mode; switching between Claude and Cursor starts the other CLI fresh.</p>
+<p>Each conversation chooses the agent (Claude, Cursor, Codex, or the <a href="/docs/local-inference/">Local model</a> where the server has one) and how it runs. <em>Model &amp; mode</em> in the chat header opens the dialog; the choice applies from the next message. An agent keeps the conversation’s memory when you change model or mode; switching agent starts the other CLI fresh.</p>
 <?= shot('chat-settings', 'The Model & mode dialog: model select, effort select, four modes', ['caption' => '<strong>Model &amp; mode.</strong> Agent, models from that agent, effort (Claude) and the permission mode of this conversation; below, the MCP servers and Studio tools this chat gets.']) ?>
 
 <div class="table-wrap">
   <table>
     <thead><tr><th>Setting</th><th>Choices</th><th>Becomes</th></tr></thead>
     <tbody>
-      <tr><td><strong>Agent</strong></td><td>Claude Code, or Cursor’s CLI on your Cursor subscription</td><td>the bridge’s agent for the turn</td></tr>
+      <tr><td><strong>Agent</strong></td><td>Claude Code; Cursor’s CLI on your Cursor subscription; OpenAI’s Codex on your ChatGPT plan or API key; the Local model, an open model on the server itself, with no account</td><td>the bridge’s agent for the turn</td></tr>
       <tr><td><strong>Model (Claude)</strong></td><td>Loaded live from the workspace bridge: Anthropic’s Models API when the conversation uses an API key, else a Claude Code gateway cache if present, else Default plus the <code>fable</code> / <code>opus</code> / <code>sonnet</code> / <code>haiku</code> aliases. <code>config/studio.php</code> is the fallback and label hints when the bridge cannot list</td><td><code>--model</code></td></tr>
       <tr><td><strong>Effort</strong></td><td>Default, low, medium, high, extra high (<code>xhigh</code>), max: how much Claude thinks before it answers. Cursor has no separate effort here</td><td><code>--effort</code> (Claude only)</td></tr>
       <tr><td><strong>Model (Cursor)</strong></td><td>Loaded live with <code>agent models</code> for the signed-in Cursor account (Auto first). Your plan still decides what the CLI will accept; <code>cursor_models</code> in <code>config/studio.php</code> is only the fallback</td><td><code>--model</code>, with <code>--approve-mcps</code> and <code>--sandbox disabled</code></td></tr>
+      <tr><td><strong>Model (Codex)</strong></td><td>Loaded live from Codex’s own catalogue for the account (Default first); <code>codex_models</code> in <code>config/studio.php</code> is the fallback. Effort applies</td><td><code>-m</code>, <code>model_reasoning_effort</code></td></tr>
+      <tr><td><strong>Model (Local)</strong></td><td>The models installed on the server (<em>Administration → Local inference</em>); <em>Server default</em> follows the administrators’ choice</td><td>the model Ollama loads</td></tr>
       <tr><td><strong>Ask before actions</strong></td><td>Claude asks before edits and before commands it may not run on its own (below); on Cursor, ask mode</td><td><code>--permission-mode default</code> / Cursor <code>--mode ask</code></td></tr>
       <tr><td><strong>Ask, edits allowed</strong></td><td>File edits in the workspace run; commands still ask (Claude). On Cursor, the CLI acts with <code>--force</code></td><td><code>acceptEdits</code></td></tr>
       <tr><td><strong>Autopilot</strong></td><td>No questions: Claude Code's classifier reviews each action before it runs; the turn goes to the end on its own</td><td><code>auto</code></td></tr>
@@ -91,6 +93,14 @@ return [
     </tbody>
   </table>
 </div>
+<p><strong>Codex and the Local model cannot stop to ask</strong>, so for them each mode is a sandbox of the CLI's own
+  instead of a question: <em>Plan only</em> and <em>Ask before actions</em> read, search and answer, and change nothing;
+  <em>Ask, edits allowed</em> edits files and runs commands inside the workspace, with the rest of the server out of
+  reach; <em>Autopilot</em> runs without a sandbox. They write their answer whole when it is ready, not letter by
+  letter.</p>
+<p><strong>When a provider does not get through</strong> (an outage, a limit reached, a sign-in that expired) and the
+  server has <a href="/docs/local-inference/">local inference</a>, the chat offers <em>Continue on the local model</em>:
+  the conversation goes on there, starting fresh.</p>
 <p>Which modes a person may pick follows their role on the project: <code>modes_by_role</code> in
   <code>config/studio.php</code>; the role's starting mode is <code>permission_mode</code>. Bypass mode, the one with no review at all, is not offered and is disabled in
   every workspace by the managed settings: autopilot is as far as it goes.</p>

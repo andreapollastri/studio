@@ -61,7 +61,7 @@ class Inbox extends Component
             'groups' => $groups,
             'setup' => array_filter([
                 'git' => ! $user->hasGit(),
-                'claude' => $user->canChat() && ! $user->hasClaude(),
+                'agent' => $user->canChat() && ! $user->hasAgent(),
                 'projects' => $projects->isEmpty(),
             ]),
         ]);

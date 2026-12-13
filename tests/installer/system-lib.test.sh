@@ -78,6 +78,121 @@ STUDIO_APT_LOG="$T/apt.log" CURSOR_CLI_HOME="$T/cli" CURSOR_CLI_BIN="$T/bin/agen
 [ -L "$T/bin/agent" ] && [ "$(readlink "$T/bin/agent")" = "$T/cli/.local/bin/agent" ] || fail "agent was not linked onto the PATH"
 ok "the Cursor CLI installs into the shared directory and is linked onto the PATH"
 
+# ---------------------------------------------------------------- local inference (Ollama)
+
+OLLAMA_DROPIN="$T/ollama.d/studio.conf"
+write_ollama_settings 65536 30m 2 1 || fail "write_ollama_settings"
+grep -qx 'Environment="OLLAMA_HOST=127.0.0.1:11434"' "$OLLAMA_DROPIN" || fail "the service must stay on the loopback"
+grep -qx 'Environment="OLLAMA_CONTEXT_LENGTH=65536"' "$OLLAMA_DROPIN" || fail "the context length is not in the drop-in"
+grep -qx 'Environment="OLLAMA_KV_CACHE_TYPE=q8_0"' "$OLLAMA_DROPIN" && grep -qx 'Environment="OLLAMA_FLASH_ATTENTION=1"' "$OLLAMA_DROPIN" || fail "the compact cache needs both settings"
+read_ollama_settings | jq -e '.context_length == 65536 and .keep_alive == "30m" and .parallel == 2 and .compact_cache == true' >/dev/null || fail "read_ollama_settings: $(read_ollama_settings)"
+write_ollama_settings 32768 -1 1 0
+read_ollama_settings | jq -e '.context_length == 32768 and .keep_alive == "-1" and .parallel == 1 and .compact_cache == false' >/dev/null || fail "read_ollama_settings after a change: $(read_ollama_settings)"
+if grep -q KV_CACHE "$OLLAMA_DROPIN"; then fail "the cache setting stays when it is turned off"; fi
+if write_ollama_settings '65536"; reboot' 30m 1 1 2>/dev/null; then fail "write_ollama_settings took a value that is not a number"; fi
+if write_ollama_settings 65536 'for ever' 1 1 2>/dev/null; then fail "write_ollama_settings took a keep-alive that is not a duration"; fi
+OLLAMA_DROPIN="$T/none.conf"; [ "$(read_ollama_settings)" = null ] || fail "no drop-in, no settings"
+ok "Ollama's settings go to a drop-in of its service, on the loopback, and are read back"
+
+INFERENCE_DIR="$T/inference"
+inference_state pull qwen3-coder:30b running 12 'pulling 1a2b3c'
+jq -e '.kind == "pull" and .model == "qwen3-coder:30b" and .status == "running" and .percent == 12 and .finished_at == null and .error == null' "$INFERENCE_DIR/state.json" >/dev/null || fail "inference_state running: $(cat "$INFERENCE_DIR/state.json")"
+# as if it had started a while ago: the next word on the same task keeps that start
+jq '.started_at = "2026-12-01T10:00:00Z"' "$INFERENCE_DIR/state.json" > "$T/state.tmp" && mv "$T/state.tmp" "$INFERENCE_DIR/state.json"
+inference_state pull qwen3-coder:30b running 40 'pulling 1a2b3c'
+[ "$(jq -r .started_at "$INFERENCE_DIR/state.json")" = 2026-12-01T10:00:00Z ] || fail "the start of a running task must not move"
+inference_state pull gpt-oss:20b running 1 'pulling manifest'
+[ "$(jq -r .started_at "$INFERENCE_DIR/state.json")" != 2026-12-01T10:00:00Z ] || fail "another task has a start of its own"
+inference_state pull qwen3-coder:30b running 40 'pulling 1a2b3c'
+inference_state pull qwen3-coder:30b failed '' '' 'no space left on device'
+jq -e '.status == "failed" and .error == "no space left on device" and .percent == null and .finished_at != null' "$INFERENCE_DIR/state.json" >/dev/null || fail "inference_state failed: $(cat "$INFERENCE_DIR/state.json")"
+[ "$(stat -c %a "$INFERENCE_DIR/state.json" 2>/dev/null || stat -f %Lp "$INFERENCE_DIR/state.json")" = 644 ] || fail "Studio must be able to read the state"
+ok "the state of an install or a download is a file Studio reads"
+
+# a download as the runtime's API tells it: the manifest, a large layer in steps, a small one, success
+mkdir -p "$T/ollama-path"
+{
+    echo '#!/bin/sh'
+    echo 'case "$*" in *api/pull*) ;; *) exit 7 ;; esac'
+    echo 'case "$*" in'
+    echo "    *broken*) printf '%s\\n' '{\"status\":\"pulling manifest\"}' '{\"error\":\"pull model manifest: file does not exist\"}' ;;"
+    echo "    *cut*) printf '%s\\n' '{\"status\":\"pulling manifest\"}' '{\"status\":\"pulling aaa\",\"total\":19000000000,\"completed\":1000000000}' ;;"
+    echo "    *) printf '%s\\n' '{\"status\":\"pulling manifest\"}' '{\"status\":\"pulling aaa\",\"total\":19000000000,\"completed\":1900000000}' '{\"status\":\"pulling aaa\",\"total\":19000000000,\"completed\":19000000000}' '{\"status\":\"pulling bbb\",\"total\":1200,\"completed\":1200}' '{\"status\":\"verifying sha256 digest\"}' '{\"status\":\"success\"}' ;;"
+    echo 'esac'
+} > "$T/ollama-path/curl"
+chmod +x "$T/ollama-path/curl"
+PATH="$T/ollama-path:$PATH" inference_pull pull qwen3-coder:30b || fail "inference_pull failed on a download that ended well"
+jq -e '.status == "done" and .percent == 100 and .model == "qwen3-coder:30b"' "$INFERENCE_DIR/state.json" >/dev/null || fail "a finished download: $(cat "$INFERENCE_DIR/state.json")"
+if PATH="$T/ollama-path:$PATH" inference_pull pull broken:model; then fail "inference_pull must fail when the runtime says so"; fi
+jq -e '.status == "failed" and (.error | test("file does not exist"))' "$INFERENCE_DIR/state.json" >/dev/null || fail "the runtime's reason is kept: $(cat "$INFERENCE_DIR/state.json")"
+if PATH="$T/ollama-path:$PATH" inference_pull pull cut:model; then fail "a download that stops before success is not done"; fi
+jq -e '.status == "failed" and (.error | test("goes on from where it was"))' "$INFERENCE_DIR/state.json" >/dev/null || fail "a download cut short: $(cat "$INFERENCE_DIR/state.json")"
+ok "a download follows the runtime's own progress, and ends done, or failed with its reason"
+
+# the whole install, with the system's own steps stood in for: the settings, the service, then
+# every model that was named, in order, and the installation marked as having local inference
+{
+    echo '#!/bin/sh'
+    echo 'for a in "$@"; do case "$a" in *\"model\"*) printf "%s\n" "$a" >> "$PULLED" ;; esac; done'
+    echo "printf '%s\\n' '{\"status\":\"pulling manifest\"}' '{\"status\":\"success\"}'"
+} > "$T/ollama-path/curl"
+printf 'DOMAIN=dev.test\n' > "$T/install.env"; mkdir -p "$T/install-etc"; mv "$T/install.env" "$T/install-etc/studio.env"
+(
+    ensure_ollama() { :; }; systemctl() { :; }; wait_for_ollama() { :; }; ollama_version() { echo 0.41.3; }
+    export PULLED="$T/pulled" STUDIO_ETC="$T/install-etc"
+    OLLAMA_DROPIN="$T/install.d/studio.conf"
+    PATH="$T/ollama-path:$PATH" inference_install 65536 30m 1 1 qwen3-coder:30b qwen2.5-coder:1.5b
+) || fail "inference_install failed"
+[ "$(jq -r .model "$T/pulled" | tr '\n' ' ')" = 'qwen3-coder:30b qwen2.5-coder:1.5b ' ] || fail "the models were not downloaded in order: $(cat "$T/pulled")"
+jq -e '.kind == "install" and .status == "done" and .model == "qwen3-coder:30b" and (.detail | test("0.41.3"))' "$INFERENCE_DIR/state.json" >/dev/null || fail "the install's last word: $(cat "$INFERENCE_DIR/state.json")"
+grep -qx 'INFERENCE=ollama' "$T/install-etc/studio.env" || fail "the installation was not marked as having local inference"
+grep -qx 'Environment="OLLAMA_CONTEXT_LENGTH=65536"' "$T/install.d/studio.conf" || fail "the install did not write the service's settings"
+rm -f "$T/pulled"
+(
+    ensure_ollama() { :; }; systemctl() { :; }; wait_for_ollama() { :; }; ollama_version() { echo 0.41.3; }
+    export PULLED="$T/pulled" STUDIO_ETC="$T/install-etc"
+    OLLAMA_DROPIN="$T/install.d/studio.conf"
+    PATH="$T/ollama-path:$PATH" inference_install 65536 30m 1 1
+) || fail "inference_install without a model failed"
+[ ! -e "$T/pulled" ] || fail "nothing is downloaded when no model is named"
+(
+    ensure_ollama() { return 1; }; systemctl() { :; }
+    STUDIO_APT_LOG=/dev/null; OLLAMA_DROPIN="$T/install.d/studio.conf"
+    if inference_install 65536 30m 1 1 qwen3-coder:30b; then exit 1; fi
+) || fail "an Ollama that could not be installed must fail the install"
+jq -e '.status == "failed" and (.error | test("could not be installed"))' "$INFERENCE_DIR/state.json" >/dev/null || fail "a failed install says why: $(cat "$INFERENCE_DIR/state.json")"
+ok "an install sets the service up, downloads the models that were named in order, and marks the installation"
+
+printf '#!/bin/sh\nprintf "NVIDIA GeForce RTX 4090, 24564\\nNVIDIA GeForce RTX 4090, 24564\\n"\n' > "$T/ollama-path/nvidia-smi"
+chmod +x "$T/ollama-path/nvidia-smi"
+hw=$(OLLAMA_HOME="$T" PATH="$T/ollama-path:$PATH" inference_hardware)
+printf '%s' "$hw" | jq -e '.ram_mb > 0 and .threads > 0 and (.gpus | length) >= 2 and .gpus[0].name == "NVIDIA GeForce RTX 4090" and .gpus[0].vram_mb == 24564 and .disk_free_mb > 0' >/dev/null || fail "inference_hardware: $hw"
+ok "the hardware a model would run on: processor, memory, every GPU with its own memory, free space"
+
+printf '#!/bin/sh\nprintf "HTTP/2 302\\r\\nlocation: https://github.com/ollama/ollama/releases/tag/v0.41.3\\r\\n\\r\\n"\n' > "$T/ollama-path/curl"
+[ "$(PATH="$T/ollama-path:$PATH" ollama_latest)" = 0.41.3 ] || fail "ollama_latest: $(PATH="$T/ollama-path:$PATH" ollama_latest)"
+ok "the newest Ollama is read off where GitHub sends its latest release"
+
+printf 'DOMAIN=dev.test\n' > "$T/studio.env"
+if ( export STUDIO_ETC="$T"; inference_enabled ); then fail "local inference is off until it is installed"; fi
+env_set "$T/studio.env" INFERENCE ollama
+( export STUDIO_ETC="$T"; inference_enabled ) || fail "INFERENCE=ollama says the installation has it"
+ok "an installation says it has local inference in studio.env, so the updates look after it"
+
+# bubblewrap's AppArmor profile: put in place where Ubuntu restricts user namespaces and has not placed it
+mkdir -p "$T/apparmor/extra" "$T/sysctl-on" "$T/sysctl-off"
+echo 'profile bwrap' > "$T/apparmor/extra/bwrap"
+printf '#!/bin/sh\necho 1\n' > "$T/sysctl-on/sysctl"; printf '#!/bin/sh\necho 0\n' > "$T/sysctl-off/sysctl"
+printf '#!/bin/sh\nexit 0\n' > "$T/sysctl-on/systemctl"; chmod +x "$T/sysctl-on/sysctl" "$T/sysctl-off/sysctl" "$T/sysctl-on/systemctl"
+BWRAP_PROFILE="$T/apparmor/bwrap" BWRAP_PROFILE_SOURCE="$T/apparmor/extra/bwrap" PATH="$T/sysctl-off:$PATH" ensure_bwrap_profile
+[ ! -e "$T/apparmor/bwrap" ] || fail "no profile is needed where user namespaces are not restricted"
+BWRAP_PROFILE="$T/apparmor/bwrap" BWRAP_PROFILE_SOURCE="$T/apparmor/extra/bwrap" PATH="$T/sysctl-on:$PATH" ensure_bwrap_profile
+[ "$(cat "$T/apparmor/bwrap")" = 'profile bwrap' ] || fail "the profile was not put in place"
+echo 'the admins own' > "$T/apparmor/bwrap"
+BWRAP_PROFILE="$T/apparmor/bwrap" BWRAP_PROFILE_SOURCE="$T/apparmor/extra/bwrap" PATH="$T/sysctl-on:$PATH" ensure_bwrap_profile
+[ "$(cat "$T/apparmor/bwrap")" = 'the admins own' ] || fail "a profile already there is left alone"
+ok "Codex's sandbox gets bubblewrap's AppArmor profile where Ubuntu asks for one"
+
 printf 'caddy 2.10.0\nlinux-image-6.8.0-85 6.8.0-85.85\nphp8.4-fpm 8.4.12-1\nredis-server 7.0.15\n' > "$T/before"
 printf 'caddy 2.10.2\nlinux-image-6.8.0-90 6.8.0-90.90\nphp8.4-fpm 8.4.13-1\nredis-server 7.0.15\n' > "$T/after"
 changes=$(changed_versions "$T/before" "$T/after")

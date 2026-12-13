@@ -17,7 +17,7 @@
             <ol class="mt-3 grid gap-3 md:grid-cols-3">
                 @foreach ([
                     'git' => ['code-bracket-square', __('Add your git account'), __('Personal, the company\'s, a client\'s: on any host. Your workspaces commit with it.'), route('connections.edit', ['tab' => 'git'])],
-                    'claude' => ['sparkles', __('Connect Claude'), __('Your Pro, Max or Team plan, or an API key: the chat runs on it.'), route('connections.edit')],
+                    'agent' => ['sparkles', __('Connect your AI agent'), __('Claude, Cursor or Codex, on your own plan or API key: the chat runs on it.'), route('connections.edit')],
                     'projects' => ['folder', __('Get on a project'), $user->isAdmin() ? __('Create the first project and put the team on it.') : __('An administrator puts you on the projects you work on.'), $user->isAdmin() ? route('admin.projects') : null],
                 ] as $step => [$icon, $label, $text, $href])
                     @php($todo = isset($setup[$step]))

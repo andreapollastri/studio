@@ -2,18 +2,26 @@ import { spawn as spawnProcess } from 'node:child_process';
 import { BridgeError } from './errors.js';
 import { gitChangesForMessage } from './git.js';
 import { claudeEnv, normalizeAccount } from './session.js';
+import { CODEX_DIR, codexEnv, explainCodex, normalizeCodexKey, normalizeInference } from './codex.js';
 
 const MODEL = /^claude-[a-z0-9.-]{1,60}$/;
+/** A model as another runtime names it: an Ollama tag, a Codex slug. Nothing that reads as an option. */
+const OTHER_MODEL = /^[A-Za-z0-9][A-Za-z0-9._:\/-]{0,119}$/;
 
 /**
- * A commit message for what is about to be committed, written by Claude: a Claude Code of its own
- * (not the conversation's), one quick turn on a small model, plan mode and no tools, with the
- * person's Claude account as for their turns. The Changes tab puts it in the message field to edit.
+ * A commit message for what is about to be committed, written by the agent the person works
+ * with: a Claude Code of its own (not the conversation's), one quick turn on a small model,
+ * plan mode and no tools, with the person's Claude account as for their turns; or one read-only
+ * turn of Codex on their plan or key; or, with no account at all, one answer of a model this
+ * server runs. The Changes tab puts it in the message field to edit.
  */
-export async function suggestCommitMessage(workspaceDir, body, config, { spawn = spawnProcess } = {}) {
-  const account = normalizeAccount(body);
-  if (body.auth != null && !['subscription', 'api_key'].includes(body.auth)) throw new BridgeError(422, 'unknown auth');
-  const model = MODEL.test(String(body.model ?? '')) ? body.model : 'claude-haiku-5-5';
+export async function suggestCommitMessage(workspaceDir, body, config, { spawn = spawnProcess, fetch: fetchImpl = globalThis.fetch } = {}) {
+  const agent = ['codex', 'local'].includes(body.agent) ? body.agent : 'claude';
+  const account = agent === 'claude' ? normalizeAccount(body) : null;
+  if (agent === 'claude' && body.auth != null && !['subscription', 'api_key'].includes(body.auth)) throw new BridgeError(422, 'unknown auth');
+  const model = agent === 'claude'
+    ? (MODEL.test(String(body.model ?? '')) ? body.model : 'claude-haiku-5-5')
+    : (OTHER_MODEL.test(String(body.model ?? '')) ? body.model : null);
 
   const changes = await gitChangesForMessage(workspaceDir, { all: body.all !== false });
   if (changes.diff.trim() === '' && changes.untracked.length === 0) {
@@ -33,13 +41,74 @@ export async function suggestCommitMessage(workspaceDir, body, config, { spawn =
     changes.diff,
   ].join('\n');
 
-  const args = ['-p', '--output-format', 'text', '--model', model, '--permission-mode', 'plan', '--max-turns', '2'];
-  const env = claudeEnv(process.env, body.auth ?? undefined, { apiKey: account.apiKey, claudeDir: account.claudeDir });
-  const output = await runOnce(spawn, config.claudeBin, args, { cwd: workspaceDir, env, input: prompt, timeoutMs: config.commitMessageTimeout ?? 120_000 });
+  const timeoutMs = config.commitMessageTimeout ?? 120_000;
+  let output;
+
+  if (agent === 'local') {
+    if (!model) throw new BridgeError(422, 'the local agent needs a model');
+    output = await askLocalModel(normalizeInference(body.inference), model, prompt, { fetch: fetchImpl, timeoutMs });
+  } else if (agent === 'codex') {
+    const codexDir = typeof body.codex_dir === 'string' && CODEX_DIR.test(body.codex_dir) ? body.codex_dir : null;
+    const args = ['exec', '--json', '--color', 'never', '--skip-git-repo-check', '--sandbox', 'read-only', '--ephemeral', ...(model ? ['--model', model] : []), '-'];
+    const env = codexEnv(process.env, { codexDir, home: config.home || process.env.HOME, apiKey: normalizeCodexKey(body.api_key) });
+    output = codexAnswer(await runOnce(spawn, config.codexBin || 'codex', args, { cwd: workspaceDir, env, input: prompt, timeoutMs, name: 'Codex', lenient: true }));
+  } else {
+    const args = ['-p', '--output-format', 'text', '--model', model, '--permission-mode', 'plan', '--max-turns', '2'];
+    const env = claudeEnv(process.env, body.auth ?? undefined, { apiKey: account.apiKey, claudeDir: account.claudeDir });
+    output = await runOnce(spawn, config.claudeBin, args, { cwd: workspaceDir, env, input: prompt, timeoutMs });
+  }
 
   const message = clean(output);
-  if (message === '') throw new BridgeError(502, 'Claude gave no message: try again, or write it yourself.');
-  return { message, model };
+  if (message === '') throw new BridgeError(502, `${NAMES[agent]} gave no message: try again, or write it yourself.`);
+  return { message, model: model ?? '' };
+}
+
+const NAMES = { claude: 'Claude', codex: 'Codex', local: 'The local model' };
+
+/** The last message of a `codex exec --json` run; what made the turn fail, when it did. */
+function codexAnswer(stdout) {
+  let answer = '';
+  for (const raw of String(stdout).split('\n')) {
+    let line;
+    try {
+      line = JSON.parse(raw);
+    } catch {
+      continue;
+    }
+    if (line?.type === 'item.completed' && line.item?.type === 'agent_message' && typeof line.item.text === 'string') answer = line.item.text;
+    if (line?.type === 'turn.failed') throw new BridgeError(502, `Codex could not write the message: ${explainCodex(line.error?.message)}`);
+  }
+
+  return answer;
+}
+
+/** One answer of a model the server runs, straight from its API: no agent is needed to read a diff. */
+async function askLocalModel(inference, model, prompt, { fetch: fetchImpl, timeoutMs }) {
+  if (typeof fetchImpl !== 'function') throw new BridgeError(502, 'The local model cannot be reached from this workspace.');
+
+  let response;
+  try {
+    response = await fetchImpl(`${inference.url}/api/chat`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ model, stream: false, think: false, messages: [{ role: 'user', content: prompt }], options: { temperature: 0.2 } }),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+  } catch (error) {
+    throw new BridgeError(error?.name === 'TimeoutError' ? 504 : 502, error?.name === 'TimeoutError'
+      ? 'The local model took too long to write the message: try again, or write it yourself.'
+      : 'The local inference server is not answering: write the message yourself, or ask an administrator.');
+  }
+
+  let payload = null;
+  try {
+    payload = await response.json();
+  } catch {
+    /* said below */
+  }
+  if (!response.ok) throw new BridgeError(502, `The local model could not write the message: ${explainCodex(payload?.error ?? `status ${response.status}`, { local: true })}`);
+
+  return typeof payload?.message?.content === 'string' ? payload.message.content.replace(/<think>[\s\S]*?<\/think>/g, '') : '';
 }
 
 /** The text alone: no fences, no quotes around it, no "Commit message:" in front. */
@@ -51,14 +120,14 @@ export function clean(text) {
   return message;
 }
 
-function runOnce(spawn, bin, args, { cwd, env, input, timeoutMs }) {
+function runOnce(spawn, bin, args, { cwd, env, input, timeoutMs, name = 'Claude', lenient = false }) {
   return new Promise((resolve, reject) => {
     const child = spawn(bin, args, { cwd, env, stdio: ['pipe', 'pipe', 'pipe'] });
     let stdout = '';
     let stderr = '';
     const timer = setTimeout(() => {
       child.kill('SIGTERM');
-      reject(new BridgeError(504, 'Claude took too long to write the message: try again, or write it yourself.'));
+      reject(new BridgeError(504, `${name} took too long to write the message: try again, or write it yourself.`));
     }, timeoutMs);
     child.stdout.setEncoding('utf8');
     child.stderr.setEncoding('utf8');
@@ -66,13 +135,14 @@ function runOnce(spawn, bin, args, { cwd, env, input, timeoutMs }) {
     child.stderr.on('data', (chunk) => { stderr += chunk; });
     child.on('error', (error) => {
       clearTimeout(timer);
-      reject(new BridgeError(502, error.code === 'ENOENT' ? 'Claude Code is not installed in the workspace.' : error.message));
+      reject(new BridgeError(502, error.code === 'ENOENT' ? `${name === 'Claude' ? 'Claude Code' : name} is not installed in the workspace.` : error.message));
     });
     child.on('close', (code) => {
       clearTimeout(timer);
-      if (code === 0) return resolve(stdout);
+      // Codex says why a turn failed on stdout, as an event: the caller reads it there
+      if (code === 0 || (lenient && stdout.includes('"turn.failed"'))) return resolve(stdout);
       const said = (stderr || stdout).trim().split('\n').slice(-3).join(' ');
-      reject(new BridgeError(502, `Claude could not write the message${said ? `: ${said}` : ''}.`));
+      reject(new BridgeError(502, `${name} could not write the message${said ? `: ${name === 'Codex' ? explainCodex(said) : said}` : ''}.`));
     });
     child.stdin.on('error', () => {});
     child.stdin.end(input);

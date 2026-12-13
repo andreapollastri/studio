@@ -14,9 +14,16 @@ final class ModelName
             return null;
         }
 
-        foreach ([...(array) config('studio.models', []), ...(array) config('studio.cursor_models', [])] as $model) {
+        foreach ([...(array) config('studio.models', []), ...(array) config('studio.cursor_models', []), ...(array) config('studio.codex_models', [])] as $model) {
             if (($model['id'] ?? null) === $id) {
                 return (string) $model['label'];
+            }
+        }
+
+        // a model of the server's own: its name in the catalogue of Administration → Local inference
+        foreach ((array) config('inference.catalog', []) as $model) {
+            if (($model['id'] ?? null) === $id) {
+                return (string) $model['name'];
             }
         }
 

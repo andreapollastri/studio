@@ -62,7 +62,8 @@ class Shell extends Component
     /**
      * What the person still has to connect before a workspace on this server
      * can exist: nothing in local development; otherwise an account on the host of
-     * the project's repository, and a Claude account.
+     * the project's repository, and something the chat can run on: an account of their
+     * own with one of the agents, or this installation's local inference.
      *
      * @return list<string>
      */
@@ -76,7 +77,7 @@ class Shell extends Component
 
         return array_values(array_filter([
             Accounts::gitAccount($user, $this->project) !== null ? null : 'git',
-            $user->hasClaude() ? null : 'claude',
+            $user->hasAgent() ? null : 'agent',
         ]));
     }
 

@@ -491,3 +491,76 @@ test('a site-shell ticket without a valid project key or PHP is refused before a
   assert.match((await s.until((m) => m.type === 'error')).message, /no site/);
   await s.closed;
 });
+
+test('a codex-login ticket runs the helper\'s sign-in for that account\'s folder and relays the terminal', async (t) => {
+  let launched;
+  const spawn = (bin, args) => {
+    launched = [bin, ...args];
+    return spawnReal(process.execPath, ['-e', `
+      process.stdout.write('Open https://auth.openai.com/codex/device and enter the code ABCD-EFGH\\n');
+      setTimeout(() => process.exit(0), 20);
+    `]);
+  };
+  const config = { ...loadConfig({ SSH_GATEWAY_TOKEN: 't', SSH_GATEWAY_LOG: '0', SSH_GATEWAY_HELPER: '/usr/local/sbin/studio-admin' }), origin: '' };
+  const gw = createGateway(config, { redeem: async () => ({ kind: 'codex-login', user_id: 3, handle: 'ada', dir: '.codex-work' }), spawn });
+  await new Promise((resolve) => gw.listen(0, '127.0.0.1', resolve));
+  t.after(() => gw.close());
+
+  const s = open(gw, 'good');
+  await s.until((m) => m.type === 'exit');
+  assert.deepEqual(launched, ['sudo', '-n', '/usr/local/sbin/studio-admin', 'codex-login', 'ada', '100', '30', '.codex-work']);
+  assert.match(s.output(), /auth\.openai\.com\/codex\/device/);
+  await s.closed;
+});
+
+test('a codex-login ticket for the first account omits the default folder', async (t) => {
+  let launched;
+  const spawn = (bin, args) => {
+    launched = [bin, ...args];
+    return spawnReal(process.execPath, ['-e', 'process.exit(0)']);
+  };
+  const config = { ...loadConfig({ SSH_GATEWAY_TOKEN: 't', SSH_GATEWAY_LOG: '0', SSH_GATEWAY_HELPER: '/usr/local/sbin/studio-admin' }), origin: '' };
+  const gw = createGateway(config, { redeem: async () => ({ kind: 'codex-login', user_id: 3, handle: 'ada' }), spawn });
+  await new Promise((resolve) => gw.listen(0, '127.0.0.1', resolve));
+  t.after(() => gw.close());
+
+  const s = open(gw, 'good');
+  await s.until((m) => m.type === 'exit');
+  assert.deepEqual(launched, ['sudo', '-n', '/usr/local/sbin/studio-admin', 'codex-login', 'ada', '100', '30']);
+  await s.closed;
+});
+
+test('a codex-login ticket in development runs codex login with a device code on this computer', async (t) => {
+  let launched;
+  const spawn = (bin, args, options) => {
+    launched = { bin, args, env: options?.env ?? {} };
+    return spawnReal(process.execPath, ['-e', 'process.stdout.write("Enter this one-time code\\n"); process.exit(0)']);
+  };
+  const config = { ...loadConfig({ SSH_GATEWAY_TOKEN: 't', SSH_GATEWAY_LOG: '0', SSH_GATEWAY_HELPER: '/usr/local/sbin/studio-admin' }), origin: '' };
+  const gw = createGateway(config, { redeem: async () => ({ kind: 'codex-login', user_id: 3, dir: '.codex-work', local: true }), spawn });
+  await new Promise((resolve) => gw.listen(0, '127.0.0.1', resolve));
+  t.after(() => gw.close());
+
+  const s = open(gw, 'good');
+  await s.until((m) => m.type === 'exit');
+  assert.equal(launched.bin, 'python3');
+  assert.deepEqual(launched.args.slice(-3), ['codex', 'login', '--device-auth']);
+  assert.equal(launched.args.includes('studio-admin'), false);
+  assert.match(launched.env.CODEX_HOME, /\.codex-work$/);
+  assert.equal(launched.env.CURSOR_CONFIG_DIR, undefined);
+  assert.match(s.output(), /one-time code/);
+  await s.closed;
+});
+
+test('a codex-login ticket with a folder outside the person\'s Codex ones is refused before anything runs', async (t) => {
+  let ran = false;
+  const config = { ...loadConfig({ SSH_GATEWAY_TOKEN: 't', SSH_GATEWAY_LOG: '0' }), origin: '' };
+  const gw = createGateway(config, { redeem: async () => ({ kind: 'codex-login', user_id: 3, handle: 'ada', dir: '.cursor' }), spawn: () => { ran = true; } });
+  await new Promise((resolve) => gw.listen(0, '127.0.0.1', resolve));
+  t.after(() => gw.close());
+
+  const s = open(gw, 'good');
+  assert.match((await s.until((m) => m.type === 'error')).message, /no place/);
+  await s.closed;
+  assert.equal(ran, false);
+});

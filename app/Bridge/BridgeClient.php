@@ -3,8 +3,10 @@
 namespace App\Bridge;
 
 use App\Accounts\Accounts;
+use App\Agents\Agent;
 use App\Claude\AllowRules;
 use App\Files\FileStore;
+use App\Inference\Inference;
 use App\Mcp\NativeServers;
 use App\Models\Conversation;
 use App\Models\PermissionRequest;
@@ -80,19 +82,23 @@ final class BridgeClient implements FileStore
      */
     private function turn(Conversation $conversation): array
     {
-        $agent = $conversation->agent === 'cursor' ? 'cursor' : 'claude';
+        $agent = $conversation->runsOn();
 
         return [
-            'agent' => $agent,
+            'agent' => $agent->value,
             'session_id' => $conversation->agent_session_id,
             'permission_mode' => $conversation->permission_mode,
             'model' => $conversation->model,
-            'effort' => $agent === 'claude' ? $conversation->effort : null,
+            'effort' => $agent->hasEffort() ? $conversation->effort : null,
             // Claude: the account the person works on this project with, even while it looks disconnected,
             // so the CLI never falls back to another login or key. Cursor: that person's subscription folder.
-            ...($agent === 'cursor'
-                ? ['cursor_dir' => Accounts::cursor($conversation->user)?->dir]
-                : $this->claudeAccount($conversation)),
+            // Codex: their ChatGPT sign-in's folder, or their OpenAI key. Local: no account, the server's own model.
+            ...match ($agent) {
+                Agent::Cursor => ['cursor_dir' => Accounts::cursor($conversation->user)?->dir],
+                Agent::Codex => Accounts::codex($conversation->user)?->forTurn() ?? [],
+                Agent::Local => app(Inference::class)->forTurn($conversation->model) ?? ['model' => null],
+                default => $this->claudeAccount($conversation),
+            },
             'mcp_servers' => $this->mcpServers($conversation),
             'browser' => $this->browser($conversation),
             // a sandboxed conversation runs in its worktree; one whose sandbox is not ready never gets here
@@ -137,16 +143,21 @@ final class BridgeClient implements FileStore
      * signed-in account may use; Claude uses the Anthropic Models API (API key), a gateway
      * cache, or Claude Code's aliases. Empty when the bridge returns nothing usable.
      *
-     * @param  'claude'|'cursor'|null  $agent  Override when the UI agent is not saved yet.
+     * Codex prints its own catalogue. The local agent's models are the server's, which Studio
+     * lists itself (Inference): the bridge is not asked for them.
+     *
+     * @param  'claude'|'cursor'|'codex'|null  $agent  Override when the UI agent is not saved yet.
      * @return list<array{id: string, label: string, hint?: string}>
      */
     public function models(Conversation $conversation, ?string $agent = null): array
     {
-        $agent = ($agent ?? $conversation->agent) === 'cursor' ? 'cursor' : 'claude';
-        $payload = ['agent' => $agent];
+        $agent = Agent::of($agent ?? $conversation->agent);
+        $payload = ['agent' => $agent->value];
 
-        if ($agent === 'cursor') {
+        if ($agent === Agent::Cursor) {
             $payload['cursor_dir'] = Accounts::cursor($conversation->user)?->dir;
+        } elseif ($agent === Agent::Codex) {
+            $payload['codex_dir'] = Accounts::codex($conversation->user)?->dir;
         } else {
             $account = $this->claudeAccount($conversation);
             $payload['api_key'] = $account['api_key'] ?? null;
@@ -169,7 +180,7 @@ final class BridgeClient implements FileStore
                 'id' => $model['id'],
                 'label' => is_string($model['label'] ?? null) && $model['label'] !== ''
                     ? $model['label']
-                    : ($model['id'] === '' ? ($agent === 'cursor' ? 'Auto' : 'Default') : $model['id']),
+                    : ($model['id'] === '' ? ($agent === Agent::Cursor ? 'Auto' : 'Default') : $model['id']),
             ];
 
             if (is_string($model['hint'] ?? null) && $model['hint'] !== '') {
@@ -204,8 +215,9 @@ final class BridgeClient implements FileStore
     }
 
     /**
-     * A commit message for the staged changes, or for every change ($all), written by Claude through the
-     * bridge: one quick turn of its own on the person's Claude account, with a small model.
+     * A commit message for the staged changes, or for every change ($all), written through the bridge
+     * by the agent the person works with: one quick turn of its own on their Claude account with a
+     * small model, on their Codex account, or one answer of the server's local model.
      *
      * @return array{message: string, model?: string}
      */
@@ -213,11 +225,42 @@ final class BridgeClient implements FileStore
     {
         $data = $this->request(fn (PendingRequest $http) => $http->timeout(150)->post('/git/commit-message', [
             'all' => $all,
-            'model' => config('studio.commit_message_model'),
-            ...$this->claudeAccountOf($user, $this->workspace->project),
+            ...$this->commitMessageAgent($user),
         ]));
 
         return ['message' => (string) ($data['message'] ?? ''), 'model' => (string) ($data['model'] ?? '')];
+    }
+
+    /**
+     * Who writes the commit message: the person's own agent when it can (Cursor has no quick
+     * turn for this), otherwise Claude, then the local model, then Codex: whichever is there.
+     *
+     * @return array<string, mixed>
+     */
+    private function commitMessageAgent(User $user): array
+    {
+        $claude = fn (): array => ['agent' => 'claude', 'model' => config('studio.commit_message_model'), ...$this->claudeAccountOf($user, $this->workspace->project)];
+        $codex = fn (): array => ['agent' => 'codex', ...(Accounts::codex($user)?->forTurn() ?? [])];
+        $local = fn (): array => ['agent' => 'local', ...(app(Inference::class)->forTurn(null) ?? [])];
+
+        $order = match (Agent::of($user->agent)) {
+            Agent::Local => [Agent::Local, Agent::Claude, Agent::Codex],
+            Agent::Codex => [Agent::Codex, Agent::Claude, Agent::Local],
+            default => [Agent::Claude, Agent::Local, Agent::Codex],
+        };
+
+        foreach ($order as $agent) {
+            if ($agent->usableBy($user)) {
+                return match ($agent) {
+                    Agent::Local => $local(),
+                    Agent::Codex => $codex(),
+                    default => $claude(),
+                };
+            }
+        }
+
+        // nothing is connected: Claude says so in its own words, as before
+        return $claude();
     }
 
     /**

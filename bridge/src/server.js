@@ -78,7 +78,7 @@ export function createServer(config, options = {}) {
       if (!authorized(req, config.token)) return json(res, 401, { error: 'invalid bridge token' });
 
       if (req.method === 'GET' && path === '/info') {
-        return json(res, 200, { version: VERSION, workspace: config.workspaceDir, claude: config.claudeBin, browser: Boolean(config.browserCmd), sandboxes: sandboxes.root, sessions: sessions.list() });
+        return json(res, 200, { version: VERSION, workspace: config.workspaceDir, claude: config.claudeBin, codex: config.codexBin, browser: Boolean(config.browserCmd), sandboxes: sandboxes.root, sessions: sessions.list() });
       }
 
       let match;
@@ -117,18 +117,20 @@ export function createServer(config, options = {}) {
         return json(res, 200, { skills: await listSkills(dir, { claudeDir }) });
       }
 
-      // Models for the chat picker: Cursor lists what the account can use; Claude uses the
-      // Anthropic Models API (API key), a gateway cache, or the built-in aliases.
+      // Models for the chat picker: Cursor lists what the account can use; Codex prints its own
+      // catalogue; Claude uses the Anthropic Models API (API key), a gateway cache, or the aliases.
       if (req.method === 'POST' && path === '/models') {
         const body = await readJson(req, config.maxBodyBytes);
         return json(res, 200, {
           models: await listModels({
             agent: body.agent,
             cursorDir: body.cursor_dir ?? null,
+            codexDir: body.codex_dir ?? null,
             apiKey: body.api_key ?? null,
             claudeDir: body.claude_dir ?? null,
           }, {
             cursorBin: config.cursorBin,
+            codexBin: config.codexBin,
             home: config.home || process.env.HOME || homedir(),
             spawn: options.spawn,
             fetch: options.fetch,
@@ -137,7 +139,7 @@ export function createServer(config, options = {}) {
       }
 
       if (path === '/git' || path.startsWith('/git/')) {
-        await gitRoute(req, res, path, url, config, dir);
+        await gitRoute(req, res, path, url, config, dir, options);
         if (res.writableEnded) return;
       }
 
@@ -309,7 +311,7 @@ export function createServer(config, options = {}) {
 }
 
 /** The git routes: what the Changes tab of Studio reads and does in the workspace's repository. */
-async function gitRoute(req, res, path, url, config, dir) {
+async function gitRoute(req, res, path, url, config, dir, options = {}) {
   const query = (name) => url.searchParams.get(name);
   const flag = (name) => ['1', 'true'].includes(query(name) ?? '');
   const body = req.method === 'POST' ? await readJson(req, config.maxBodyBytes) : {};
@@ -334,7 +336,7 @@ async function gitRoute(req, res, path, url, config, dir) {
       case '/git/stage': return json(res, 200, await gitStage(dir, body.paths ?? null));
       case '/git/unstage': return json(res, 200, await gitUnstage(dir, body.paths ?? null));
       case '/git/commit': return json(res, 200, await gitCommitAll(dir, body.message, { all: body.all !== false, amend: body.amend === true }));
-      case '/git/commit-message': return json(res, 200, await suggestCommitMessage(dir, body, config));
+      case '/git/commit-message': return json(res, 200, await suggestCommitMessage(dir, body, config, { spawn: options.spawn, fetch: options.fetch }));
       case '/git/resolve': return json(res, 200, await gitResolve(dir, body.path, body.side));
       case '/git/discard': return json(res, 200, await gitDiscard(dir, body.path ?? null));
       case '/git/pull': return json(res, 200, await gitPull(dir));

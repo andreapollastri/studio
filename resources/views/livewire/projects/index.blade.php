@@ -6,7 +6,7 @@
     <div class="flex items-start justify-between gap-4 max-sm:flex-col max-sm:gap-3">
         <div>
             <flux:heading size="xl">{{ __('Projects') }}</flux:heading>
-            <flux:text class="mt-1">{{ __('Every project opens your workspace: a chat with Claude, the preview of your branch, the backlog; its repository, its infrastructure and its access in the tabs next to it. Each one runs on the Claude account and the git identity shown on its card, with the role you have there.') }}</flux:text>
+            <flux:text class="mt-1">{{ __('Every project opens your workspace: a chat with your AI agent, the preview of your branch, the backlog; its repository, its infrastructure and its access in the tabs next to it. Each one runs on the Claude account and the git identity shown on its card, with the role you have there.') }}</flux:text>
         </div>
         <div class="flex flex-wrap gap-2">
             <flux:button icon="folder-plus" wire:click="newGroup">{{ __('New group') }}</flux:button>

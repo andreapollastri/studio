@@ -1,17 +1,19 @@
 <section class="w-full">
     @include('partials.settings-heading')
 
-    <x-pages::settings.layout :heading="__('Accounts')" :subheading="__('What you bring to your work: your Claude plans and keys, your Cursor subscriptions, your accounts on the git hosts, your SSH keys. Your workspaces clone and push as you, and each conversation runs on the agent you choose.')">
+    <x-pages::settings.layout :heading="__('Accounts')" :subheading="__('What you bring to your work: your AI agents (Claude, Cursor, Codex: plans and keys), your accounts on the git hosts, your SSH keys. Your workspaces clone and push as you, and each conversation runs on the agent you choose.')">
         <div class="my-6 w-full space-y-10">
 
             <flux:radio.group wire:model.live="agent" :label="__('New conversations')" :description="__('Your default. Every person chooses their own, and a conversation can still switch in Model & mode.')">
-                <flux:radio value="claude" label="Claude" />
-                <flux:radio value="cursor" label="Cursor" />
+                @foreach ($agents as $option)
+                    <flux:radio :value="$option->value" :label="$option->label()" :description="$option === \App\Agents\Agent::Local ? __('An open model on this server: no account to connect, nothing leaves the server.') : null" />
+                @endforeach
             </flux:radio.group>
 
             <flux:radio.group wire:model.live="tab" variant="segmented" class="max-sm:w-full">
                 <flux:radio value="claude" label="Claude" icon="sparkles" />
                 <flux:radio value="cursor" label="Cursor" icon="command-line" />
+                <flux:radio value="codex" label="Codex" icon="code-bracket" />
                 <flux:radio value="git" :label="__('Git')" icon="code-bracket-square" />
                 <flux:radio value="ssh" :label="__('SSH keys')" icon="key" />
             </flux:radio.group>
@@ -23,6 +25,8 @@
                 @endif
             @elseif ($tab === 'ssh')
                 <livewire:settings.ssh-keys />
+            @elseif ($tab === 'codex')
+                @include('livewire.settings.partials.codex-accounts')
             @elseif ($tab === 'cursor')
             {{-- Cursor subscriptions: the official CLI, in the person's home or, in development, on this computer. --}}
             @php($onServer = \App\Cursor\CursorLogin::onServer())

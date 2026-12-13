@@ -147,9 +147,12 @@
             @endif
         @empty
             <div class="py-10 text-center text-sm text-zinc-500">
-                {{ $conversation->agent === 'cursor'
-                    ? __('Write what you want to achieve. Cursor works in your workspace, within its own permission rules.')
-                    : __('Write what you want to achieve. Your AI agent works in your workspace and asks you before sensitive actions.') }}
+                {{ match ($conversation->runsOn()) {
+                    \App\Agents\Agent::Cursor => __('Write what you want to achieve. Cursor works in your workspace, within its own permission rules.'),
+                    \App\Agents\Agent::Codex => __('Write what you want to achieve. Codex works in your workspace, as far as the mode lets it: Model & mode says how far.'),
+                    \App\Agents\Agent::Local => __('Write what you want to achieve. The model runs on this server: nothing you write or it reads leaves it. Model & mode says how far it may go.'),
+                    default => __('Write what you want to achieve. Your AI agent works in your workspace and asks you before sensitive actions.'),
+                } }}
             </div>
         @endforelse
 
@@ -158,6 +161,19 @@
         @if ($conversation->status === \App\Enums\ConversationStatus::Running)
             <div x-show="text === ''" class="flex items-center gap-2 text-xs text-zinc-500">
                 <flux:icon.loading class="size-3" /> {{ __(':agent is working…', ['agent' => $conversation->agentLabel()]) }}
+            </div>
+        @endif
+
+        @if ($localFallback && $canChat)
+            {{-- The provider did not answer (a limit, an outage, a sign-in that expired): the server's own model is one click away --}}
+            <div wire:key="local-fallback" class="max-w-3xl rounded-xl border border-zinc-200 bg-zinc-50 p-4 dark:border-zinc-700 dark:bg-zinc-800/60">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="min-w-0 flex-1 basis-64">
+                        <div class="text-sm font-semibold">{{ __(':agent did not get through', ['agent' => $conversation->agentLabel()]) }}</div>
+                        <flux:text class="mt-0.5 text-xs">{{ __('This server has a model of its own. The conversation can go on there: no account, nothing leaves the server. It starts fresh, so say where you were; you can switch back in Model & mode.') }}</flux:text>
+                    </div>
+                    <flux:button size="sm" icon="cpu-chip" wire:click="continueOnLocal">{{ __('Continue on the local model') }}</flux:button>
+                </div>
             </div>
         @endif
 
@@ -296,19 +312,32 @@
             <form wire:submit="saveSettings" class="space-y-5">
                 <div>
                     <flux:heading size="lg">{{ __('Model & mode') }}</flux:heading>
-                    <flux:text class="mt-1">{{ __('For this conversation, from the next message on. Claude keeps this conversation’s memory when you change model or mode. Switching between Claude and Cursor starts the other one fresh: the messages stay here.') }}</flux:text>
+                    <flux:text class="mt-1">{{ __('For this conversation, from the next message on. An agent keeps this conversation’s memory when you change model or mode. Switching agent starts the other one fresh: the messages stay here.') }}</flux:text>
                 </div>
                 <flux:radio.group wire:model.live="agent" :label="__('Agent')">
-                    <flux:radio value="claude" label="Claude" :description="__('Claude Code, with the model, effort and permission cards below.')" />
-                    <flux:radio value="cursor" label="Cursor" :description="__('Cursor’s CLI on your subscription: model below, its own modes, project MCP approved automatically.')" />
+                    @foreach ($agents as $option)
+                        <flux:radio :value="$option->value" :label="$option->label()" :description="match ($option) {
+                            \App\Agents\Agent::Claude => __('Claude Code, with the model, effort and permission cards below.'),
+                            \App\Agents\Agent::Cursor => __('Cursor’s CLI on your subscription: model below, its own modes, project MCP approved automatically.'),
+                            \App\Agents\Agent::Codex => __('OpenAI’s Codex CLI on your ChatGPT plan or API key: model and effort below, each mode a sandbox.'),
+                            \App\Agents\Agent::Local => __('An open model on this server: no account, nothing leaves the server. Slower and less sharp than the others; there when they are not.'),
+                        }" />
+                    @endforeach
                 </flux:radio.group>
-                <flux:select wire:model="model" :label="__('Model')" :description="$agent === 'cursor' ? __('What Cursor’s CLI runs; Auto leaves the account default. Your plan must allow the choice.') : __('What Claude Code runs from the next message. “Latest” always follows your provider’s newest of that family.')">
+                <flux:select wire:model="model" :label="__('Model')" :description="match ($onAgent) {
+                    \App\Agents\Agent::Cursor => __('What Cursor’s CLI runs; Auto leaves the account default. Your plan must allow the choice.'),
+                    \App\Agents\Agent::Codex => __('What Codex runs from the next message; Default leaves your account’s own. Your plan or key must allow the choice.'),
+                    \App\Agents\Agent::Local => __('The models installed on this server (Administration → Local inference). Server default follows the administrators’ choice.'),
+                    default => __('What Claude Code runs from the next message. “Latest” always follows your provider’s newest of that family.'),
+                }">
                     @foreach ($models as $option)
                         <flux:select.option value="{{ $option['id'] }}">{{ $option['label'] }}@if (! empty($option['hint'])) — {{ $option['hint'] }}@endif</flux:select.option>
                     @endforeach
                 </flux:select>
-                @if ($agent === 'claude')
-                <flux:select wire:model="effort" :label="__('Effort')" :description="__('How hard the model thinks. Extra high is for long agentic coding; Max is the deepest. Default follows the model.')">
+                @if ($onAgent->hasEffort())
+                <flux:select wire:model="effort" :label="__('Effort')" :description="$onAgent === \App\Agents\Agent::Local
+                    ? __('How long the model thinks before it answers, for the models that think. Default follows the model; lower is quicker.')
+                    : __('How hard the model thinks. Extra high is for long agentic coding; Max is the deepest. Default follows the model.')">
                     @foreach ($efforts as $value => $label)
                         <flux:select.option value="{{ $value }}">{{ $label }}</flux:select.option>
                     @endforeach
@@ -322,7 +351,23 @@
                     @endforeach
                 </flux:radio.group>
                 <flux:error name="mode" />
-                @if ($agent === 'claude')
+                @if ($onAgent->onCodex())
+                    <div class="rounded-lg bg-zinc-50 px-3 py-2 text-xs dark:bg-zinc-800">
+                        <div class="font-medium">{{ __('Tools') }}</div>
+                        <div class="mt-1 flex flex-wrap gap-1">
+                            <flux:badge size="sm" icon="command-line">{{ __('shell') }}</flux:badge>
+                            <flux:badge size="sm" icon="pencil-square">{{ __('file edits') }}</flux:badge>
+                            @if ($browser)<flux:badge size="sm" icon="globe-alt" color="sky">{{ __('browser') }}</flux:badge>@endif
+                            @foreach ($mcpNames as $name)<flux:badge size="sm" class="font-mono">{{ $name }}</flux:badge>@endforeach
+                        </div>
+                        <div class="mt-1 text-zinc-500">
+                            {{ $onAgent === \App\Agents\Agent::Local
+                                ? __('The same harness as Codex, pointed at this server\'s model: it reads and edits the repository, runs its commands and tests, follows AGENTS.md and the repository\'s skills, and uses the project\'s MCP servers. It cannot stop to ask: the mode above says how far it may go.')
+                                : __('Codex reads and edits the repository, runs its commands and tests, follows AGENTS.md and the repository\'s skills, and uses the project\'s MCP servers. It cannot stop to ask: the mode above says how far it may go.') }}
+                        </div>
+                    </div>
+                @endif
+                @if ($onAgent === \App\Agents\Agent::Claude)
                 <div class="rounded-lg bg-zinc-50 px-3 py-2 text-xs dark:bg-zinc-800">
                     <div class="font-medium">{{ __('Runs without asking') }}</div>
                     @if ($ownRules->isNotEmpty())
@@ -407,9 +452,11 @@
                             <div x-show="! loading && problem !== ''" class="px-3 py-2 text-xs text-red-600" x-text="problem"></div>
                             <div x-show="! loading && problem === '' && shown.length === 0" class="px-3 py-2 text-xs text-zinc-500">
                                 <span x-show="(found ?? []).length > 0" x-text="@js(__('Nothing starts with')) + ' /' + query"></span>
-                                <span x-show="(found ?? []).length === 0">{{ $conversation->agent === 'cursor'
-                                    ? __('No skills or commands found in the workspace (.cursor/skills, .claude/skills, .larapilot/skills) or in your agent folders.')
-                                    : __('No skills or commands found in the workspace (.claude/skills, .larapilot/skills, .claude/commands) or in your Claude folder (~/.claude/skills, ~/.claude/commands).') }}</span>
+                                <span x-show="(found ?? []).length === 0">{{ match (true) {
+                                    $conversation->runsOn() === \App\Agents\Agent::Cursor => __('No skills or commands found in the workspace (.cursor/skills, .claude/skills, .larapilot/skills) or in your agent folders.'),
+                                    $conversation->runsOn()->onCodex() => __('No skills found in the workspace (.agents/skills, .codex/skills, .claude/skills, .larapilot/skills).'),
+                                    default => __('No skills or commands found in the workspace (.claude/skills, .larapilot/skills, .claude/commands) or in your Claude folder (~/.claude/skills, ~/.claude/commands).'),
+                                } }}</span>
                             </div>
                             <template x-for="(skill, i) in shown" :key="skill.name">
                                 <button type="button" data-skill role="option" :aria-selected="i === index"

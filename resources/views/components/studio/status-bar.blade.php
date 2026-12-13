@@ -2,10 +2,17 @@
 
 @php
     $user = $conversation->user;
-    $onCursor = ($conversation->agent ?? 'claude') === 'cursor';
-    // what the next message runs on (the project's Claude account, or the person's Cursor subscription)
+    $agent = $conversation->runsOn();
+    $onCursor = $agent === \App\Agents\Agent::Cursor;
+    $onCodex = $agent === \App\Agents\Agent::Codex;
+    $onLocal = $agent === \App\Agents\Agent::Local;
+    $onClaude = $agent === \App\Agents\Agent::Claude;
+    // what the next message runs on: the project's Claude account, the person's Cursor subscription
+    // or Codex account, or the server's own model
     $choice = \App\Accounts\Accounts::claude($user, $conversation->workspace->project);
     $cursor = $onCursor ? \App\Accounts\Accounts::cursor($user) : null;
+    $codex = $onCodex ? \App\Accounts\Accounts::codex($user) : null;
+    $local = $onLocal ? app(\App\Inference\Inference::class) : null;
     $claude = $choice?->account;
     $account = $claude?->isUsable() ? $claude->kind->value : null;
     $ran = $conversation->runtime['auth'] ?? null;
@@ -17,7 +24,7 @@
     $resets = filled($usage['resets_at'] ?? null) ? \Illuminate\Support\Carbon::parse($usage['resets_at'])->timezone(config('app.timezone')) : null;
     $cost = $conversation->last_result['total_cost_usd'] ?? null;
     // a cost only means something on an API key: on a subscription it is a list-price estimate of nothing you pay
-    $showCost = $cost !== null && ($ran ?? $account) === 'api_key';
+    $showCost = $onClaude && $cost !== null && ($ran ?? $account) === 'api_key';
     $chip = 'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 ring-1 ring-inset whitespace-nowrap';
     $plain = 'bg-zinc-50 text-zinc-600 ring-zinc-200 dark:bg-zinc-800/60 dark:text-zinc-300 dark:ring-zinc-700';
 @endphp
@@ -38,6 +45,25 @@
             <flux:icon name="command-line" variant="micro" class="size-3" />
             {{ $cursor ? $cursor->name : __('No Cursor subscription') }}
         </a>
+    @elseif ($onCodex)
+        <a href="{{ route('connections.edit', ['tab' => 'codex']) }}" wire:navigate @class([
+            $chip,
+            'bg-amber-50 text-amber-800 ring-amber-300 dark:bg-amber-950/50 dark:text-amber-300 dark:ring-amber-800' => $codex?->isUsable() && $codex->kind === \App\Models\CodexAccount::API_KEY,
+            'bg-emerald-50 text-emerald-800 ring-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-800' => $codex?->isUsable() && $codex->kind === \App\Models\CodexAccount::SUBSCRIPTION,
+            'bg-red-50 text-red-700 ring-red-200 dark:bg-red-950/50 dark:text-red-300 dark:ring-red-800' => ! $codex?->isUsable(),
+        ]) title="{{ $codex?->isUsable() ? ($codex->kind === \App\Models\CodexAccount::API_KEY ? __('Billed by the token on your OpenAI account') : __('Your ChatGPT plan, within its limits')) : ($codex ? __(':account is not signed in: check it in Settings → Accounts', ['account' => $codex->name]) : __('Connect Codex in Settings → Accounts')) }}">
+            <flux:icon :name="$codex?->isUsable() ? ($codex->kind === \App\Models\CodexAccount::API_KEY ? 'key' : 'command-line') : 'exclamation-triangle'" variant="micro" class="size-3" />
+            {{ $codex ? $codex->name : __('No Codex account') }}
+        </a>
+    @elseif ($onLocal)
+        <span @class([
+            $chip,
+            'bg-lime-50 text-lime-800 ring-lime-300 dark:bg-lime-950/50 dark:text-lime-300 dark:ring-lime-800' => $local->ready(),
+            'bg-red-50 text-red-700 ring-red-200 dark:bg-red-950/50 dark:text-red-300 dark:ring-red-800' => ! $local->ready(),
+        ]) title="{{ $local->ready() ? __('An open model on this server: no account, no bill, and nothing leaves the server') : __('Local inference is not available right now: an administrator finds why in Administration → Local inference') }}">
+            <flux:icon :name="$local->ready() ? 'server' : 'exclamation-triangle'" variant="micro" class="size-3" />
+            {{ $local->ready() ? __('On this server') : __('Local inference is off') }}
+        </span>
     @else
     {{-- Which Claude: an API key is billed by the token, so it shows plainly --}}
     <a href="{{ route('connections.edit') }}" wire:navigate @class([
@@ -52,7 +78,7 @@
     @endif
 
     {{-- within limits and no percentage yet: nothing worth a chip --}}
-    @if (! $onCursor && $account === 'subscription' && $usage && (isset($usage['percent']) || isset($usage['week_percent']) || in_array($usage['status'] ?? '', ['rejected', 'allowed_warning'], true)))
+    @if ($onClaude && $account === 'subscription' && $usage && (isset($usage['percent']) || isset($usage['week_percent']) || in_array($usage['status'] ?? '', ['rejected', 'allowed_warning'], true)))
         @php
             // the five-hour window and the week, as /usage shows them; either may be unknown yet
             $percent = $usage['percent'] ?? null;
@@ -105,6 +131,8 @@
         <flux:icon.cpu-chip variant="micro" class="size-3" />
         @if ($onCursor)
             Cursor
+        @elseif ($onLocal)
+            {{ $chosen ?? \App\Claude\ModelName::label($conversation->runtime['model'] ?? $local->defaultModel()) ?? __('Local model') }}
         @elseif ($chosen)
             {{ $chosen }}
         @else

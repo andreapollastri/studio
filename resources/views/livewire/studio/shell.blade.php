@@ -78,8 +78,8 @@
                     @if (in_array('git', $missing, true))
                         {{ __('Your workspace clones and pushes as you, with your own account on :host and the identity that goes with it.', ['host' => parse_url($project->repo_url, PHP_URL_HOST) ?: $project->repo_url]) }}
                     @endif
-                    @if (in_array('claude', $missing, true))
-                        {{ __('The chat runs Claude Code on your own subscription or API key.') }}
+                    @if (in_array('agent', $missing, true))
+                        {{ __('The chat runs an AI agent on your own account: Claude, Cursor or Codex, on a subscription or an API key.') }}
                     @endif
                 </flux:text>
                 <flux:button :href="route('connections.edit', in_array('git', $missing, true) ? ['tab' => 'git'] : [])" variant="primary" icon="link" wire:navigate>{{ __('Open Settings → Accounts') }}</flux:button>

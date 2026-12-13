@@ -7,7 +7,8 @@
 # new PHP, a newer Node, another package or a changed service with it:
 #
 #   ensure_system RELEASE_DIR      packages, PHP, Composer, Node, Claude Code, the
-#                                  Cursor CLI, the provider's CLI, databases, users and directories
+#                                  Cursor CLI, Codex, the provider's CLI, databases, users and
+#                                  directories; Ollama too where local inference is installed
 #   install_release_files RELEASE_DIR
 #                                  the root helper, the updater, templates, sudoers,
 #                                  Studio's services, its PHP-FPM pool and the Caddyfile
@@ -404,6 +405,244 @@ ensure_cursor_cli() {
     fi
 }
 
+# ensure_codex_cli — Codex, OpenAI's open-source command line: the agent of the conversations
+# on a person's ChatGPT plan or OpenAI key, and of the local agent on the models this server
+# runs itself. From npm, the newest, the way Claude Code is. Its sandbox is bubblewrap.
+ensure_codex_cli() {
+    if ! npm install -g @openai/codex@latest >/dev/null 2>&1; then
+        sys_warn "Codex could not be installed with npm: conversations on ChatGPT and on local models wait until it is"
+        return 0
+    fi
+    apt_ensure bubblewrap || sys_warn "bubblewrap could not be installed: Codex works in Autopilot only, without its sandbox"
+    ensure_bwrap_profile
+}
+
+# ensure_bwrap_profile — Ubuntu keeps unprivileged programs from creating user namespaces
+# unless an AppArmor profile lets them. bubblewrap's is in place on 26.04; on 24.04 it ships
+# among the extra profiles and has to be put there (what OpenAI's own notes for Codex say).
+# BWRAP_PROFILE and BWRAP_PROFILE_SOURCE are the two files; tests point them elsewhere.
+ensure_bwrap_profile() {
+    local profile=${BWRAP_PROFILE:-/etc/apparmor.d/bwrap-userns-restrict}
+    local source=${BWRAP_PROFILE_SOURCE:-/usr/share/apparmor/extra-profiles/bwrap-userns-restrict}
+    [ -f "$profile" ] && return 0
+    [ "$(sysctl -n kernel.apparmor_restrict_unprivileged_userns 2>/dev/null || echo 0)" = 1 ] || return 0
+    [ -f "$source" ] || apt_ensure apparmor-profiles || true
+    if [ ! -f "$source" ]; then
+        sys_warn "the AppArmor profile for bubblewrap is not on this server: Codex works in Autopilot only, without its sandbox"
+        return 0
+    fi
+    install -m 0644 "$source" "$profile"
+    systemctl reload apparmor.service >/dev/null 2>&1 || sys_warn "AppArmor could not be reloaded: Codex's sandbox works after the next restart"
+}
+
+# ---------------------------------------------------------- local inference
+# Open models this server runs itself, for the local agent (Administration → Local inference,
+# or the installer): Ollama, its service on the loopback, and the models an administrator
+# downloads. INFERENCE=ollama in /etc/studio/studio.env says the installation has it, so the
+# updates look after it. What the long steps say goes to a state file Studio reads.
+
+OLLAMA_URL=${OLLAMA_URL:-http://127.0.0.1:11434}
+OLLAMA_DROPIN=${OLLAMA_DROPIN:-/etc/systemd/system/ollama.service.d/studio.conf}
+OLLAMA_HOME=${OLLAMA_HOME:-/usr/share/ollama}
+INFERENCE_DIR=${INFERENCE_DIR:-/var/lib/studio-inference}
+
+inference_enabled() { [ "$(env_get "$STUDIO_ETC/studio.env" INFERENCE)" = ollama ]; }
+
+# ensure_ollama — Ollama's official installer: the binary, its user and its service, with the
+# libraries for the GPU the server has. Running it again installs the newest build.
+ensure_ollama() {
+    if ! curl -fsSL https://ollama.com/install.sh | sh >>"$STUDIO_APT_LOG" 2>&1; then
+        sys_warn "Ollama could not be installed (see $STUDIO_APT_LOG)"
+        return 1
+    fi
+    command -v ollama >/dev/null 2>&1 || { sys_warn "Ollama's installer ended without an ollama command"; return 1; }
+}
+
+# ollama_version -> 0.41.2, or nothing
+ollama_version() { ollama --version 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+[A-Za-z0-9.-]*' | head -n1 || true; }
+
+# ollama_latest -> the newest release, read off the address GitHub sends "latest" to (no API, no rate limit)
+ollama_latest() {
+    curl -fsSI --max-time 15 https://github.com/ollama/ollama/releases/latest 2>/dev/null \
+        | tr -d '\r' | sed -n 's#^[Ll]ocation: .*/tag/v\{0,1\}\([0-9][0-9A-Za-z.-]*\)$#\1#p' | head -n1 || true
+}
+
+# update_ollama — the nightly server update: the newest Ollama when there is one, never while
+# a model is being downloaded. Its settings (the drop-in) and its models stay as they are.
+update_ollama() {
+    local have want
+    inference_enabled && command -v ollama >/dev/null 2>&1 || return 0
+    systemctl is-active --quiet studio-inference-task.service 2>/dev/null && return 0
+    have=$(ollama_version); want=$(ollama_latest)
+    [ -n "$want" ] && [ "$have" != "$want" ] || return 0
+    ver_ge "$have" "$want" && return 0
+    ensure_ollama || true
+}
+
+# write_ollama_settings CONTEXT KEEP_ALIVE PARALLEL COMPACT(0|1) — the service's drop-in.
+# The loopback only: nothing outside this server reaches the models.
+write_ollama_settings() {
+    local context=$1 keep=$2 parallel=$3 compact=$4 f=$OLLAMA_DROPIN
+    [[ "$context" =~ ^[0-9]{4,7}$ ]] && [[ "$keep" =~ ^(-1|[0-9]{1,4}[smh])$ ]] && [[ "$parallel" =~ ^[1-8]$ ]] || return 1
+    mkdir -p "$(dirname "$f")"
+    {
+        echo '# Written by Studio (Administration → Local inference): changes here are lost.'
+        echo '[Service]'
+        echo 'Environment="OLLAMA_HOST=127.0.0.1:11434"'
+        echo "Environment=\"OLLAMA_CONTEXT_LENGTH=$context\""
+        echo "Environment=\"OLLAMA_KEEP_ALIVE=$keep\""
+        echo "Environment=\"OLLAMA_NUM_PARALLEL=$parallel\""
+        if [ "$compact" = 1 ]; then
+            # the context kept in 8-bit: about half its memory, which is what a long window costs
+            echo 'Environment="OLLAMA_FLASH_ATTENTION=1"'
+            echo 'Environment="OLLAMA_KV_CACHE_TYPE=q8_0"'
+        fi
+    } > "$f.new" && mv -f "$f.new" "$f"
+    chmod 644 "$f"
+}
+
+# read_ollama_settings -> {context_length, keep_alive, parallel, compact_cache} as the drop-in has them
+read_ollama_settings() {
+    local f=$OLLAMA_DROPIN
+    [ -f "$f" ] || { echo 'null'; return 0; }
+    jq -n \
+        --arg c "$(sed -n 's/^Environment="OLLAMA_CONTEXT_LENGTH=\(.*\)"$/\1/p' "$f" | tail -n1)" \
+        --arg k "$(sed -n 's/^Environment="OLLAMA_KEEP_ALIVE=\(.*\)"$/\1/p' "$f" | tail -n1)" \
+        --arg p "$(sed -n 's/^Environment="OLLAMA_NUM_PARALLEL=\(.*\)"$/\1/p' "$f" | tail -n1)" \
+        --arg q "$(sed -n 's/^Environment="OLLAMA_KV_CACHE_TYPE=\(.*\)"$/\1/p' "$f" | tail -n1)" \
+        '{context_length: ($c | tonumber? // null), keep_alive: (if $k == "" then null else $k end), parallel: ($p | tonumber? // null), compact_cache: ($q == "q8_0")}'
+}
+
+# inference_hardware -> {cpu, threads, ram_mb, gpus: [{name, vram_mb}], disk_free_mb}: what a
+# model would run on. NVIDIA through nvidia-smi, AMD through what the kernel driver says.
+inference_hardware() {
+    local cpu threads ram gpus='[]' amd disk dir d name bytes
+    cpu=$(awk -F': *' '/^model name/ {print $2; exit}' /proc/cpuinfo 2>/dev/null || true)
+    threads=$(nproc 2>/dev/null || echo 0)
+    ram=$(awk '/^MemTotal:/ {print int($2 / 1024)}' /proc/meminfo 2>/dev/null || echo 0)
+    if command -v nvidia-smi >/dev/null 2>&1; then
+        gpus=$(nvidia-smi --query-gpu=name,memory.total --format=csv,noheader,nounits 2>/dev/null \
+            | jq -Rsc 'split("\n") | map(select(length > 0) | split(", ") | {name: .[0], vram_mb: ((.[1] // "0") | tonumber? // 0)})' 2>/dev/null) || gpus='[]'
+        [ -n "$gpus" ] || gpus='[]'
+    fi
+    for d in /sys/class/drm/card[0-9]*/device; do
+        [ -r "$d/mem_info_vram_total" ] && [ "$(cat "$d/vendor" 2>/dev/null)" = 0x1002 ] || continue
+        bytes=$(cat "$d/mem_info_vram_total" 2>/dev/null || echo 0)
+        name="AMD GPU"
+        amd=$(jq -nc --arg n "$name" --argjson b "${bytes:-0}" '{name: $n, vram_mb: ($b / 1048576 | floor)}')
+        gpus=$(jq -c --argjson g "$amd" '. + [$g]' <<<"$gpus")
+    done
+    dir=$OLLAMA_HOME; [ -d "$dir" ] || dir=$(dirname "$dir")
+    disk=$(df -Pm "$dir" 2>/dev/null | awk 'NR == 2 {print $4}')
+    jq -n --arg cpu "$cpu" --argjson threads "${threads:-0}" --argjson ram "${ram:-0}" --argjson gpus "$gpus" --arg disk "${disk:-}" \
+        '{cpu: (if $cpu == "" then null else $cpu end), threads: $threads, ram_mb: $ram, gpus: $gpus, disk_free_mb: ($disk | tonumber? // null)}'
+}
+
+# inference_state KIND MODEL STATUS [PERCENT] [DETAIL] [ERROR] — what the page shows of the
+# install or the download under way. The start time stays while the same task runs.
+inference_state() {
+    local kind=$1 model=$2 status=$3 percent=${4:-} detail=${5:-} error=${6:-} f="$INFERENCE_DIR/state.json" started='' now
+    now=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+    mkdir -p "$INFERENCE_DIR"; chmod 755 "$INFERENCE_DIR"
+    [ -f "$f" ] && started=$(jq -r --arg k "$kind" --arg m "$model" 'if .kind == $k and (.model // "") == $m and .status == "running" then .started_at // "" else "" end' "$f" 2>/dev/null || true)
+    jq -n --arg k "$kind" --arg m "$model" --arg s "$status" --arg p "$percent" --arg d "$detail" --arg e "$error" --arg st "${started:-$now}" --arg now "$now" \
+        '{kind: $k, model: (if $m == "" then null else $m end), status: $s, percent: ($p | tonumber? // null), detail: (if $d == "" then null else $d end),
+          error: (if $e == "" then null else $e end), started_at: $st, finished_at: (if $s == "running" then null else $now end)}' > "$f.new" && mv -f "$f.new" "$f"
+    chmod 644 "$f"
+}
+
+# wait_for_ollama [SECONDS] — the service answers on the loopback
+wait_for_ollama() {
+    local left=${1:-30}
+    while [ "$left" -gt 0 ]; do
+        curl -fsS --max-time 2 "$OLLAMA_URL/api/version" >/dev/null 2>&1 && return 0
+        sleep 1; left=$((left - 1))
+    done
+    return 1
+}
+
+# inference_pull KIND MODEL — download a model through the runtime's API, which says how far
+# it is as it goes; the state file follows it about once a second. A download that stops
+# goes on from where it was the next time.
+inference_pull() {
+    local kind=$1 model=$2 line error status percent last=-1 finished=0 shown=''
+    inference_state "$kind" "$model" running '' "Asking for $model…"
+    while IFS= read -r line; do
+        [ -n "$line" ] || continue
+        # one jq per line, its three answers apart by a character no message holds (a tab would
+        # swallow the empty ones)
+        if ! IFS=$'\x1f' read -r error status percent < <(jq -r '[(.error // ""), (.status // ""), (if (.total // 0) > 100000000 then ((.completed // 0) * 100 / .total | floor | tostring) else "" end)] | join("\u001f")' <<<"$line" 2>/dev/null); then
+            error=$line
+        fi
+        if [ -n "$error" ]; then
+            inference_state "$kind" "$model" failed '' '' "$error"
+            return 1
+        fi
+        [ "$status" = success ] && { finished=1; break; }
+        [ -n "$percent" ] && shown=$percent
+        if [ "$SECONDS" != "$last" ]; then
+            last=$SECONDS
+            inference_state "$kind" "$model" running "$shown" "$status"
+        fi
+    done < <(curl -sS -N --max-time 172800 -H 'Content-Type: application/json' \
+        -d "$(jq -nc --arg m "$model" '{model: $m, stream: true}')" "$OLLAMA_URL/api/pull" 2>&1)
+    if [ "$finished" != 1 ]; then
+        inference_state "$kind" "$model" failed '' '' "the download of $model stopped before the end: start it again, it goes on from where it was"
+        return 1
+    fi
+    inference_state "$kind" "$model" 'done' 100 "$model is on the server"
+}
+
+# inference_install CONTEXT KEEP_ALIVE PARALLEL COMPACT [MODEL…] — the runtime, its settings,
+# the service, and the models that are named, one after the other: the one conversations run
+# on first, then the small one the editor completes code with.
+inference_install() {
+    local context=$1 keep=$2 parallel=$3 compact=$4 model=${5:-} m
+    shift 4
+    inference_state install "$model" running '' 'Installing Ollama (its download is about 2 GB)…'
+    if ! ensure_ollama; then
+        inference_state install "$model" failed '' '' "Ollama could not be installed: the end of $STUDIO_APT_LOG says why"
+        return 1
+    fi
+    write_ollama_settings "$context" "$keep" "$parallel" "$compact" || { inference_state install "$model" failed '' '' 'the settings were not valid'; return 1; }
+    systemctl daemon-reload
+    systemctl enable ollama.service >/dev/null 2>&1 || true
+    systemctl restart ollama.service
+    if ! wait_for_ollama 60; then
+        inference_state install "$model" failed '' '' 'Ollama is installed but does not answer: journalctl -u ollama says why'
+        return 1
+    fi
+    env_set "$STUDIO_ETC/studio.env" INFERENCE ollama
+    # the model conversations run on, then any other (the small one the editor completes code with)
+    for m in "$@"; do
+        [ -n "$m" ] || continue
+        inference_pull install "$m" || return 1
+    done
+    inference_state install "$model" 'done' 100 "Ollama $(ollama_version) is installed"
+}
+
+# inference_uninstall PURGE(0|1) — the service, the binary and its libraries go, as Ollama's
+# own notes say; with PURGE its user and every model too.
+inference_uninstall() {
+    local purge=$1 bin
+    systemctl disable --now ollama.service >/dev/null 2>&1 || true
+    rm -f /etc/systemd/system/ollama.service "$OLLAMA_DROPIN"
+    rmdir "$(dirname "$OLLAMA_DROPIN")" 2>/dev/null || true
+    systemctl daemon-reload
+    bin=$(command -v ollama 2>/dev/null || true)
+    if [ -n "$bin" ]; then
+        rm -rf "$(dirname "$(dirname "$bin")")/lib/ollama"
+        rm -f "$bin"
+    fi
+    if [ "$purge" = 1 ]; then
+        userdel ollama 2>/dev/null || true
+        groupdel ollama 2>/dev/null || true
+        rm -rf "${OLLAMA_HOME:?}"
+    fi
+    env_set "$STUDIO_ETC/studio.env" INFERENCE off
+    rm -f "$INFERENCE_DIR/state.json"
+}
+
 # ensure_agent_browser — the agents' browser: Playwright MCP at the version this release was tested
 # with, and the Chromium its Playwright wants (with the libraries it needs), in one place every
 # workspace reads. Without it the chats work as before, without screenshots.
@@ -538,6 +777,13 @@ ensure_system() {
     ensure_claude_code
     sys_note "· Cursor CLI"
     ensure_cursor_cli
+    sys_note "· Codex (npm) and its sandbox"
+    ensure_codex_cli
+    # the runtime of the local agent, where an administrator installed it and it went missing
+    if inference_enabled && ! command -v ollama >/dev/null 2>&1; then
+        sys_note "· Ollama, for local inference"
+        ensure_ollama || true
+    fi
     sys_note "· the agents' browser: Playwright MCP and Chromium (a minute or two)"
     ensure_agent_browser
     sys_note "· the ${provider} command-line tool"
@@ -564,6 +810,10 @@ package_versions() {
     [ -n "$v" ] && echo "claude-code $v"
     v=$(agent --version 2>/dev/null | awk '{print $NF}') || true
     [ -n "$v" ] && echo "cursor-agent $v"
+    v=$(codex --version 2>/dev/null | awk '{print $NF}') || true
+    [ -n "$v" ] && echo "codex $v"
+    v=$(ollama_version) || true
+    [ -n "$v" ] && echo "ollama $v"
     v=$(playwright-mcp --version 2>/dev/null | awk '{print $NF}') || true
     [ -n "$v" ] && echo "playwright-mcp $v"
     v=$(az extension show --name azure-devops --query version -o tsv 2>/dev/null) || true
@@ -613,6 +863,10 @@ upgrade_system() {
     sys_note "· services still on old libraries"
     restart_outdated_services
     ensure_system "$rel"
+    if inference_enabled; then
+        sys_note "· Ollama, where a newer build is out"
+        update_ollama
+    fi
     package_versions | sort > "$after"
     changed_versions "$before" "$after" > "$changes"
     rm -f "$before" "$after"

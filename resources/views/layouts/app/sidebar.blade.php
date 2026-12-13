@@ -78,6 +78,9 @@
                         <flux:sidebar.item icon="document-magnifying-glass" :href="route('admin.audit')" :current="request()->routeIs('admin.audit')" wire:navigate>
                             {{ __('Audit log') }}
                         </flux:sidebar.item>
+                        <flux:sidebar.item icon="cpu-chip" :href="route('admin.inference')" :current="request()->routeIs('admin.inference')" wire:navigate>
+                            {{ __('Local inference') }}
+                        </flux:sidebar.item>
                         <flux:sidebar.item icon="server-stack" :href="route('admin.system')" :current="request()->routeIs('admin.system')" wire:navigate>
                             {{ __('System') }}
                         </flux:sidebar.item>

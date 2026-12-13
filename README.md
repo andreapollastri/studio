@@ -16,14 +16,16 @@
 <a href="#screenshots">Screenshots</a> ·
 <a href="https://studio.web.ap.it/docs/whats-new/">What's new</a> ·
 <a href="#claude-code-and-anthropics-terms">Anthropic's terms</a> ·
-<a href="#cursor-and-its-terms">Cursor's terms</a>
+<a href="#cursor-and-its-terms">Cursor's terms</a> ·
+<a href="#codex-and-openais-terms">OpenAI's terms</a> ·
+<a href="#local-inference">Local inference</a>
 </p>
 
 One Ubuntu server, one script, one wildcard DNS record. Studio is where an agency or a product team runs its
 Laravel projects. Administrators create them, put each person on them with a role *of that project* (the PM here,
 a developer there, the client elsewhere) and decide what every role sees and does. Each project is a hub: the
-conversation with **the person's own Claude Code** (or Cursor), running in their workspace with the Larapilot skills of the
-project, which writes the story, plans it, implements it and opens the pull request; the live preview of that
+conversation with **the person's own AI agent** (Claude Code, Cursor or Codex on their own account, or an open model
+that runs on the server itself), running in their workspace with the Larapilot skills of the project, which writes the story, plans it, implements it and opens the pull request; the live preview of that
 branch, on the client's domain if they want; the repository on any git host; the servers, zones, apps and buckets attached
 to it; its passwords, files, SSH connections and backups. People read, decide and approve. Nothing to install on a
 laptop but a browser.
@@ -70,7 +72,8 @@ Ubuntu 24.04 or 26.04 LTS (PHP 8.6 from `packages.sury.org` on both; 8.5, 8.4 an
 again from the questions when the script is run again. The wizard asks for the domain, shows the one DNS record to create
 (`*.<domain>` → the server), checks it, asks for the first administrator (name and email: the password is
 generated and shown, in a yellow box to save, in the summary and at the end), the git provider and the
-administrator's token there, then installs the newest release of Studio, the latest published `vX.Y.Z` tag
+administrator's token there, and whether to install [local inference](#local-inference) too (open models on the
+server itself; off unless answered yes), then installs the newest release of Studio, the latest published `vX.Y.Z` tag
 (the head of `main` only while no release exists), with everything it needs and serves it at
 `https://studio.<domain>`. Beta testers install the head
 of `main` instead and keep following it: `… | sudo STUDIO_CHANNEL=beta bash`.
@@ -113,9 +116,15 @@ as they work with, all in *Settings → Accounts*:
 - **Cursor**: subscriptions, each person's own. *Sign in to Cursor* runs the official `agent login` in a terminal
   in the person's own home on the server, in a folder of its own for each subscription (`~/.cursor`,
   `~/.cursor-<slug>`); the person approves in the browser, so the plan is used as their own and Studio never sees
-  or holds the login. An API key is not one of these: it is billed apart from the subscription. Each person
-  chooses Claude or Cursor as the default for new conversations, and can switch a conversation in *Model & mode*.
+  or holds the login. An API key is not one of these: it is billed apart from the subscription.
   See [Cursor and its terms](#cursor-and-its-terms).
+- **Codex**: ChatGPT plans and OpenAI API keys side by side, each person's own. *Sign in to Codex* runs OpenAI's
+  official `codex login` in a terminal in the person's own home on the server, in a folder of its own for each plan
+  (`~/.codex`, `~/.codex-<slug>`): a device code, typed on OpenAI's page, never into Studio; a key is stored
+  encrypted and goes with each message. See [Codex and OpenAI's terms](#codex-and-openais-terms).
+- **Local model**: nothing to connect. Where the administrators installed [local inference](#local-inference),
+  everyone finds it among the agents, and a conversation a provider could not answer offers to go on there.
+- Each person chooses the agent new conversations start on, and can switch a conversation in *Model & mode*.
 - **Groups** (*Projects*): each person puts their projects in groups of their own (Personal, Open source, Work,
   Clients…). A group picks the Claude account and the git account its projects use; a project may pick others. Each
   card shows what it runs on and why. A Claude change applies to the next message; a git change restarts only the
@@ -225,6 +234,88 @@ subscription. That is the shape Studio follows.
 
 Not legal advice: for an installation others will use, read [Cursor's terms](https://cursor.com/terms-of-service)
 and, in doubt, ask them.
+
+## Codex and OpenAI's terms
+
+Studio runs the unmodified Codex CLI that OpenAI publishes (`codex login`, `codex login status`, `codex logout`,
+`codex exec`), installed from npm, and nothing stands between the person, that binary and OpenAI. In short:
+
+- **Each person authenticates with their own account, billed to them.** A ChatGPT plan is signed in with the
+  person's own `codex login` in their own home: the CLI's device code, which the person types on OpenAI's page
+  (their ChatGPT account has to allow device code login). An OpenAI API key is the person's own too: Studio keeps
+  it encrypted and hands it to the CLI for that person's turns alone. Studio never pays for, resells or brokers
+  OpenAI's models on anyone's behalf.
+- **A plan is personal.** One plan shared by several people through Studio would be sharing the login. For a
+  team, a seat per person, or API keys.
+- **Nothing in the CLI is modified.** The login files in `~/.codex*` are never read, copied or logged by Studio,
+  its bridge or its root helper (Studio only asks `codex login status`), and Claude Code is denied them by its
+  policy. Codex's own sandbox limits what it writes, not what it reads: like Cursor's CLI, it can read the rest of
+  the same person's home, their other sign-ins included.
+- **Codex cannot stop to ask.** Run this way it has no permission cards: each mode of *Model & mode* is a sandbox
+  of the CLI's own (bubblewrap). *Plan only* and *Ask before actions* read and answer and change nothing; *Ask,
+  edits allowed* edits and runs commands inside the workspace; *Autopilot* runs without a sandbox.
+- **Studio is an independent project**, not affiliated with or endorsed by OpenAI. Codex and ChatGPT are
+  trademarks of OpenAI, named here to say what Studio runs.
+
+Not legal advice: for an installation others will use, read [OpenAI's terms](https://openai.com/policies/) and, in
+doubt, ask them.
+
+## Local inference
+
+Studio can run **open models on the server itself**, so that it needs no account anywhere: an AI agent for the day
+a provider is down or a limit is reached, for code that must not leave the server, or for a team that wants to
+depend on nobody. Prompts, code and answers stay on the machine; there is no key and no bill.
+
+- **Install it** from the installer (its sixth question, off unless answered yes: `STUDIO_INFERENCE=yes` answers it
+  beforehand) or later from *Administration → Local inference*. It installs [Ollama](https://ollama.com) as a
+  service of its own, on the loopback only, and downloads the model that fits the server. The page shows the
+  server's processor, memory and GPUs, marks every model with how it would run there (*Runs on the GPU*, *Runs on
+  the CPU*, *GPU and CPU together*, *Fits, but slow without a GPU*, *Not for this server*), follows downloads,
+  sets the default, and turns the whole thing on or off for people. Any other tag of the Ollama library installs
+  by name. `php artisan studio:inference` does the same from the server's shell.
+- **The agent** is the *Local model* in *Model & mode* and in *Settings → Accounts*: Codex's open-source harness
+  pointed at the server's model. It reads and edits the repository, runs its commands and tests,
+  resumes its session, follows `AGENTS.md` and the repository's skills (`/skill` in the chat), uses the project's
+  MCP servers and Studio's browser, and writes the commit messages of the *Changes* tab. Like Codex it cannot stop
+  to ask: each mode is a sandbox.
+- **When a provider does not get through**, the chat offers *Continue on the local model*: the conversation goes on
+  there, starting fresh, and can switch back later.
+- **Code completion in the editor.** A small model of its own suggests the rest of a line in grey while one types
+  in the *Files* tab (Tab takes it, Esc leaves it). It comes with the first install on servers with room for both.
+- **What to expect.** An open model on one server is not Claude Code: it is slower without a GPU, loses the thread
+  sooner on long tasks, and writes its answer whole instead of letter by letter. On a 24 GB GPU the models below
+  work through real tasks; on a small VPS they explain, review and make small edits. That is an agent of all
+  respect for an emergency, not a replacement for the best models.
+
+Models Studio suggests (open weights, from known labs, reliable at calling tools; the default 4-bit builds of the
+Ollama library, sizes as of December 2026). *GPU* is the memory to keep the model wholly on the GPU, the fast way;
+*CPU only* the server memory without one, and how it goes there.
+
+| Server | Model | GPU | CPU only | Download | For |
+| --- | --- | --- | --- | --- | --- |
+| **Small VPS**<br>4–8 vCPU · 8–16 GB RAM | `qwen3.5:4b` | 6 GB | 8 GB · usable | 3.4 GB | Explanations, small edits, commit messages |
+| | `qwen3.5:9b` | 12 GB | 16 GB · usable | 6.6 GB | The safe choice for 16 GB: everyday fixes and reviews |
+| | `mimo-v2.6:9b` | 12 GB | 16 GB · usable | 6.6 GB | Same size, trained for code and agent workflows |
+| **Large VPS or a 16 GB GPU**<br>8–16 vCPU · 24–32 GB RAM | `gpt-oss:20b` | 16 GB | 24 GB · usable | 14 GB | Codex's own default open model: dependable tool calls |
+| | `devstral-small-2:24b` | 24 GB | 32 GB · slow | 15 GB | Built for coding agents; wants a GPU |
+| **One 24 GB GPU**<br>RTX 3090 / 4090, L4, A5000 | `qwen3-coder:30b` | 24 GB | 32 GB · usable | 19 GB | The coding specialist; the best choice for 32 GB without a GPU |
+| | `qwen3.8:27b` | 24 GB | 32 GB · slow | 18 GB | The strongest all-rounder on one 24 GB GPU |
+| | `muse-glimmer:30b` | 24 GB | 32 GB · slow | 18 GB | Tuned for tool use and long tasks |
+| **One 48 GB GPU**<br>A6000, L40S, 2 × 24 GB | `qwen4:35b-a3b` | 48 GB | 64 GB · usable | 37 GB | The newest open model for agents, 1M context |
+| **GPU server**<br>80 GB and more | `gpt-oss:120b` | 80 GB | 96 GB · slow | 65 GB | Deeper reasoning on hard problems |
+| | `devstral-2:123b` | 96 GB | not advised | 75 GB | Mistral's full coding-agent model |
+| | `qwen3-coder:480b` | 320 GB | not advised | 290 GB | The flagship, for a multi-GPU server |
+| *Editor* | `qwen2.5-coder:1.5b` | 2 GB | 2 GB · quick | 1 GB | Code completion on any server |
+| | `qwen2.5-coder:7b` | 6 GB | 6 GB | 4.7 GB | Better completions, for a server with a GPU |
+
+Memory grows with the context: the service loads every model with 64k tokens by default (the least Ollama
+recommends for a coding agent), changed in *Memory and speed* along with how long a model stays loaded and how many
+conversations it answers at once. The list is `config/inference.php`; `STUDIO_INFERENCE_URL` points Studio at an
+Ollama on another machine (a GPU box of yours) instead.
+
+**Security.** Ollama listens on `127.0.0.1` alone and has no password of its own: whoever can run commands on the
+server (the agents in the workspaces included) can ask it for text, and nothing else. No port is opened, no
+firewall rule changed. Uninstalling removes the service and, if asked, the models.
 
 ## Screenshots
 
@@ -403,6 +494,8 @@ What changed in each release: [CHANGELOG.md](CHANGELOG.md).
 | Drive (*Tools → Drive*): folders and files on Studio's disk, upload by button or drag and drop; a folder tied to a project opens by role to view or to view and edit, down the tree; administrators see everything, clients create nothing; *Copy / Move into the workspace* sends files or whole folders to the person's workspace of that project through the bridge | done, tested (the bridge's `PUT /files/upload` against real directories) |
 | Claude: several accounts per person, subscriptions (the official `claude auth login` in a folder of their own in the person's home, through the SSH gateway) and API keys; a default, a choice per group of projects and per project, sent with every turn | done, tested (helper, gateway and bridge with stand-ins for the CLI); not yet run with the real CLI on a live server |
 | Cursor: several subscriptions per person, each the official `agent login` in a folder of its own; a conversation can run on that CLI, and each person chooses the default | done, tested (helper, gateway and bridge with stand-ins for the CLI); not yet run with the real CLI on a live server |
+| Codex: ChatGPT plans (the official `codex login`, a device code, in a folder of its own) and OpenAI API keys; a conversation runs on `codex exec`, each mode a sandbox; skills, `.mcp.json` and Studio's MCP servers and browser handed to it | done, tested (helper, gateway and bridge with a stand-in for the CLI; the bridge also end to end with the real Codex CLI 0.177); not yet run on a live server, nor signed in with a real ChatGPT plan |
+| Local inference: Ollama installed from the installer or *Administration → Local inference*, models for every server size with what they need, the Local model agent (Codex's harness on the server's model), *Continue on the local model* when a provider fails, code completion in the editor | done, tested (the page and the helper with stand-ins; the agent end to end with the real Codex CLI against a stand-in for Ollama; the editor's completion in a real browser); not yet run against a real Ollama, a real model or a GPU |
 | Groups of projects per person, with their Claude and git accounts; projects on any enabled git host, each workspace with the git account and commit identity of its repository's host | done, tested |
 | Agent browser (Playwright MCP signed in to the preview with the person's pass), screenshots in the chat, subagents as cards, Studio's `code-reviewer` and `browser-qa` | done, tested (bridge against the fake CLI; Playwright MCP 0.0.83 run for real against a site behind a pass cookie: navigate, screenshot, console); not yet run on a live server |
 | Conversations in a sandbox: worktree on its own branch, database copy, build and preview host; merge, push, remove; the side pane follows it | done, tested (bridge against real git repositories, Studio with stand-ins for the bridge and the helper); `sandbox-create`/`sandbox-delete` shellchecked, not yet run on a live server |
@@ -469,9 +562,11 @@ bash tests/installer/studio-update.test.sh  # the updater in a sandbox (also sys
 ## How the pieces talk
 
 ```
-browser ──WebSocket/HTTP──▶ Studio (Laravel) ──HTTP──▶ bridge (in the workspace) ──stdin/stdout──▶ claude -p
-   ▲                            ▲                          │
-   └── Reverb broadcasts ───────┴── POST /api/bridge/events ┘   (per-workspace callback token)
+browser ──WebSocket/HTTP──▶ Studio (Laravel) ──HTTP──▶ bridge (in the workspace) ──stdin/stdout──▶ claude -p │ agent -p │ codex exec
+   ▲                            ▲                          │                                                              │
+   └── Reverb broadcasts ───────┴── POST /api/bridge/events ┘   (per-workspace callback token)        the Local model ──▶ Ollama (127.0.0.1:11434)
+
+Studio ──HTTP──▶ Ollama              which models are installed; the editor's code completion
 
 Studio ──sudo──▶ studio-admin        create sites and workspaces, deploy, start, stop
 Git provider ──webhook──▶ Studio     push on the deploy branch → deploy the project site
@@ -495,6 +590,11 @@ browser ──wss /ssh/ws──▶ ssh-gateway ──SSH──▶ any host
   an HMAC of `APP_KEY`, so the `studio-ssh` unit reads Studio's `.env`); `App\Ssh\Keys` generates and imports keys.
 - `App\Server\Updates` reads the updater's state and asks the helper to check, update or switch the nightly timer.
 - `App\Larapilot\LarapilotApi` reads the backlog from the project site.
+- `App\Agents\Agent` is the list of agents (Claude, Cursor, Codex, the Local model) and who can run which;
+  `App\Codex\CodexLogin` asks the Codex CLI whether a plan is signed in.
+- `App\Inference\Inference` is the installation's own inference: what the runtime has, the turn's model and
+  context, installs and downloads through the helper (`studio-admin inference-*`, followed from a state file), the
+  editor's completion; `App\Inference\ModelCatalog` reads `config/inference.php` against the server's hardware.
 
 ## Configuration
 

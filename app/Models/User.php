@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Agents\Agent;
 use App\Audit\Audit;
 use App\Audit\Audited;
 use App\Enums\UserRole;
@@ -35,7 +36,7 @@ use Laravel\Fortify\TwoFactorAuthenticatable;
  * @property UserRole $role
  * @property string|null $handle
  * @property int|null $claude_account_id the person's default Claude account
- * @property string $agent claude or cursor: what a new conversation runs on
+ * @property string $agent claude, cursor, codex or local: what a new conversation runs on
  * @property Carbon|null $email_verified_at
  * @property string $password
  * @property string|null $two_factor_secret
@@ -193,6 +194,12 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
         return $this->hasMany(CursorAccount::class);
     }
 
+    /** @return HasMany<CodexAccount, $this> */
+    public function codexAccounts(): HasMany
+    {
+        return $this->hasMany(CodexAccount::class);
+    }
+
     /** @return BelongsTo<ClaudeAccount, $this> */
     public function defaultClaudeAccount(): BelongsTo
     {
@@ -296,10 +303,10 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
      * Talks to the agent somewhere: an administrator, a PM or developer by default, or the
      * PM or developer of at least one project (what each project allows is its role's).
      */
-    /** Claude, unless the person chose Cursor for new conversations. */
+    /** Claude, unless the person chose another agent for new conversations. */
     public function preferredAgent(): string
     {
-        return $this->agent === 'cursor' ? 'cursor' : 'claude';
+        return Agent::of($this->agent)->value;
     }
 
     public function canChat(): bool
@@ -353,6 +360,27 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function hasCursor(): bool
     {
         return $this->cursorAccounts()->where('signed_in', true)->exists();
+    }
+
+    /** A Codex account ready to run: a ChatGPT plan signed in, or an OpenAI key. */
+    public function hasCodex(): bool
+    {
+        return $this->codexAccounts()->get()->contains(fn (CodexAccount $account) => $account->isUsable());
+    }
+
+    /**
+     * Something a conversation can run on: one of the person's own accounts, or the
+     * installation's local inference. Without any, a workspace would have no agent in it.
+     */
+    public function hasAgent(): bool
+    {
+        foreach (Agent::cases() as $agent) {
+            if ($agent->usableBy($this)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

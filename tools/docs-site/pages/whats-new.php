@@ -10,6 +10,15 @@ return [
     'og' => ['title' => 'What\'s new in 2.0', 'kicker' => 'Docs · Start'],
     'body' => function () { ?>
 
+<h3>New in 2.6</h3>
+<div class="defs">
+  <dl><dt>Local inference</dt><dd>Open models on the server itself, installed with Studio or from <em>Administration → Local inference</em>: an agent with no account anywhere, and nothing that leaves the machine. A list of coding models from a small VPS to a GPU server, each with the CPU, GPU and RAM it takes and how it would run on yours. See <a href="/docs/local-inference/">Local inference</a>.</dd></dl>
+  <dl><dt>Continue on the local model</dt><dd>When Claude, Cursor or Codex does not get through, the conversation goes on with the server's own model, one click away.</dd></dl>
+  <dl><dt>Code completion in the editor</dt><dd>The <em>Files</em> tab suggests the rest of the line in grey while you type, from a small model on the server: Tab takes it.</dd></dl>
+  <dl><dt>Codex</dt><dd>A third agent: OpenAI's Codex on your own ChatGPT plan (its official sign-in, in your home on the server) or OpenAI API key. See <a href="/docs/accounts/#setup-accounts-codex">Codex accounts</a>.</dd></dl>
+  <dl><dt>Any agent will do</dt><dd>A workspace needs something to run on, not Claude in particular: an account of yours with any agent, or the server's local model.</dd></dl>
+</div>
+
 <h3>New in 2.5</h3>
 <div class="defs">
   <dl><dt>Single sign-on</dt><dd><em>Administration → Single sign-on</em>: any OpenID Connect provider, with roles from a claim onto administrator, PM, developer and client. See <a href="/docs/single-sign-on/">Single sign-on</a>.</dd></dl>

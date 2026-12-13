@@ -1,6 +1,7 @@
 # Studio bridge
 
-A small Node service that runs **inside** a workspace and drives Claude Code for Studio.
+A small Node service that runs **inside** a workspace and drives the agents' command lines for Studio:
+Claude Code, Cursor, Codex, and Codex's harness on the server's own models (the Local model).
 
 - Starts `claude -p --output-format stream-json --input-format stream-json --permission-prompt-tool stdio …`
   once per conversation and keeps its stdin open; the next turn is one more line.
@@ -11,13 +12,24 @@ A small Node service that runs **inside** a workspace and drives Claude Code for
 - Releases the process after an idle period; the next turn starts a new one with `--resume`.
 - Exposes the repository's custom skills (`.larapilot/skills`, `.claude/skills`) and the git state.
 
+- **Codex and the Local model** (`src/codex.js`): one `codex exec --json` per turn, the prompt on its stdin,
+  `resume <thread>` for the turns after the first. Its JSONL items become the same events (commands as `Bash`,
+  patches as `Edit`/`Write`, MCP calls, web searches, the plan); there are no text deltas and no permission
+  questions, so the conversation's mode picks the CLI's sandbox: `plan` and `default` read-only, `acceptEdits`
+  workspace-write (network on, package caches writable), `auto` no sandbox. Every turn runs on a profile the
+  bridge writes into the account's folder (`$CODEX_HOME/studio-<key>.config.toml`, removed when the session
+  closes): approvals never asked, the repository's `.mcp.json` servers, Studio's MCP servers and browser.
+  The Local model's profile adds a model provider at the server's Ollama (`inference.url`, the Responses API)
+  with the context the service gives its models, in a folder of its own (`~/.codex-local`), with no key at all.
+  A `/skill` typed in the chat is expanded to "read that skill's SKILL.md": Codex has no slash commands in this mode.
+
 Zero dependencies, Node 20+.
 
 ## Run
 
 ```bash
 BRIDGE_TOKEN=secret WORKSPACE_DIR=/path/to/laravel-project node bin/bridge.js
-# optional: CLAUDE_BIN, BRIDGE_PORT (4455), BRIDGE_IDLE_TTL (600s), BRIDGE_FLUSH_MS (100),
+# optional: CLAUDE_BIN, CODEX_BIN, BRIDGE_PORT (4455), BRIDGE_IDLE_TTL (600s), BRIDGE_FLUSH_MS (100),
 # BRIDGE_BROWSER_MCP (playwright-mcp), BRIDGE_BROWSER_EXECUTABLE, BRIDGE_BROWSER_NO_SANDBOX, BRIDGE_SANDBOX_ROOT
 ```
 
@@ -30,7 +42,7 @@ Studio in advance.
 | --- | --- | --- | --- |
 | GET | `/health` | | version, uptime (open) |
 | GET | `/info` | | version, workspace, sessions |
-| POST | `/conversations/{key}/turns` | `{text, session_id?, permission_mode?, model?, callback: {url, token}}` | 202, session snapshot; 409 while a turn runs |
+| POST | `/conversations/{key}/turns` | `{text, agent?, session_id?, permission_mode?, model?, callback: {url, token}}`; with `agent: codex` also `codex_dir`, `api_key?`; with `agent: local` also `inference: {url, context_window}` and a `model` | 202, session snapshot; 409 while a turn runs |
 | POST | `/conversations/{key}/warm` | the turn's settings, without `text` | starts the CLI for the next turn (`warmed`), reused when nothing changed; ends after `BRIDGE_IDLE_TTL` unused |
 | POST | `/conversations/{key}/permissions/{request_id}` | `{behavior: allow\|deny, message?, answers?, rules?}` | snapshot; `rules` ("Always allow") apply to the session at once |
 | POST | `/conversations/{key}/interrupt` | | snapshot |

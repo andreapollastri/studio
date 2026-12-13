@@ -2,11 +2,11 @@
 
 return [
     'path' => '/docs/accounts/',
-    'title' => 'Your accounts: Claude, Cursor, git and SSH keys',
+    'title' => 'Your accounts: Claude, Cursor, Codex, git and SSH keys',
     'nav' => 'Your accounts',
     'h1' => 'Your accounts',
-    'description' => 'Each person brings their own Claude subscription or API key, Cursor subscription, git accounts and SSH keys, stored encrypted and handed only to their own workspaces.',
-    'lead' => 'Each person brings their own accounts, as many as they work with, stored encrypted and handed only to their own workspaces. <em>Settings → Accounts</em> (<em>My accounts</em> in the user menu; the old address <code>settings/connections</code> redirects there) has a tab for each: <em>Claude</em>, <em>Cursor</em>, <em>Git</em> and <em>SSH keys</em>. Groups of projects say which accounts each project uses.',
+    'description' => 'Each person brings their own Claude subscription or API key, Cursor subscription, ChatGPT plan or OpenAI key for Codex, git accounts and SSH keys, stored encrypted and handed only to their own workspaces.',
+    'lead' => 'Each person brings their own accounts, as many as they work with, stored encrypted and handed only to their own workspaces. <em>Settings → Accounts</em> (<em>My accounts</em> in the user menu; the old address <code>settings/connections</code> redirects there) has a tab for each: <em>Claude</em>, <em>Cursor</em>, <em>Codex</em>, <em>Git</em> and <em>SSH keys</em>. Groups of projects say which accounts each project uses. Where the administrators installed <a href="/docs/local-inference/">local inference</a>, the <em>Local model</em> is one more agent, with nothing to connect.',
     'og' => ['title' => 'Your accounts', 'kicker' => 'Docs · Set up'],
     'body' => function () { ?>
 
@@ -84,6 +84,50 @@ return [
   platform. The CLI is documented for the machine it runs on, including a remote one, and its use draws on the
   subscription: that is the shape Studio follows. This is not legal advice: for an installation others will use, read
   <a href="https://cursor.com/terms-of-service">Cursor's terms</a> and, in doubt, ask Cursor.</p>
+
+<h3 id="setup-accounts-codex">Codex accounts</h3>
+<p>A conversation can run on OpenAI's Codex, chosen in <a href="/docs/chat/#work-settings">Model &amp; mode</a>.
+  <em>Settings → Accounts → Codex</em> keeps your accounts, as many as you have, of two kinds:</p>
+<div class="defs">
+  <dl><dt>A ChatGPT plan</dt><dd><em>Add a Codex account → ChatGPT plan</em> asks for a name and opens a terminal with
+    Codex's own <code>codex login</code>, running as you in your home on the server, in a folder of its own for that
+    plan (<code>~/.codex</code> for the first, <code>~/.codex-&lt;name&gt;</code> for the others). A server has no
+    browser to come back to, so the CLI signs in with a device code: open the page the terminal prints, sign in with
+    the ChatGPT account of that plan, and type the one-time code there. The page shows the link as a button and the
+    code ready to copy; nothing is pasted into Studio. Your ChatGPT account has to allow it
+    (<em>Settings → Security → Enable device code login</em> there; in a workspace, its administrator).</dd></dl>
+  <dl><dt>An OpenAI API key</dt><dd>From <em>platform.openai.com → API keys</em>. Studio keeps it encrypted and hands it
+    to Codex for your turns alone; the use is billed by the token on that account.</dd></dl>
+</div>
+<p>Studio asks the CLI (<code>codex login status</code>) whether a plan is signed in, and that is all it knows. Codex
+  cannot stop to ask: each mode of <em>Model &amp; mode</em> is a sandbox of its own (see
+  <a href="/docs/chat/#work-settings">Model, effort, autopilot</a>).</p>
+
+<h3 id="setup-codex-terms">OpenAI's terms</h3>
+<p>Studio runs the unmodified Codex CLI that OpenAI publishes (<code>codex login</code>, <code>codex login status</code>,
+  <code>codex logout</code>, <code>codex exec</code>), installed from npm, and nothing stands between the person, that
+  binary and OpenAI. What that asks of everyone involved:</p>
+<ul>
+  <li><strong>Each person authenticates with their own account, and their use is billed to them.</strong> A plan is
+    signed in with their own <code>codex login</code> in their own home; a key is their own. Studio never pays for,
+    resells or brokers OpenAI's models on anyone's behalf.</li>
+  <li><strong>A plan is personal.</strong> One plan used by several people through Studio would be sharing the login.
+    For a team, a seat per person, or API keys.</li>
+  <li><strong>Nothing in the CLI is modified.</strong> The login in every <code>~/.codex*</code> folder is never read,
+    copied or logged by Studio, its bridge or its helper, and Claude Code is denied it by its policy. Codex's own
+    sandbox limits what it writes, not what it reads: like Cursor's CLI, it can read the rest of the same person's
+    home, their other sign-ins included.</li>
+  <li><strong>Studio is an independent project</strong>, not affiliated with or endorsed by OpenAI. Codex and ChatGPT are
+    trademarks of OpenAI, named here to say what Studio runs.</li>
+</ul>
+<p>This is not legal advice: for an installation others will use, read
+  <a href="https://openai.com/policies/">OpenAI's terms</a> and, in doubt, ask OpenAI.</p>
+
+<h3 id="setup-accounts-local">The local model</h3>
+<p>Nothing to add here. Where the administrators installed <a href="/docs/local-inference/">local inference</a>, the
+  <em>Local model</em> shows among the agents of <em>New conversations</em> and of <em>Model &amp; mode</em>: an open
+  model on the server itself, with no account and nothing that leaves the machine. A person with no account of
+  their own starts on it, so a workspace always has an agent.</p>
 
 <h3 id="setup-accounts-git">Git accounts</h3>
 <?= shot('accounts-git', 'Settings → Accounts, Git tab: git accounts with their host, login and commit identity', ['caption' => '<strong>Settings → Accounts → Git.</strong> Each account with its host, its login, the name and email its commits carry, and the state of its token.']) ?>

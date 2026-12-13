@@ -4,6 +4,7 @@ namespace App\Livewire\Concerns;
 
 use App\Files\FileStore;
 use App\Files\FileStoreException;
+use App\Inference\Inference;
 use Flux\Flux;
 use Livewire\Attributes\Locked;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
@@ -100,6 +101,19 @@ trait ManagesFiles
     public function editorScope(): string
     {
         return '';
+    }
+
+    /**
+     * Where the editor asks for the rest of a line, on an installation whose administrators
+     * chose a completion model (Administration → Local inference); null where there is none.
+     *
+     * @return array{url: string, token: string}|null
+     */
+    public function completing(): ?array
+    {
+        return app(Inference::class)->completionModel() !== null
+            ? ['url' => route('editor.complete'), 'token' => csrf_token()]
+            : null;
     }
 
     public function load(string $path): void

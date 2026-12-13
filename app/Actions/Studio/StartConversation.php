@@ -2,6 +2,7 @@
 
 namespace App\Actions\Studio;
 
+use App\Agents\Agent;
 use App\Enums\ConversationStatus;
 use App\Models\Conversation;
 use App\Models\User;
@@ -16,7 +17,8 @@ final class StartConversation
             'title' => $title,
             'status' => ConversationStatus::Idle,
             'permission_mode' => ($user->roleIn($workspace->project) ?? $user->role)->permissionMode(),
-            'agent' => $user->preferredAgent(),
+            // the agent the person chose, or the first that can run when that one cannot
+            'agent' => Agent::startingFor($user)->value,
         ]);
     }
 }
