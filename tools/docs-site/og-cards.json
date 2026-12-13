@@ -114,6 +114,12 @@
         "path": "/docs/git/"
     },
     {
+        "slug": "hardware",
+        "title": "Hardware: rent or buy",
+        "kicker": "Docs · Set up",
+        "path": "/docs/hardware/"
+    },
+    {
         "slug": "home-and-projects",
         "title": "Home & the menu",
         "kicker": "Docs · Work",

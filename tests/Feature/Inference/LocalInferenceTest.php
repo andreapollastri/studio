@@ -172,7 +172,8 @@ test('what is installed is asked of the runtime: a conversation needs tools, the
 
     expect($inference->version())->toBe('0.41.2')
         ->and(array_column($inference->models(), 'name'))->toBe(['gpt-oss:20b', 'nomic-embed-text:latest', 'qwen2.5-coder:1.5b', 'qwen3-coder:30b'])
-        ->and(array_column($inference->chatModels(), 'name'))->toBe(['gpt-oss:20b', 'qwen2.5-coder:1.5b', 'qwen3-coder:30b'])
+        // the editor's small model says it uses tools and is no agent: conversations are not offered it
+        ->and(array_column($inference->chatModels(), 'name'))->toBe(['gpt-oss:20b', 'qwen3-coder:30b'])
         ->and($inference->completionModels())->toBe(['qwen2.5-coder:1.5b'])
         // nobody chose: the largest, not the small one that is there for the editor
         ->and($inference->defaultModel())->toBe('qwen3-coder:30b')
@@ -186,6 +187,35 @@ test('what is installed is asked of the runtime: a conversation needs tools, the
     expect(app(Inference::class)->ready())->toBeTrue()
         ->and($inference->defaultModel())->toBe('gpt-oss:20b')
         ->and(fn () => $inference->setDefault('nomic-embed-text:latest'))->toThrow(ServerException::class);
+});
+
+test('the editor\'s small models are no agents: conversations are not offered them, whatever they say of tools', function () {
+    expect(Inference::editorOnly(['name' => 'qwen2.5-coder:1.5b', 'parameters' => '1.5B']))->toBeTrue()
+        // the catalogue lists it for the editor
+        ->and(Inference::editorOnly(['name' => 'qwen2.5-coder:7b', 'parameters' => '7.6B']))->toBeTrue()
+        ->and(Inference::editorOnly(['name' => 'smollm2:360m', 'parameters' => '362M']))->toBeTrue()
+        ->and(Inference::editorOnly(['name' => 'qwen3.5:4b', 'parameters' => '4.0B']))->toBeFalse()
+        ->and(Inference::editorOnly(['name' => 'Qwen/Qwen3-Coder-30B', 'parameters' => null]))->toBeFalse();
+
+    // only the editor's model is on the server (the other download failed, or was removed): a conversation
+    // on it would be a tool's call written as text, so there is nothing to run on, and the agent is not offered
+    fakeOllama(['qwen2.5-coder:1.5b']);
+    $inference = app(Inference::class);
+    $inference->enable(true);
+
+    expect($inference->chatModels())->toBe([])
+        ->and($inference->defaultModel())->toBeNull()
+        ->and($inference->ready())->toBeFalse()
+        ->and($inference->forTurn('qwen2.5-coder:1.5b'))->toBeNull()
+        ->and($inference->completionModels())->toBe(['qwen2.5-coder:1.5b'])
+        ->and(fn () => $inference->setDefault('qwen2.5-coder:1.5b'))->toThrow(ServerException::class);
+
+    $_ENV['FAKE_INFERENCE_INSTALLED'] = $_SERVER['FAKE_INFERENCE_INSTALLED'] = 'true';
+    Cache::flush();
+
+    Livewire::actingAs(User::factory()->admin()->create())->test(LocalInference::class)
+        ->assertSee('for the editor: too small for conversations')
+        ->assertDontSeeHtml("makeDefault('qwen2.5-coder:1.5b')");
 });
 
 test('a turn gets the model, the address and a context no larger than the model was built for', function () {

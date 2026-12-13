@@ -86,6 +86,7 @@ return [
   <a href="https://cursor.com/terms-of-service">Cursor's terms</a> and, in doubt, ask Cursor.</p>
 
 <h3 id="setup-accounts-codex">Codex accounts</h3>
+<?= shot('accounts-codex', 'Settings → Accounts, Codex tab: the default agent of new conversations with Local model among the choices, and a ChatGPT plan signed in', ['caption' => '<strong>Settings → Accounts → Codex.</strong> Above the tabs, the agent your new conversations start on, the server\'s own model among them.']) ?>
 <p>A conversation can run on OpenAI's Codex, chosen in <a href="/docs/chat/#work-settings">Model &amp; mode</a>.
   <em>Settings → Accounts → Codex</em> keeps your accounts, as many as you have, of two kinds:</p>
 <div class="defs">

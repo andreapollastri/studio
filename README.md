@@ -302,16 +302,16 @@ Ollama library, sizes as of December 2026). *GPU* is the memory to keep the mode
 
 | Server | Model | GPU | CPU only | Download | For |
 | --- | --- | --- | --- | --- | --- |
-| **Small VPS**<br>4–8 vCPU · 8–16 GB RAM | `qwen3.5:4b` | 6 GB | 8 GB · usable | 3.4 GB | Explanations, small edits, commit messages |
-| | `qwen3.5:9b` | 12 GB | 16 GB · usable | 6.6 GB | The safe choice for 16 GB: everyday fixes and reviews |
-| | `mimo-v2.6:9b` | 12 GB | 16 GB · usable | 6.6 GB | Same size, trained for code and agent workflows |
-| **Large VPS or a 16 GB GPU**<br>8–16 vCPU · 24–32 GB RAM | `gpt-oss:20b` | 16 GB | 24 GB · usable | 14 GB | Codex's own default open model: dependable tool calls |
-| | `devstral-small-2:24b` | 24 GB | 32 GB · slow | 15 GB | Built for coding agents; wants a GPU |
-| **One 24 GB GPU**<br>RTX 3090 / 4090, L4, A5000 | `qwen3-coder:30b` | 24 GB | 32 GB · usable | 19 GB | The coding specialist; the best choice for 32 GB without a GPU |
-| | `qwen3.8:27b` | 24 GB | 32 GB · slow | 18 GB | The strongest all-rounder on one 24 GB GPU |
-| | `muse-glimmer:30b` | 24 GB | 32 GB · slow | 18 GB | Tuned for tool use and long tasks |
-| **One 48 GB GPU**<br>A6000, L40S, 2 × 24 GB | `qwen4:35b-a3b` | 48 GB | 64 GB · usable | 37 GB | The newest open model for agents, 1M context |
-| **GPU server**<br>80 GB and more | `gpt-oss:120b` | 80 GB | 96 GB · slow | 65 GB | Deeper reasoning on hard problems |
+| **Small VPS**<br>4–8 vCPU · 8–16 GB RAM | `qwen3.5:4b` | 6 GB | 8 GB · works, slowly | 3.4 GB | Explanations, small edits, commit messages |
+| | `qwen3.5:9b` | 12 GB | 16 GB · works, slowly | 6.6 GB | The safe choice for 16 GB: everyday fixes and reviews |
+| | `mimo-v2.6:9b` | 12 GB | 16 GB · works, slowly | 6.6 GB | Same size, trained for code and agent workflows |
+| **Large VPS or a 16 GB GPU**<br>8–16 vCPU · 24–32 GB RAM | `gpt-oss:20b` | 16 GB | 24 GB · works, slowly | 14 GB | Codex's own default open model: dependable tool calls |
+| | `devstral-small-2:24b` | 24 GB | 32 GB · very slow | 15 GB | Built for coding agents; wants a GPU |
+| **One 24 GB GPU**<br>RTX 3090 / 4090, L4, A5000 | `qwen3-coder:30b` | 24 GB | 32 GB · works, slowly | 19 GB | The coding specialist; the best choice for 32 GB without a GPU |
+| | `qwen3.8:27b` | 24 GB | 32 GB · very slow | 18 GB | The strongest all-rounder on one 24 GB GPU |
+| | `muse-glimmer:30b` | 24 GB | 32 GB · very slow | 18 GB | Tuned for tool use and long tasks |
+| **One 48 GB GPU**<br>A6000, L40S, 2 × 24 GB | `qwen4:35b-a3b` | 48 GB | 64 GB · works, slowly | 37 GB | The newest open model for agents, 1M context |
+| **GPU server**<br>80 GB and more | `gpt-oss:120b` | 80 GB | 96 GB · very slow | 65 GB | Deeper reasoning on hard problems |
 | | `devstral-2:123b` | 96 GB | not advised | 75 GB | Mistral's full coding-agent model |
 | | `qwen3-coder:480b` | 320 GB | not advised | 290 GB | The flagship, for a multi-GPU server |
 | *Editor* | `qwen2.5-coder:1.5b` | 2 GB | 2 GB · quick | 1 GB | Code completion on any server |
@@ -319,8 +319,29 @@ Ollama library, sizes as of December 2026). *GPU* is the memory to keep the mode
 
 Memory grows with the context: the service loads every model with 64k tokens by default (the least Ollama
 recommends for a coding agent), changed in *Memory and speed* along with how long a model stays loaded and how many
-conversations it answers at once. The list is `config/inference.php`; `STUDIO_INFERENCE_URL` points Studio at an
-Ollama on another machine (a GPU box of yours) instead.
+conversations it answers at once. The list is `config/inference.php`.
+
+**Without a GPU an agent is slow.** Before a message it reads its own instructions and tools, thousands of words: a
+second or two on a GPU, minutes on the processor of a VPS, in every conversation. The models marked for the
+processor work there (the day nothing else answers, commit messages, the editor's completion); daily work wants a
+GPU, on this server or on another. The small models of the editor (`qwen2.5-coder`) are the editor's alone: they
+are not offered to conversations, where a model of that size writes a tool's call as text instead of making it.
+
+**A model server elsewhere.** The models do not have to run where Studio does. *Administration → Local inference → Or
+use a model server elsewhere* takes an address (a name or an IP, with its port) and, when that server asks for one,
+a token (sent as `Authorization: Bearer`, kept encrypted, tried before anything is saved). The Local model agent,
+the commit messages and the editor's completion are then asked of that server: the GPU machine in the office, a
+rented one, a GPU by the hour. It must speak Ollama's API (everything works) or an OpenAI-compatible one with the
+Responses API, `/v1/responses` (conversations and commit messages). The token goes with each turn to the agent's
+own process, is written nowhere in the workspace, and the commands the agent runs do not see it.
+`STUDIO_INFERENCE_URL` and `STUDIO_INFERENCE_TOKEN` in `/etc/studio/studio.env` do the same from a file. Ollama has
+no password of its own: put it behind a reverse proxy that checks the token, or on a private network. The
+[docs](https://studio.web.ap.it/docs/local-inference/#local-remote) have a Caddy example.
+
+**Which machine.** [Hardware: rent or buy](https://studio.web.ap.it/docs/hardware/) says which GPU runs which model,
+what a GPU server costs to rent in Italy, Europe and worldwide (Hetzner, Seeweb, Scaleway, OVHcloud, IONOS, Verda,
+DigitalOcean, Vultr, Lambda, the hyperscalers, the marketplaces by the hour) and what to buy for the office, with
+the prices of December 2026 and the source of each.
 
 **Security.** Ollama listens on `127.0.0.1` alone and has no password of its own: whoever can run commands on the
 server (the agents in the workspaces included) can ask it for text, and nothing else. No port is opened, no
@@ -504,7 +525,7 @@ What changed in each release: [CHANGELOG.md](CHANGELOG.md).
 | Claude: several accounts per person, subscriptions (the official `claude auth login` in a folder of their own in the person's home, through the SSH gateway) and API keys; a default, a choice per group of projects and per project, sent with every turn | done, tested (helper, gateway and bridge with stand-ins for the CLI); not yet run with the real CLI on a live server |
 | Cursor: several subscriptions per person, each the official `agent login` in a folder of its own; a conversation can run on that CLI, and each person chooses the default | done, tested (helper, gateway and bridge with stand-ins for the CLI); not yet run with the real CLI on a live server |
 | Codex: ChatGPT plans (the official `codex login`, a device code, in a folder of its own) and OpenAI API keys; a conversation runs on `codex exec`, each mode a sandbox; skills, `.mcp.json` and Studio's MCP servers and browser handed to it | done, tested (helper, gateway and bridge with a stand-in for the CLI; the bridge also end to end with the real Codex CLI 0.177); not yet run on a live server, nor signed in with a real ChatGPT plan |
-| Local inference: Ollama installed from the installer or *Administration → Local inference*, models for every server size with what they need, the Local model agent (Codex's harness on the server's model), *Continue on the local model* when a provider fails, code completion in the editor | done, tested (the page and the helper with stand-ins; the agent end to end with the real Codex CLI against a stand-in for Ollama; the editor's completion in a real browser); not yet run against a real Ollama, a real model or a GPU |
+| Local inference: Ollama installed from the installer or *Administration → Local inference*, models for every server size with what they need, the Local model agent (Codex's harness on the server's model), *Continue on the local model* when a provider fails, code completion in the editor; or the models on a server elsewhere, behind an address and a token | done, tested (the page and the helper with stand-ins; the agent end to end with the real Codex CLI against a stand-in for Ollama, and against one that refuses a request without its token; the editor's completion in a real browser). A first real server, without a GPU, showed what 2.6.0 then fixed (see the changelog); a conversation on a model of the right size with a GPU, and a real model server elsewhere, are not yet run |
 | Groups of projects per person, with their Claude and git accounts; projects on any enabled git host, each workspace with the git account and commit identity of its repository's host | done, tested |
 | Agent browser (Playwright MCP signed in to the preview with the person's pass), screenshots in the chat, subagents as cards, Studio's `code-reviewer` and `browser-qa` | done, tested (bridge against the fake CLI; Playwright MCP 0.0.83 run for real against a site behind a pass cookie: navigate, screenshot, console); not yet run on a live server |
 | Conversations in a sandbox: worktree on its own branch, database copy, build and preview host; merge, push, remove; the side pane follows it | done, tested (bridge against real git repositories, Studio with stand-ins for the bridge and the helper); `sandbox-create`/`sandbox-delete` shellchecked, not yet run on a live server |

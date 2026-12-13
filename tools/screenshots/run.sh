@@ -3,11 +3,14 @@
 # database is never touched), the fake staging site, a demo workspace with the bridge on it,
 # and three Studios on the same database through router.php (git hosts and clouds answer from
 # fake-apis.php): the local driver for most pages, the native driver with a stable and a beta
-# updater state for the System page. Needs Google Chrome, Node 20+, sqlite3 and built assets
-# (npm run build).
+# updater state for the System page. Three more Studios run on copies of that database with local
+# inference switched on (LocalInferenceDemoSeeder, an Ollama answering from fake-apis.php; one of
+# them connected to a model server elsewhere), so every other screenshot shows an installation without it. Needs Google Chrome, Node 20+,
+# sqlite3 and built assets (npm run build).
 #
 #   tools/screenshots/run.sh [work dir] [jobs file] [out dir]   → docs/img/*.png by default
 #   SHOTS_SSH_PORT=8092 tools/screenshots/run.sh …               → the SSH gateway elsewhere, when 8082 is taken
+#   CHROME=/usr/bin/google-chrome tools/screenshots/run.sh …     → Chrome where it is on Linux
 set -euo pipefail
 ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 WORK=${1:-$(mktemp -d)}
@@ -19,7 +22,7 @@ PIDS=()
 GW=${SHOTS_SSH_PORT:-8082}
 cleanup() { for p in "${PIDS[@]:-}"; do kill "$p" 2>/dev/null || true; done; pkill -f "studio-shots-" 2>/dev/null || true; }
 trap cleanup EXIT
-for port in 4455 $GW 8766 8767 8768 8769 9333; do
+for port in 4455 $GW 8766 8767 8768 8769 8770 8771 8772 9333; do
     if lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1; then echo "port $port is in use: stop what listens there first" >&2; exit 1; fi
 done
 
@@ -31,6 +34,14 @@ export DB_CONNECTION=sqlite DB_DATABASE="$DB" STUDIO_DOMAIN=dev.agency.test STUD
 
 rm -f "$DB"; touch "$DB"
 (cd "$ROOT" && php artisan migrate --force --seed --seeder=DemoSeeder >"$LOGS/seed.log")
+# the same agency with local inference switched on, in a database of its own
+LOCAL_DB="$WORK/demo-local.sqlite"
+cp "$DB" "$LOCAL_DB"
+(cd "$ROOT" && DB_DATABASE="$LOCAL_DB" php artisan db:seed --force --class=LocalInferenceDemoSeeder >>"$LOGS/seed.log")
+# and once more with its models on a server elsewhere, behind a token
+REMOTE_DB="$WORK/demo-remote.sqlite"
+cp "$DB" "$REMOTE_DB"
+(cd "$ROOT" && DB_DATABASE="$REMOTE_DB" DEMO_INFERENCE_REMOTE=https://gpu.agency.test:11434 php artisan db:seed --force --class=LocalInferenceDemoSeeder >>"$LOGS/seed.log")
 
 # the fake staging site and preview
 (cd "$ROOT/tools/screenshots/fake-staging" && exec python3 -m http.server 8766 --bind 127.0.0.1 >"$LOGS/staging.log" 2>&1) & PIDS+=($!)
@@ -79,10 +90,24 @@ NATIVE=(STUDIO_WORKSPACE_DRIVER=native STUDIO_HELPER="$ROOT/tests/fixtures/fake-
 # the stable one has PHP 8.5 and 8.4 added to its 8.6 (Administration → System → PHP), 8.3 still on offer
 serve 8768 "${NATIVE[@]}" STUDIO_UPDATE_STATE="$WORK/state.json" STUDIO_PHP_VERSIONS=8.4,8.5,8.6
 serve 8769 "${NATIVE[@]}" STUDIO_UPDATE_STATE="$WORK/state-beta.json"
+# local inference: the chat, the accounts and the editor on the local driver, the administrators' page on a server
+# with a 24 GB GPU and a download under way. Their cache is per request, so they never read what the others kept.
+cat >"$WORK/inference-state.json" <<JSON
+{"kind":"pull","model":"devstral-small-2:24b","status":"running","percent":62,"detail":"9.4 GB of 15 GB","started_at":"$NOW"}
+JSON
+LOCAL=(DB_DATABASE="$LOCAL_DB" DEMO_OLLAMA=1 CACHE_STORE=array)
+serve 8770 "${LOCAL[@]}"
+serve 8771 "${LOCAL[@]}" "${NATIVE[@]}" STUDIO_UPDATE_STATE="$WORK/state.json" STUDIO_INFERENCE_STATE="$WORK/inference-state.json" \
+    FAKE_INFERENCE_INSTALLED=true FAKE_INFERENCE_THREADS=20 FAKE_INFERENCE_RAM_MB=64000 FAKE_INFERENCE_DISK_MB=412000 \
+    FAKE_INFERENCE_GPUS='[{"name":"NVIDIA RTX PRO 4000 Blackwell","vram_mb":24467}]'
+serve 8772 "${LOCAL[@]}" DB_DATABASE="$REMOTE_DB" "${NATIVE[@]}" STUDIO_UPDATE_STATE="$WORK/state.json" STUDIO_INFERENCE_STATE="$WORK/no-inference-state.json"
 sleep 2
 
 q() { sqlite3 "$DB" "$1"; }
 sed -e "s#\${BASE}#http://127.0.0.1:8767#g" -e "s#\${BASE2}#http://127.0.0.1:8768#g" -e "s#\${BASE3}#http://127.0.0.1:8769#g" \
+    -e "s#\${LOCAL}#http://127.0.0.1:8770#g" -e "s#\${LOCAL2}#http://127.0.0.1:8771#g" -e "s#\${LOCAL3}#http://127.0.0.1:8772#g" \
+    -e "s#\${CONV_LOCAL}#$(sqlite3 "$LOCAL_DB" "select uuid from conversations where title = 'Refund amount on the returns form'")#g" \
+    -e "s#\${CONV_TRIAGE}#$(q "select uuid from conversations where title = 'Triage of the client feedback on search'")#g" \
     -e "s#\${CONV_PERMISSION}#$(q "select uuid from conversations where title = 'Date range filter on orders'")#g" \
     -e "s#\${CONV_PLAN}#$(q "select uuid from conversations where title = 'Release 1.4: what is missing'")#g" \
     -e "s#\${PROJECT_SHOP}#$(q "select uuid from projects where slug = 'shop-acme'")#g" \

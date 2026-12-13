@@ -17,6 +17,10 @@ return [
     // Ollama (a GPU machine of yours) works the same when this names it.
     'url' => rtrim((string) env('STUDIO_INFERENCE_URL', 'http://127.0.0.1:11434'), '/'),
 
+    // The token that address asks for, when it is a server elsewhere behind one. Administration →
+    // Local inference sets both from the page, and what is set there comes first.
+    'token' => env('STUDIO_INFERENCE_TOKEN'),
+
     // What the root helper's install and downloads last wrote (studio-admin inference-*).
     'state' => env('STUDIO_INFERENCE_STATE', '/var/lib/studio-inference/state.json'),
 

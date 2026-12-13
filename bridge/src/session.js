@@ -50,6 +50,7 @@ export class Session extends EventEmitter {
   sessionId = null;
   #config;
   #process = null;
+  #leaving = null; // the process this session let go, until it has really exited
   #parser = null;
   #poster = null;
   #pending = new Map(); // request_id -> { tool_name, input }
@@ -101,7 +102,7 @@ export class Session extends EventEmitter {
     if (this.#process && this.state !== 'idle') return this.snapshot();
     const started = this.#prepare(turn);
     // no process to start yet for the local agent, but the server can put the model in memory meanwhile
-    if (this.#turn?.agent === 'local') preloadModel(this.#turn.inference.url, this.#turn.model, this.#log);
+    if (this.#turn?.agent === 'local') preloadModel(this.#turn.inference, this.#turn.model, this.#log);
     // ready and waiting: it ends after the idle time unless a turn comes
     this.#armIdleTimer();
     return { ...this.snapshot(), warmed: started };
@@ -165,6 +166,7 @@ export class Session extends EventEmitter {
       && (this.#turn.codexDir ?? null) === codexDir
       && (this.#turn.inference?.url ?? null) === (inference?.url ?? null)
       && (this.#turn.inference?.contextWindow ?? null) === (inference?.contextWindow ?? null)
+      && (this.#turn.inference?.token ?? null) === (inference?.token ?? null)
       && this.#turn.permission_mode === (turn.permission_mode || 'default')
       && this.#turn.model === (turn.model || null)
       && this.#turn.effort === (turn.effort || null)
@@ -392,6 +394,28 @@ export class Session extends EventEmitter {
    * with the turn. A slash command of the project becomes the instruction to follow that skill.
    */
   #startCodex(text) {
+    const leaving = this.#leaving;
+    if (!leaving) return this.#spawnCodex(text);
+
+    // the process of the turn before (interrupted, or replaced) has not exited yet: it still holds the session
+    const turn = this.#turn;
+    leaving.then(() => {
+      // interrupted while it waited, or another turn took its place
+      if (this.#turn !== turn || this.state !== 'running' || this.#process) return;
+      try {
+        this.#spawnCodex(text);
+      } catch (error) {
+        const message = error?.message ?? String(error);
+        this.state = 'idle';
+        this.#emitEvents([
+          { type: 'error', code: 'process_exit', message },
+          { type: 'result', subtype: 'error_during_execution', is_error: true, result: message, session_id: this.sessionId },
+        ]);
+      }
+    });
+  }
+
+  #spawnCodex(text) {
     const turn = this.#turn;
     const local = turn.agent === 'local';
     const bin = this.#config.codexBin || 'codex';
@@ -401,7 +425,9 @@ export class Session extends EventEmitter {
     if (!dir) throw new BridgeError(422, 'this account has no place in the workspace');
 
     const servers = { ...(turn.mcpServers ?? {}) };
-    const browser = turn.browser ? browserServer(this.key, turn.browser, this.#config) : null;
+    // no browser for the local agent: its thirty tools are thousands of words a model on this server reads
+    // before the person's own, and a small one calls them when nothing asked for a browser
+    const browser = turn.browser && !local ? browserServer(this.key, turn.browser, this.#config) : null;
     const profile = writeCodexProfile(this.key, { dir, local, mode: turn.permission_mode, cwd, home, inference: turn.inference, mcpServers: servers, browser });
     this.#codexHome = dir;
 
@@ -412,7 +438,7 @@ export class Session extends EventEmitter {
 
     const child = this.#spawn(bin, args, {
       cwd,
-      env: codexEnv(process.env, { codexDir: turn.codexDir, home, apiKey: turn.apiKey, local }),
+      env: codexEnv(process.env, { codexDir: turn.codexDir, home, apiKey: turn.apiKey, local, inferenceToken: turn.inference?.token ?? null }),
       stdio: ['pipe', 'pipe', 'pipe'],
     });
     this.#watch(child);
@@ -472,6 +498,20 @@ export class Session extends EventEmitter {
     child.removeAllListeners('close');
     child.removeAllListeners('error');
     child.on('error', () => {});
+    // Until it has exited it still holds its session: Codex lets one writer into a thread, and a
+    // turn started meanwhile failed on "thread … already has an active writer". The next process
+    // waits for this one (#startCodex); one that will not leave is killed.
+    const gone = new Promise((resolve) => {
+      if (child.exitCode !== null || child.signalCode !== null) return resolve();
+      const kill = setTimeout(() => { try { child.kill('SIGKILL'); } catch {} }, LEAVE_GRACE_MS);
+      // a process that never reports back must not hold the conversation for ever
+      const giveUp = setTimeout(resolve, LEAVE_GRACE_MS * 2);
+      const left = () => { clearTimeout(kill); clearTimeout(giveUp); resolve(); };
+      child.once('exit', left);
+      child.once('close', left);
+    });
+    this.#leaving = gone;
+    gone.then(() => { if (this.#leaving === gone) this.#leaving = null; });
     try { child.stdin.end(); } catch {}
     try { child.kill('SIGTERM'); } catch {}
   }
@@ -627,17 +667,20 @@ const STDERR_TAIL = 4000;
 
 /** What a conversation can run on. */
 const AGENTS = ['claude', 'cursor', 'codex', 'local'];
+
+/** How long a process that was told to stop has to leave before it is killed. */
+const LEAVE_GRACE_MS = 4000;
 const AGENT_NAMES = { claude: 'Claude Code', cursor: 'Cursor', codex: 'Codex', local: 'The local agent' };
 
 /**
  * Ask the inference server to load a model before its first turn: an empty request does only
  * that. Nothing waits for it and nothing depends on it.
  */
-function preloadModel(url, model, log = () => {}) {
+function preloadModel(inference, model, log = () => {}) {
   if (typeof fetch !== 'function') return;
-  fetch(`${url}/api/generate`, {
+  fetch(`${inference.url}/api/generate`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', ...(inference.token ? { authorization: `Bearer ${inference.token}` } : {}) },
     body: JSON.stringify({ model }),
     signal: AbortSignal.timeout(120_000),
   }).then((response) => response.arrayBuffer()).catch((error) => log(`preload of ${model}: ${error?.message ?? error}`));

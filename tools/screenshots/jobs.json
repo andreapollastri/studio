@@ -588,5 +588,69 @@
     "eval": "(() => { setTimeout(async () => { const c = Livewire.all().find(c => c.name === 'projects.infrastructure').$wire; await c.call('startAttach'); await c.set('attachAccount', '${ACCOUNT_CIPI}'); await c.call('pickAttachRow', 'portal'); await c.call('safeActions'); }, 300); return true; })()",
     "height": 1500,
     "wait": 3500
+  },
+  {
+    "name": "local-inference",
+    "url": "${LOCAL2}/admin/inference",
+    "height": 1000,
+    "wait": 1500
+  },
+  {
+    "name": "local-inference-models",
+    "url": "${LOCAL2}/admin/inference",
+    "height": 1180,
+    "clipTo": "#models",
+    "wait": 1500
+  },
+  {
+    "name": "local-inference-settings",
+    "url": "${LOCAL2}/admin/inference",
+    "height": 900,
+    "clipTo": "#completion",
+    "wait": 1500
+  },
+  {
+    "name": "local-inference-remote",
+    "url": "${LOCAL3}/admin/inference",
+    "height": 760,
+    "wait": 1500
+  },
+  {
+    "url": "${LOCAL}/",
+    "eval": "document.querySelector('form[action$=\"/logout\"]').submit()",
+    "wait": 800
+  },
+  {
+    "url": "${LOCAL}/login",
+    "login": {
+      "email": "maria@agency.test",
+      "password": "password"
+    },
+    "wait": 300
+  },
+  {
+    "name": "accounts-codex",
+    "url": "${LOCAL}/settings/accounts?tab=codex",
+    "height": 1250,
+    "wait": 900
+  },
+  {
+    "name": "chat-local",
+    "url": "${LOCAL}/p/shop-acme/c/${CONV_LOCAL}",
+    "height": 960,
+    "wait": 1800
+  },
+  {
+    "name": "chat-new-local",
+    "eval": "(() => { const b = [...document.querySelectorAll('button')].find(b => b.textContent.trim() === \"New\"); if (b) b.click(); return !!b; })()",
+    "height": 960,
+    "wait": 900
+  },
+  {
+    "name": "chat-go-local",
+    "url": "${LOCAL}/p/shop-acme/c/${CONV_TRIAGE}",
+    "eval": "(() => { setTimeout(() => [...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Go local')?.click(), 900); return true; })()",
+    "height": 960,
+    "wait": 2200
   }
 ]

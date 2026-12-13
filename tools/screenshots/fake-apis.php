@@ -3,7 +3,7 @@
 /*
  * What GitHub, Azure DevOps and DigitalOcean answer in the screenshots (see router.php):
  * the demo agency's repository acme/shop with its pull requests, issues, branches, runs and
- * releases, what waits for each person, and three Droplets. The demo tokens are
+ * releases, what waits for each person, and three Droplets; and, where asked, an Ollama. The demo tokens are
  * "demo_token_<login>", so each account answers as its own person.
  */
 
@@ -42,7 +42,32 @@ $droplet = fn (int $id, string $name, string $size, string $ip, string $status =
     'networks' => ['v4' => [['ip_address' => $ip, 'type' => 'public']]], 'created_at' => $ago('120 days'), 'features' => ['backups', 'monitoring'], 'tags' => ['studio'],
 ];
 
+/*
+ * With DEMO_OLLAMA (the Studios of run.sh that have local inference), an Ollama answers at its
+ * usual address on this server and at gpu.agency.test, the model server "elsewhere" one of them
+ * is connected to: three models, one of them for the editor.
+ */
+$models = [
+    'qwen3-coder:30b' => ['size' => 19_000_000_000, 'parameters' => '30.5B', 'capabilities' => ['completion', 'tools'], 'context' => 262144],
+    'gpt-oss:20b' => ['size' => 14_000_000_000, 'parameters' => '20.9B', 'capabilities' => ['completion', 'tools', 'thinking'], 'context' => 131072],
+    'qwen2.5-coder:1.5b' => ['size' => 986_000_000, 'parameters' => '1.5B', 'capabilities' => ['completion', 'tools', 'insert'], 'context' => 32768],
+];
+$ollama = [];
+foreach (getenv('DEMO_OLLAMA') ? ['127.0.0.1:11434', 'gpu.agency.test:11434'] : [] as $host) {
+    $ollama += [
+        $host.'/api/version' => Http::response(['version' => '0.41.2']),
+        $host.'/api/tags' => Http::response(['models' => array_map(
+            fn (string $name, array $m) => ['name' => $name, 'size' => $m['size'], 'details' => ['parameter_size' => $m['parameters'], 'quantization_level' => 'Q4_K_M']],
+            array_keys($models), $models,
+        )]),
+        $host.'/api/show' => fn (Request $request) => isset($models[$request['model']])
+            ? Http::response(['capabilities' => $models[$request['model']]['capabilities'], 'model_info' => ['general.context_length' => $models[$request['model']]['context']]])
+            : Http::response([], 404),
+    ];
+}
+
 return [
+    ...$ollama,
     // GitHub
     'api.github.com/user/emails' => Http::response([]),
     'api.github.com/user/repos*' => Http::response([

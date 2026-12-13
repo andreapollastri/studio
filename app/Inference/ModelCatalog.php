@@ -150,7 +150,7 @@ final class ModelCatalog
     {
         return match ($fit) {
             self::GPU => __('Runs on the GPU'),
-            self::CPU => __('Runs on the CPU'),
+            self::CPU => __('Runs on the CPU, slowly'),
             self::SPLIT => __('GPU and CPU together: slower'),
             self::SLOW => __('Fits, but slow without a GPU'),
             self::NO => __('Not for this server'),
