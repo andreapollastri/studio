@@ -36,7 +36,7 @@ extract() {
         on { print; if (match($0, /<<.?[A-Z]+/)) { doc = substr($0, RSTART + 2, RLENGTH - 2); gsub(/[^A-Z]/, "", doc) } else if ($0 == "}") exit }
     ' "$ADMIN"
 }
-for fn in valid_host site_hosts valid_claude_dir claude_dir_layout claude_dir_remove ensure_claude_dir valid_cursor_dir cursor_dir_layout cursor_dir_remove ensure_cursor_dir cursor_read_status valid_codex_dir codex_dir_layout codex_dir_remove ensure_codex_dir valid_model valid_inference_settings inference_settings keep_inference_settings ensure_claude_policy field has_field git_identity cmd_git_cli cmd_php_install set_env unset_env write_workspace_env workspace_agent_env; do
+for fn in valid_host site_hosts valid_claude_dir claude_dir_layout claude_dir_remove ensure_claude_dir valid_cursor_dir cursor_dir_layout cursor_dir_remove ensure_cursor_dir cursor_read_status valid_codex_dir codex_dir_layout codex_dir_remove ensure_codex_dir valid_model valid_inference_settings inference_settings keep_inference_settings inference_lib inference_settle inference_run_ended cmd_inference_run cmd_inference_install ensure_claude_policy field has_field git_identity cmd_git_cli cmd_php_install set_env unset_env write_workspace_env workspace_agent_env; do
     def=$(extract "$fn"); [ -n "$def" ] || fail "no function $fn in studio-admin"
     eval "$def"
 done
@@ -193,6 +193,72 @@ INPUT='{}'
 rm -f "$INFERENCE_DIR/settings.json"
 [ "$(inference_settings)" = "65536 30m 1 1" ] || fail "the defaults: $(inference_settings)"
 ok "the service's settings are checked, kept for the unit that installs, and default to 64k, 30 minutes, one at a time"
+
+# "Install with this" names two models: the one conversations run on, and the small one the editor
+# completes code with. inference-run took one: the unit ended at once on "usage", nobody wrote
+# the state, and the page stayed on "Installing Ollama · Starting…" for good. Here the unit is
+# this shell: what the install starts runs as inference-run would, with the release's own
+# inference_state and an inference_install that only says what it was given.
+INFERENCE_UNIT=studio-inference-task
+STUDIO_DIR="$T/release-inference"; mkdir -p "$STUDIO_DIR/installer/lib"
+cat > "$STUDIO_DIR/installer/lib/system.sh" <<SH
+. "$HERE/../../installer/lib/system.sh"
+inference_install() { printf '%s\\n' "\$*" > "$T/ran"; inference_state install "\${5:-}" 'done' 100 'installed'; }
+inference_pull() { printf 'pull %s\\n' "\$*" > "$T/ran"; }
+SH
+REPORTED=0
+update_running() { return 1; }
+inference_task_running() { return 1; }
+inference_start() { ( cmd_inference_run "$@" ) >/dev/null; }
+state() { jq -r "$1" "$INFERENCE_DIR/state.json"; }
+INPUT='{"model":"qwen3.5:9b","also":"qwen2.5-coder:1.5b"}'
+out=$( ( fail() { admin_fail "$@"; }; cmd_inference_install ) 2>/dev/null ) || fail "inference-install with two models: $out"
+printf '%s' "$out" | jq -e '.ok == true and .started == true' >/dev/null || fail "inference-install answers that it started: $out"
+[ "$(cat "$T/ran")" = "65536 30m 1 1 qwen3.5:9b qwen2.5-coder:1.5b" ] || fail "the unit installs with both models: $(cat "$T/ran" 2>/dev/null)"
+[ "$(state .status)" = "done" ] || fail "the state follows the unit: $(state .status)"
+INPUT='{}'; rm -f "$T/ran"
+( fail() { admin_fail "$@"; }; cmd_inference_install ) >/dev/null 2>&1 || fail "inference-install with no model"
+[ "$(cat "$T/ran")" = "65536 30m 1 1" ] || fail "the unit installs the runtime alone: '$(cat "$T/ran" 2>/dev/null)'"
+( cmd_inference_run pull qwen3.5:9b ) >/dev/null 2>&1 || fail "inference-run pull"
+[ "$(cat "$T/ran")" = "pull pull qwen3.5:9b" ] || fail "the unit downloads one model: $(cat "$T/ran")"
+# the dispatcher hands inference-run everything it was given: a count kept there is what refused the second model
+grep -qE '^    inference-run\)[[:space:]]+cmd_inference_run "\$@" ;;' "$ADMIN" || fail "the dispatcher must not count the arguments of inference-run"
+ok "an install with two models reaches the unit whole, and inference-run checks its own arguments"
+
+# A unit that stops before any step wrote the state says so itself: the page reads only the state.
+inference_lib inference_state install qwen3.5:9b running '' 'Starting…' 2>/dev/null
+( fail() { REPORTED=1; exit 1; }; cmd_inference_run install 'not a model' ) >/dev/null 2>&1 && fail "inference-run accepted a name that is no model"
+[ "$(state .status)" = failed ] || fail "a unit that could not start leaves the state on: $(state .status)"
+state .error | grep -q 'journalctl -u studio-inference-task' || fail "the state says where to look: $(state .error)"
+[ "$(state .kind)" = install ] && [ "$(state .model)" = "not a model" ] || fail "the failure is the install's: $(state '.kind + " " + .model')"
+( fail() { REPORTED=1; exit 1; }; cmd_inference_run pull ) >/dev/null 2>&1 && fail "inference-run pull with no model"
+( fail() { REPORTED=1; exit 1; }; cmd_inference_run ) >/dev/null 2>&1 && fail "inference-run with nothing"
+[ "$(state .status)" = failed ] || fail "inference-run with nothing leaves a state"
+# what a step wrote stays: it says more
+inference_lib inference_state pull qwen3.5:9b failed '' '' 'no space left on device' 2>/dev/null
+( fail() { REPORTED=1; exit 1; }; cmd_inference_run pull 'not a model' ) >/dev/null 2>&1 || true
+[ "$(state .error)" = 'no space left on device' ] || fail "a failure a step wrote was overwritten: $(state .error)"
+ok "a unit that stops before its first step writes the failure the page shows"
+
+# The state says "running" and no unit runs (the server restarted in the middle of a download, the
+# unit was killed): inference-status settles it, once the state is old enough not to be a unit starting.
+old() { touch -t 202601010000 "$INFERENCE_DIR/state.json"; }
+inference_lib inference_state pull qwen3-coder:30b running 40 'pulling' 2>/dev/null
+inference_settle
+[ "$(state .status)" = running ] || fail "a state written a moment ago is a unit starting: leave it"
+old; inference_task_running() { return 0; }
+inference_settle
+[ "$(state .status)" = running ] || fail "a running unit is not settled"
+inference_task_running() { return 1; }
+inference_settle
+[ "$(state .status)" = failed ] && [ "$(state .kind)" = pull ] && [ "$(state .model)" = qwen3-coder:30b ] || fail "a state with no unit behind it stays running: $(state .status)"
+state .error | grep -q 'Start it again' || fail "the settled state says what to do: $(state .error)"
+inference_lib inference_state pull qwen3-coder:30b 'done' 100 'on the server' 2>/dev/null; old
+inference_settle
+[ "$(state .status)" = "done" ] || fail "only a running state is settled"
+rm -f "$INFERENCE_DIR/state.json"; inference_settle || fail "no state, nothing to settle"
+grep -A3 -E '^cmd_inference_status\(\) \{' "$ADMIN" | grep -q '^    inference_settle$' || fail "inference-status settles the state before it answers"
+ok "a state left on running with no unit behind it is settled by inference-status"
 
 status_of() { cursor_read_status "$1" "$2"; }
 got=$(status_of '{"authenticated":true,"email":"maria@cursor.test","accessToken":"secret"}' 0)
