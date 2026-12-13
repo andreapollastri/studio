@@ -96,6 +96,7 @@ Cursor has not published a page that says, as Anthropic does for Claude Code, th
 
 Codex accounts
 
+Settings → Accounts → Codex. Above the tabs, the agent your new conversations start on, the server's own model among them.
 A conversation can run on OpenAI's Codex, chosen in Model & mode.
  Settings → Accounts → Codex keeps your accounts, as many as you have, of two kinds:
 
@@ -1357,7 +1358,7 @@ The installer writes /opt/studio/shared/.env, which every release links. The key
 
  STUDIO_HELPER, STUDIO_HELPER_SUDO, STUDIO_HELPER_TIMEOUTPath of studio-admin, whether to go through sudo, seconds a command may take (1200)
 
- STUDIO_INFERENCE_URL, STUDIO_INFERENCE_TIMEOUT, STUDIO_INFERENCE_COMPLETION_TIMEOUTWhere the local models answer (http://127.0.0.1:11434, the Ollama the installer or Administration → Local inference puts on the server; another machine's works the same); seconds Studio waits for its API (5) and for a code completion (12). The models Studio suggests are config/inference.php
+ STUDIO_INFERENCE_URL, STUDIO_INFERENCE_TOKEN, STUDIO_INFERENCE_TIMEOUT, STUDIO_INFERENCE_COMPLETION_TIMEOUTWhere the local models answer (http://127.0.0.1:11434, the Ollama the installer or Administration → Local inference puts on the server; another machine's works the same, with the token it asks for; Administration → Local inference sets both from the page, and that comes first); seconds Studio waits for its API (5) and for a code completion (12). The models Studio suggests are config/inference.php
 
  STUDIO_BRIDGE_PORT_BASEBridges listen on 127.0.0.1 at base + workspace id (42000)
 
@@ -1980,6 +1981,187 @@ Votes are those of Azure DevOps (approve, approve with suggestions, wait for aut
 
 ---
 
+# The machine under your models: rent it or buy it
+
+URL: https://studio.web.ap.it/docs/hardware/
+
+Which GPU runs which coding model, what a GPU server costs to rent in Italy, Europe and worldwide, what to buy for the office, and the reference prices of December 2026 with their sources.
+
+Prices move every week. Memory has been short all year, and a graphics card is mostly memory: what follows was read between 6 and 13 December 2026, before VAT unless said otherwise. Take it as a reference, and open the source before you order. None of these machines was tried by us with Studio: the tables say what they are and what they cost, not how they behaved.
+
+What an agent needs
+
+ A GPU, not a processor
+Before it reads your message an agent reads its own instructions and tools:
+ thousands of words. On a GPU that is a second or two. On the processor of a VPS it is minutes, for every
+ conversation, and the answers after it are slow too. A server with no GPU is fine for the editor's code
+ completion, for commit messages and for the day nothing else answers. It is not where a team works all day.
+
+ GPU memory decides the model
+A model and its context must fit in the card's memory, or half of it
+ runs on the processor at a fraction of the speed. The list of
+ models says what each takes; in short:
+
+GPU memoryWhat runs wellFor
+16 GBgpt-oss:20bEveryday fixes and reviews, one person at a time
+24 GBqwen3-coder:30b, qwen3.8:27bThe first size that feels like an agent: multi-step tasks on a real repository
+32 GBThe same, with a longer contextLong sessions, large files
+48 GBqwen4:35b-a3bThe newest open models for agents
+96 GB and moregpt-oss:120b, devstral-2:123bA team on one server
+
+ NVIDIA, if Studio should size it for you
+Administration → Local inference reads the GPU with
+ nvidia-smi and marks each model with how it would run on that server. Ollama also runs on AMD and
+ Intel cards and on Apple silicon: the models work, the page just cannot tell you which one fits.
+
+ Where the machine is, is where your code is read
+That is the point of running the model yourself. A
+ provider with its seat and its data centre in the EU keeps the whole chain under the GDPR; a machine in your
+ office keeps it in the room.
+
+Two ways to put it together
+
+ One server for everything
+Studio and the models on the same GPU server. The installer's sixth question
+ (or Administration → Local inference → Install) puts Ollama on it, bound to the loopback. One machine,
+ one bill, nothing travels.
+
+ Studio here, the models there
+Studio stays on the VPS it already has, and asks a
+ model server elsewhere: an address and a token. The GPU
+ machine can be rented by the hour and switched off at night, sit in the office, or be shared by several
+ Studios. Production does not move either: your sites stay on their own servers, deployed with
+ Cipi as before.
+
+The page sizes it for you. On an NVIDIA server every model says how it would run there: on the GPU, slowly on the processor, or not at all. One is suggested.
+
+Rent
+
+A server with root and a public address, on which Studio or Ollama installs as on any Ubuntu. One GPU, on demand,
+ no commitment unless said. The month is 730 hours of the hourly price.
+
+Italy and Europe
+
+ProviderWhereGPUWithPriceA monthSource
+Hetzner GEX45FinlandRTX PRO 4000 Blackwell, 24 GBCore i5-13500, 64 GB, dedicated€214 a month, €209 once€214Hetzner
+Seeweb Cloud Server GPUItaly (Frosinone, Milan)L4, 24 GB4 cores, 32 GB€0.38 an hour; €0.32 with a year≈ €277Seeweb
+RTX A6000, 48 GB8 cores, 32 GB€0.74 an hour≈ €540
+L40S, 48 GB8 cores, 32 GB€0.85 an hour≈ €621
+RTX PRO 6000, 96 GB16 cores, 128 GB€1.25 an hour≈ €913
+Scaleway L4-1-24GFrance (Paris)L4, 24 GB8 vCPU, 48 GB€0.79 an hour≈ €577Scaleway
+OVHcloud l4-90France (Gravelines)L4, 24 GB22 vCPU, 90 GB€0.75 an hour (read 1 October)≈ €548cloudgpuprices.com
+L40S, 48 GB15 vCPU, 90 GB€1.40 an hour≈ €1,022
+IONOS AP2-10GermanyA10, 24 GBEPYC 7313P, 128 GB, dedicated$1.10 an hour, $794 a month at most (US list)$794IONOS
+Verda (DataCrunch)FinlandRTX A6000, 48 GB10 vCPU, 60 GB$0.92 an hour (19 November)≈ $672gpurentalprices.com
+
+Aruba Cloud (Bergamo) lists GPU on Demand at €529.90 a month for an RTX 4080 Super and
+ €1,979.90 for an L40S, plus VAT (price list): those
+ are GPUs added to a Kubernetes cluster of theirs, not a server to install on, so they are not in the table.
+
+Worldwide
+
+ProviderGPUWithPriceA monthSource
+DigitalOcean GPU DropletRTX 4000 Ada, 20 GB8 vCPU, 32 GB$0.76 an hour≈ $555DigitalOcean
+RTX 6000 Ada or L40S, 48 GB8 vCPU, 64 GB$1.57 an hour≈ $1,146
+Vultr Cloud GPUA16, 16 GB6 vCPU, 60 GB$0.471 an hour≈ $344Vultr
+L40S, 48 GB16 vCPU, 180 GB$1.671 an hour≈ $1,220
+HyperstackRTX A6000, 48 GB$0.50 an hour (19 November)≈ $365gpurentalprices.com
+LambdaRTX A6000, 48 GB$1.09 an hour≈ $796flopper.io
+A10, 24 GB30 vCPU, 200 GB$1.29 an hour≈ $942
+Google Cloud g2-standard-4L4, 24 GB4 vCPU, 16 GB$0.707 an hour (Iowa)≈ $516massivegrid.com
+AWS g6.xlargeL4, 24 GB4 vCPU, 16 GB$0.805 an hour (N. Virginia)≈ $588
+Azure NV36ads A10 v5A10, 24 GB36 vCPU$3.20 an hour (East US)≈ $2,336
+
+By the hour, to try a model
+
+GPU marketplaces rent a container with a card in it, by the second. Studio does not install there (there is no
+ server to be root on), but an Ollama does, and Studio can use it as its
+ model server for an afternoon: the cheapest way to learn which model your team is happy with before paying for
+ a month or a machine.
+
+Marketplace24 GB32 GBRead onSource
+RunPod Secure CloudRTX A5000 $0.27, RTX 3090 $0.50, RTX 4090 $0.89 an hourRTX 5090 $1.3910 Decemberaliteq.com
+Vast.ai on demandRTX 3090 from $0.12, usually $0.20; RTX 4090 usually $0.47RTX 5090 from $0.59, usually $0.6710 Decemberaliteq.com
+
+What we would rent
+
+ To start
+Hetzner GEX45: 24 GB for a flat €214 a month in the EU, with a
+ workstation card rather than an L4, the low-power data-centre card that holds the same models and answers more slowly. The
+ first month is €423 with the setup. One server for Studio and its models.
+
+ With the data in Italy
+Seeweb, by the hour: an L4 for a working day costs about €3,
+ and the 48 GB RTX A6000 about €540 for a month left on.
+
+ Only when someone works
+A cloud GPU switched on in the morning and off at night, as the
+ model server elsewhere of a Studio that stays on its VPS:
+ nine hours, twenty-two days, is 198 hours, a quarter of the month.
+
+Buy
+
+ A bad year to buy a card. TechSpot’s November survey found the RTX 5060 Ti 16 GB at $790 in the United States against a list price of $429, 84% above it, after the largest rise of any GeForce card this year (TechSpot). TrendForce expected memory contracts to rise again in the last quarter and graphics memory with them (the figures, collected). Waiting is not expected to help soon, so rent a month first: it tells you which size you need before you pay for it.
+
+WhatGPU memoryItalyEuropeUnited StatesGood for
+RTX 5060 Ti 16 GB, the card16 GBFrom about €530, most offers €790 to €900 (Trovaprezzi)€895 to €1,072 for two common models (Geizhals, late October)$770 to $830 (rtx.live)gpt-oss:20b. Two of them in one PC make 32 GB
+A PC built around one16 GB€3,278.99 with VAT, Ryzen 7 9700X and 32 GB (Syspack); from €2,569 without Windows elsewhereThe same, ready to switch on
+RTX 3090, used24 GB€1,260 to €2,150 (eBay.it)From $1,650qwen3-coder:30b at the lowest price, with no warranty
+RTX PRO 4000 Blackwell24 GBFrom €2,499 (pricesquirrel.com); €2,860 with VAT in Germany (grafikkarten.com)$2,800 to $2,950 (computingforgeeks.com)The card of the Hetzner server, new, one slot
+RTX 509032 GBFrom €6,975 (idealo.it, 6 December)About $6,500 to $7,500Nothing here: eight times the price of a 5060 Ti, or more, for twice its memory
+RTX PRO 5000 Blackwell48 GB€7,590 (zstore.be)$7,600 to $8,000qwen4:35b-a3b on one card
+Ryzen AI Max+ 395 mini PC64 or 128 GB, sharedGMKtec EVO-X2 with 64 GB €2,049.99 (GMKtec)Framework Desktop $1,959 with 64 GB, $3,449 with 128 GB (computingforgeeks.com)Large models at a moderate pace, as a model server elsewhere: no NVIDIA card for the page to read
+Mac mini M5 Pro, Mac Studio M5 Max64 GB, 128 GB, sharedMac mini with 64 GB €3,129 (macitynet.it); Mac Studio with 128 GB €5,909 (Apple)Mac mini with 64 GB $2,699; Mac Studio with 128 GB $5,099A silent model server for the office. Studio itself needs Ubuntu
+
+What we would buy
+
+ For Studio and its models in one box
+A PC with two RTX 5060 Ti 16 GB: 32 GB
+ of NVIDIA memory for about the price of one used 24 GB card, new and under warranty. Ask for a board with
+ two slots at eight lanes each and no Windows: Studio installs on Ubuntu. Ollama spreads a model over both cards.
+
+ On a budget
+One used RTX 3090 in a PC you already have.
+
+ For the office, quiet
+A Mac mini with 64 GB or a Ryzen AI Max+ mini PC running
+ Ollama, as the model server of a Studio that stays on its VPS.
+
+ Not
+A PC with a single 16 GB card if you want qwen3-coder:30b (it will not fit),
+ an RTX 5090 at this year's price, a server with no GPU.
+
+Rent or buy? A €3,000 PC against €214 a month of rented GPU pays for itself in fourteen months,
+ before electricity: at €0.30 a kWh, a machine that averages 150 W costs about €33 a month to keep on. Under a
+ year of use, rent.
+
+By who you are
+
+ Developers
+Rent by the hour first. The model you like on a €0.27 hour is the one to buy memory for.
+
+ Agencies
+One 24 GB server in the EU, flat price: every person on the team gets the Local model
+ with nothing to connect, and the answer to a client's “where does our code go?” is one address.
+
+ Hosting providers
+A GPU plan with Studio preinstalled (STUDIO_INFERENCE=yes), or one
+ model server behind a token for many customers' Studios.
+
+ Sysadmins
+The office machine with Ollama on a private network or behind a reverse proxy that checks
+ the token: Studio needs its address and nothing installed on it.
+
+Where the prices come from
+
+Read between 6 and 13 December 2026. Providers' own pages where they publish a price; a price tracker, named in
+ the table, where they do not or where the page was not readable. Card prices are the lowest offers of the day on
+ the comparison sites named, which is not what every shop asks. Prices in dollars are United States list prices
+ before sales tax; European ones are before VAT unless said. Trovaprezzi, idealo.it and eBay.it were read as
+ search results and are named without a link.
+
+---
+
 # Home & the menu
 
 URL: https://studio.web.ap.it/docs/home-and-projects/
@@ -2510,6 +2692,8 @@ sudo -u studio php /opt/studio/current/artisan studio:inference install # the ru
 
 The page
 
+Administration → Local inference. The runtime and the server it found, a download under way, who may use it, and what is installed.
+
  This server
 Threads, memory, every GPU with its own memory, and the free disk for models.
 
@@ -2528,7 +2712,7 @@ What the runtime has, with size and context; Make default chooses the one
 
  Models for coding
 The list below, each row marked with how it would run here: Runs on the
- GPU, Runs on the CPU, GPU and CPU together: slower, Fits, but slow without a GPU,
+ GPU, Runs on the CPU, slowly, GPU and CPU together: slower, Fits, but slow without a GPU,
  Not for this server. One is Suggested for this server.
 
  Another model of the Ollama library
@@ -2540,7 +2724,66 @@ The context every model is loaded with (64k by default, the least Ollama recomme
  for a coding agent; memory grows with it), how long a model stays in memory, how many conversations it answers
  at once, and the compact context that halves its memory.
 
+A model server elsewhere
+
+The models do not have to run on the server Studio is on. Administration → Local inference → Or use a model
+ server elsewhere takes an address (a name or an IP, with its port) and, when that server asks
+ for one, a token. From then on the Local model agent, the commit messages and the editor's
+ completion are asked of that server. It is how a Studio on an ordinary VPS gets a GPU: the machine in the office, a
+ server rented for the purpose, a GPU by the hour that is switched off at night.
+
+Connected elsewhere. The address, whether it answers, what it speaks, and the models it has. Disconnect goes back to this server's own runtime.
+
+ Asked before it is kept
+Studio tries the address first. One that does not answer, a token it refuses,
+ a server that is not a model server: each is said, and nothing changes.
+
+ The token
+Sent as Authorization: Bearer with every request, kept encrypted in Studio's
+ database, never shown again. It goes to the agent's own process with each turn and is written nowhere in the
+ workspace; the commands the agent runs do not see it. It is one token for the installation: whoever may use the
+ Local model uses it, so give this server a token of its own.
+
+ What it must speak
+Ollama's API gives everything: the list knows which models use
+ tools, and the editor completes code. An OpenAI-compatible server that serves
+ /v1/models and the Responses API (/v1/responses) runs conversations and commit
+ messages; the editor's completion needs Ollama.
+
+ Its models are its own
+They are added and removed there (ollama pull); Studio lists what
+ it finds and lets you choose the default. The list of models for this server, its downloads and its settings
+ are not shown while Studio is connected elsewhere, and an Ollama installed here is left alone.
+
+ What travels
+What a conversation reads of a project goes to that server and nowhere else. Over
+ https, or over a private network or a tunnel: a plain http address on the open internet
+ carries the token and the code unencrypted, and the page says so.
+
+Ollama has no password of its own, so put it behind something that checks the token. With Caddy on the GPU machine:
+
+Caddyfile
+gpu.example.com {
+ @token header Authorization "Bearer a-long-random-token"
+ handle @token {
+ reverse_proxy 127.0.0.1:11434 {
+ # Ollama answers only to its own name
+ header_up Host 127.0.0.1:11434
+ }
+ }
+ handle {
+ respond "unauthorized" 401
+ }
+}
+
+On a private network (WireGuard, Tailscale, the provider's own) no token is needed: start Ollama on the private
+ address (OLLAMA_HOST) and give Studio that address. STUDIO_INFERENCE_URL and
+ STUDIO_INFERENCE_TOKEN in /etc/studio/studio.env do the same from a file; what the page
+ connects comes first.
+
 Which model for which server
+
+ Without a GPU, an agent is slow. Before your message it reads its own instructions and tools, thousands of words: a GPU takes a second or two, the processor of a VPS takes minutes, in every conversation. The models marked for the processor below do work there, for the day nothing else answers, for commit messages and for the editor. For daily work give them a GPU: on this server, or on one elsewhere. Which machine, rented or bought.
 
 Open-weight models from known labs that call tools reliably, which is what an agent is made of. GPU
  is the memory that keeps the model wholly on the GPU, the fast way; CPU only is the server memory
@@ -2551,40 +2794,40 @@ Small VPS
 4–8 vCPU · 8–16 GB RAM · no GPU
 
 ModelGPUCPU onlyDownloadGood for
-qwen3.5:4b6 GB8 GB · usable3.4 GBExplanations, small edits, commit messages. Not for long tasks
-qwen3.5:9b12 GB16 GB · usable6.6 GBThe safe choice for a 16 GB server: everyday fixes and reviews
-mimo-v2.6:9b12 GB16 GB · usable6.6 GBSame size, trained for code and agent workflows
+qwen3.5:4b6 GB8 GB · works, slowly3.4 GBExplanations, small edits, commit messages. Not for long tasks
+qwen3.5:9b12 GB16 GB · works, slowly6.6 GBThe safe choice for a 16 GB server: everyday fixes and reviews
+mimo-v2.6:9b12 GB16 GB · works, slowly6.6 GBSame size, trained for code and agent workflows
 
 Large VPS, or a 16 GB GPU
 
 8–16 vCPU · 24–32 GB RAM, or an RTX 4060 Ti 16 GB, RTX 5070 Ti, T4
 
 ModelGPUCPU onlyDownloadGood for
-gpt-oss:20b16 GB24 GB · usable14 GBCodex's own default open model: dependable tool calls, and a large VPS runs it without a GPU
-devstral-small-2:24b24 GB32 GB · slow15 GBBuilt for coding agents: explores a repository and edits several files. Wants a GPU
+gpt-oss:20b16 GB24 GB · works, slowly14 GBCodex's own default open model: dependable tool calls, and a large VPS runs it without a GPU
+devstral-small-2:24b24 GB32 GB · very slow15 GBBuilt for coding agents: explores a repository and edits several files. Wants a GPU
 
 One 24 GB GPU
 
 RTX 3090 / 4090, L4, A5000, or 32–48 GB RAM for the mixtures of experts
 
 ModelGPUCPU onlyDownloadGood for
-qwen3-coder:30b24 GB32 GB · usable19 GBThe coding specialist: fast on a 24 GB GPU, and the best choice for a 32 GB server without one
-qwen3.8:27b24 GB32 GB · slow18 GBThe strongest all-rounder on one 24 GB GPU: long multi-step tasks
-muse-glimmer:30b24 GB32 GB · slow18 GBTuned for tool use, long tasks and recovering from failures
+qwen3-coder:30b24 GB32 GB · works, slowly19 GBThe coding specialist: fast on a 24 GB GPU, and the best choice for a 32 GB server without one
+qwen3.8:27b24 GB32 GB · very slow18 GBThe strongest all-rounder on one 24 GB GPU: long multi-step tasks
+muse-glimmer:30b24 GB32 GB · very slow18 GBTuned for tool use, long tasks and recovering from failures
 
 One 48 GB GPU
 
 A6000, L40S, 2 × 24 GB, or 64 GB RAM for the mixtures of experts
 
 ModelGPUCPU onlyDownloadGood for
-qwen4:35b-a3b48 GB64 GB · usable37 GBThe newest open model for coding and agents, with a 1M context
+qwen4:35b-a3b48 GB64 GB · works, slowly37 GBThe newest open model for coding and agents, with a 1M context
 
 GPU server
 
 80 GB and more: A100 / H100 80 GB, or several GPUs
 
 ModelGPUCPU onlyDownloadGood for
-gpt-oss:120b80 GB96 GB · slow65 GBDeeper reasoning on hard problems, on one 80 GB GPU
+gpt-oss:120b80 GB96 GB · very slow65 GBDeeper reasoning on hard problems, on one 80 GB GPU
 devstral-2:123b96 GBnot advised75 GBMistral's full coding-agent model: two 48 GB GPUs or more
 qwen3-coder:480b320 GBnot advised290 GBThe flagship, for a multi-GPU server and a team that runs everything in house
 
@@ -2600,6 +2843,7 @@ qwen2.5-coder:7b6 GB6 GB4.7 GBBetter completions, whole blocks at a time: for
 
 The agent
 
+A conversation on the server's own model. On this server and the model's name under the title; the same rows for commands and edits as with any agent.
 The Local model is one of the agents of Model & mode and of
  Settings → Accounts. It is Codex's open-source harness pointed at the server's model,
  so it works like an agent, not like a chat:
@@ -2646,6 +2890,10 @@ Administration → Local inference → New conversations start on the local
  reaching a provider is each person's own, deliberate click. The setting for an agency whose rule is “the code
  stays here unless someone decides otherwise”.
 
+New → Conversation on the local model.
+
+Go local, under the title of any conversation.
+
 When a provider does not get through
 
 A conversation whose turn failed on Claude, Cursor or Codex shows Continue on the local model. One click
@@ -2658,6 +2906,10 @@ While you type in the Files tab, a small model suggests the rest of the line, or
  next few, in grey: Tab takes it, Esc leaves it. It reads the lines around the cursor, on the
  server, and nothing else. Administration → Local inference → Code completion in the editor chooses the model;
  Completion under the editor turns it off for you alone.
+
+The models that do this are small on purpose (qwen2.5-coder, 1.5 or 7 billion parameters), and they
+ are the editor's alone: they are not offered to conversations, where a model of that size writes the call of a
+ tool as text instead of making it.
 
 Security and privacy
 
@@ -2678,8 +2930,7 @@ The only download is the model itself, from the Ollama library. Prompts and code
 Uninstall takes the service away, and the models too if you ask. Conversations
  that ran on it stay, to read or to switch to another agent.
 
-Another machine can serve the models instead (a GPU box next to the server): STUDIO_INFERENCE_URL in
- Studio's .env names its Ollama, and Studio uses what answers there.
+Another machine can serve the models instead: see A model server elsewhere.
 
 ---
 
@@ -3969,6 +4220,12 @@ Open models on the server itself, installed with Studio or from Administration �
 
  Local, directly
 Not only for emergencies: with nothing connected the local model is simply your agent; with a provider connected it is one click away (New → Conversation on the local model, Go local under a chat), your default in Settings → Accounts, or the whole installation's with one switch.
+
+ A model server elsewhere
+The models on another machine: an address and a token in Administration → Local inference. A Studio on an ordinary VPS gets a GPU that way: the machine in the office, a rented server, a GPU by the hour. See A model server elsewhere.
+
+ Which machine
+What a GPU server costs to rent in Italy, Europe and worldwide and what to buy for the office, with the prices of December 2026 and their sources: Hardware: rent or buy.
 
  Continue on the local model
 When Claude, Cursor or Codex does not get through, the conversation goes on with the server's own model, one click away.

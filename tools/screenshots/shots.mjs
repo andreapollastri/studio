@@ -5,14 +5,15 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+// CHROME=/usr/bin/google-chrome on Linux
+const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const [, , jobsFile, outDir] = process.argv;
 const jobs = JSON.parse(await readFile(jobsFile, 'utf8'));
 await mkdir(outDir, { recursive: true });
 
 const port = 9333;
 const profile = join(tmpdir(), `studio-shots-${Date.now()}`);
-const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--no-first-run', '--hide-scrollbars', '--disable-gpu', 'about:blank'], { stdio: 'ignore' });
+const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--no-first-run', '--hide-scrollbars', '--disable-gpu', ...(process.env.CHROME_FLAGS ?? '').split(' ').filter(Boolean), 'about:blank'], { stdio: 'ignore' });
 // Chrome takes its time to open the debugging port, more on a busy machine: ask until it answers
 let targets = null;
 for (let tries = 0; targets === null && tries < 60; tries++) {

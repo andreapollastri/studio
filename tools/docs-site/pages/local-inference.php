@@ -49,6 +49,7 @@ return [
 <?= code("sudo -u studio php /opt/studio/current/artisan studio:inference            # where things are\nsudo -u studio php /opt/studio/current/artisan studio:inference recommend  # the model that fits this server\nsudo -u studio php /opt/studio/current/artisan studio:inference install    # the runtime and that model", 'bash') ?>
 
 <h3 id="local-page">The page</h3>
+<?= shot('local-inference', 'Administration → Local inference: Ollama running, the server with its 24 GB GPU, a download at 62%, the two switches and the installed models', ['caption' => '<strong>Administration → Local inference.</strong> The runtime and the server it found, a download under way, who may use it, and what is installed.']) ?>
 <div class="defs">
   <dl><dt>This server</dt><dd>Threads, memory, every GPU with its own memory, and the free disk for models.</dd></dl>
   <dl><dt>People can run conversations on the local models</dt><dd>The switch. Off, the models stay on the server and
@@ -59,7 +60,7 @@ return [
   <dl><dt>Installed models</dt><dd>What the runtime has, with size and context; <em>Make default</em> chooses the one
     conversations start on; the bin removes one.</dd></dl>
   <dl><dt>Models for coding</dt><dd>The list below, each row marked with how it would run <em>here</em>: <em>Runs on the
-    GPU</em>, <em>Runs on the CPU</em>, <em>GPU and CPU together: slower</em>, <em>Fits, but slow without a GPU</em>,
+    GPU</em>, <em>Runs on the CPU, slowly</em>, <em>GPU and CPU together: slower</em>, <em>Fits, but slow without a GPU</em>,
     <em>Not for this server</em>. One is <em>Suggested for this server</em>.</dd></dl>
   <dl><dt>Another model of the Ollama library</dt><dd>Any tag, by name. A conversation needs a model that can use tools;
     the page says when one cannot.</dd></dl>
@@ -68,39 +69,85 @@ return [
     at once, and the compact context that halves its memory.</dd></dl>
 </div>
 
+<h2 id="local-remote">A model server elsewhere</h2>
+<p>The models do not have to run on the server Studio is on. <em>Administration → Local inference → Or use a model
+  server elsewhere</em> takes an <strong>address</strong> (a name or an IP, with its port) and, when that server asks
+  for one, a <strong>token</strong>. From then on the Local model agent, the commit messages and the editor's
+  completion are asked of that server. It is how a Studio on an ordinary VPS gets a GPU: the machine in the office, a
+  <a href="/docs/hardware/">server rented for the purpose</a>, a GPU by the hour that is switched off at night.</p>
+<?= shot('local-inference-remote', 'Administration → Local inference connected to a model server elsewhere: its address, answering, Ollama, with a token, and the models on that server', ['caption' => '<strong>Connected elsewhere.</strong> The address, whether it answers, what it speaks, and the models it has. <em>Disconnect</em> goes back to this server\'s own runtime.']) ?>
+<div class="defs">
+  <dl><dt>Asked before it is kept</dt><dd>Studio tries the address first. One that does not answer, a token it refuses,
+    a server that is not a model server: each is said, and nothing changes.</dd></dl>
+  <dl><dt>The token</dt><dd>Sent as <code>Authorization: Bearer</code> with every request, kept encrypted in Studio's
+    database, never shown again. It goes to the agent's own process with each turn and is written nowhere in the
+    workspace; the commands the agent runs do not see it. It is one token for the installation: whoever may use the
+    Local model uses it, so give this server a token of its own.</dd></dl>
+  <dl><dt>What it must speak</dt><dd><strong>Ollama's API</strong> gives everything: the list knows which models use
+    tools, and the editor completes code. An <strong>OpenAI-compatible</strong> server that serves
+    <code>/v1/models</code> and the Responses API (<code>/v1/responses</code>) runs conversations and commit
+    messages; the editor's completion needs Ollama.</dd></dl>
+  <dl><dt>Its models are its own</dt><dd>They are added and removed there (<code>ollama pull</code>); Studio lists what
+    it finds and lets you choose the default. The list of models for this server, its downloads and its settings
+    are not shown while Studio is connected elsewhere, and an Ollama installed here is left alone.</dd></dl>
+  <dl><dt>What travels</dt><dd>What a conversation reads of a project goes to that server and nowhere else. Over
+    <code>https</code>, or over a private network or a tunnel: a plain <code>http</code> address on the open internet
+    carries the token and the code unencrypted, and the page says so.</dd></dl>
+</div>
+<p>Ollama has no password of its own, so put it behind something that checks the token. With Caddy on the GPU machine:</p>
+<?= code(<<<'CADDY'
+gpu.example.com {
+    @token header Authorization "Bearer a-long-random-token"
+    handle @token {
+        reverse_proxy 127.0.0.1:11434 {
+            # Ollama answers only to its own name
+            header_up Host 127.0.0.1:11434
+        }
+    }
+    handle {
+        respond "unauthorized" 401
+    }
+}
+CADDY, 'text', 'Caddyfile') ?>
+<p>On a private network (WireGuard, Tailscale, the provider's own) no token is needed: start Ollama on the private
+  address (<code>OLLAMA_HOST</code>) and give Studio that address. <code>STUDIO_INFERENCE_URL</code> and
+  <code>STUDIO_INFERENCE_TOKEN</code> in <code>/etc/studio/studio.env</code> do the same from a file; what the page
+  connects comes first.</p>
+
 <h2 id="local-models">Which model for which server</h2>
+<?= callout('<strong>Without a GPU, an agent is slow.</strong> Before your message it reads its own instructions and tools, thousands of words: a GPU takes a second or two, the processor of a VPS takes minutes, in every conversation. The models marked for the processor below do work there, for the day nothing else answers, for commit messages and for the editor. For daily work give them a GPU: on this server, or <a href="#local-remote">on one elsewhere</a>. <a href="/docs/hardware/">Which machine, rented or bought</a>.', 'warn') ?>
 <p>Open-weight models from known labs that call tools reliably, which is what an agent is made of. <strong>GPU</strong>
   is the memory that keeps the model wholly on the GPU, the fast way; <strong>CPU only</strong> is the server memory
   without one, and how it goes there. Sizes are the default 4-bit builds of the Ollama library, as of December 2026.</p>
 <h3 id="local-models-small">Small VPS</h3>
 <p>4–8 vCPU · 8–16 GB RAM · no GPU</p>
 <?= table(['Model', 'GPU', 'CPU only', 'Download', 'Good for'], [
-    ['<code>qwen3.5:4b</code>', '6&nbsp;GB', '8&nbsp;GB · usable', '3.4&nbsp;GB', 'Explanations, small edits, commit messages. Not for long tasks'],
-    ['<code>qwen3.5:9b</code>', '12&nbsp;GB', '16&nbsp;GB · usable', '6.6&nbsp;GB', 'The safe choice for a 16 GB server: everyday fixes and reviews'],
-    ['<code>mimo-v2.6:9b</code>', '12&nbsp;GB', '16&nbsp;GB · usable', '6.6&nbsp;GB', 'Same size, trained for code and agent workflows'],
+    ['<code>qwen3.5:4b</code>', '6&nbsp;GB', '8&nbsp;GB · works, slowly', '3.4&nbsp;GB', 'Explanations, small edits, commit messages. Not for long tasks'],
+    ['<code>qwen3.5:9b</code>', '12&nbsp;GB', '16&nbsp;GB · works, slowly', '6.6&nbsp;GB', 'The safe choice for a 16 GB server: everyday fixes and reviews'],
+    ['<code>mimo-v2.6:9b</code>', '12&nbsp;GB', '16&nbsp;GB · works, slowly', '6.6&nbsp;GB', 'Same size, trained for code and agent workflows'],
 ]) ?>
 <h3 id="local-models-medium">Large VPS, or a 16 GB GPU</h3>
 <p>8–16 vCPU · 24–32 GB RAM, or an RTX 4060 Ti 16 GB, RTX 5070 Ti, T4</p>
 <?= table(['Model', 'GPU', 'CPU only', 'Download', 'Good for'], [
-    ['<code>gpt-oss:20b</code>', '16&nbsp;GB', '24&nbsp;GB · usable', '14&nbsp;GB', 'Codex\'s own default open model: dependable tool calls, and a large VPS runs it without a GPU'],
-    ['<code>devstral-small-2:24b</code>', '24&nbsp;GB', '32&nbsp;GB · slow', '15&nbsp;GB', 'Built for coding agents: explores a repository and edits several files. Wants a GPU'],
+    ['<code>gpt-oss:20b</code>', '16&nbsp;GB', '24&nbsp;GB · works, slowly', '14&nbsp;GB', 'Codex\'s own default open model: dependable tool calls, and a large VPS runs it without a GPU'],
+    ['<code>devstral-small-2:24b</code>', '24&nbsp;GB', '32&nbsp;GB · very slow', '15&nbsp;GB', 'Built for coding agents: explores a repository and edits several files. Wants a GPU'],
 ]) ?>
 <h3 id="local-models-large">One 24 GB GPU</h3>
 <p>RTX 3090 / 4090, L4, A5000, or 32–48 GB RAM for the mixtures of experts</p>
 <?= table(['Model', 'GPU', 'CPU only', 'Download', 'Good for'], [
-    ['<code>qwen3-coder:30b</code>', '24&nbsp;GB', '32&nbsp;GB · usable', '19&nbsp;GB', 'The coding specialist: fast on a 24 GB GPU, and the best choice for a 32 GB server without one'],
-    ['<code>qwen3.8:27b</code>', '24&nbsp;GB', '32&nbsp;GB · slow', '18&nbsp;GB', 'The strongest all-rounder on one 24 GB GPU: long multi-step tasks'],
-    ['<code>muse-glimmer:30b</code>', '24&nbsp;GB', '32&nbsp;GB · slow', '18&nbsp;GB', 'Tuned for tool use, long tasks and recovering from failures'],
+    ['<code>qwen3-coder:30b</code>', '24&nbsp;GB', '32&nbsp;GB · works, slowly', '19&nbsp;GB', 'The coding specialist: fast on a 24 GB GPU, and the best choice for a 32 GB server without one'],
+    ['<code>qwen3.8:27b</code>', '24&nbsp;GB', '32&nbsp;GB · very slow', '18&nbsp;GB', 'The strongest all-rounder on one 24 GB GPU: long multi-step tasks'],
+    ['<code>muse-glimmer:30b</code>', '24&nbsp;GB', '32&nbsp;GB · very slow', '18&nbsp;GB', 'Tuned for tool use, long tasks and recovering from failures'],
 ]) ?>
 <h3 id="local-models-xl">One 48 GB GPU</h3>
 <p>A6000, L40S, 2 × 24 GB, or 64 GB RAM for the mixtures of experts</p>
 <?= table(['Model', 'GPU', 'CPU only', 'Download', 'Good for'], [
-    ['<code>qwen4:35b-a3b</code>', '48&nbsp;GB', '64&nbsp;GB · usable', '37&nbsp;GB', 'The newest open model for coding and agents, with a 1M context'],
+    ['<code>qwen4:35b-a3b</code>', '48&nbsp;GB', '64&nbsp;GB · works, slowly', '37&nbsp;GB', 'The newest open model for coding and agents, with a 1M context'],
 ]) ?>
 <h3 id="local-models-xxl">GPU server</h3>
 <p>80 GB and more: A100 / H100 80 GB, or several GPUs</p>
 <?= table(['Model', 'GPU', 'CPU only', 'Download', 'Good for'], [
-    ['<code>gpt-oss:120b</code>', '80&nbsp;GB', '96&nbsp;GB · slow', '65&nbsp;GB', 'Deeper reasoning on hard problems, on one 80 GB GPU'],
+    ['<code>gpt-oss:120b</code>', '80&nbsp;GB', '96&nbsp;GB · very slow', '65&nbsp;GB', 'Deeper reasoning on hard problems, on one 80 GB GPU'],
     ['<code>devstral-2:123b</code>', '96&nbsp;GB', 'not advised', '75&nbsp;GB', 'Mistral\'s full coding-agent model: two 48 GB GPUs or more'],
     ['<code>qwen3-coder:480b</code>', '320&nbsp;GB', 'not advised', '290&nbsp;GB', 'The flagship, for a multi-GPU server and a team that runs everything in house'],
 ]) ?>
@@ -113,6 +160,7 @@ return [
 <?= callout('<strong>Without a GPU</strong> a model answers at the pace of the processor. The small ones and the mixtures of experts (<code>gpt-oss</code>, <code>qwen3-coder:30b</code>, <code>qwen4</code>), which compute only a few billion parameters per token, stay usable; a dense model of 24 billion parameters and more takes minutes a turn. The page marks which is which on your server.', 'tip') ?>
 
 <h2 id="local-agent">The agent</h2>
+<?= shot('chat-local', 'A conversation on the local model: the request, the commands and edits it made, and its summary, with On this server and the model in the status bar', ['caption' => '<strong>A conversation on the server\'s own model.</strong> <em>On this server</em> and the model\'s name under the title; the same rows for commands and edits as with any agent.']) ?>
 <p>The <em>Local model</em> is one of the agents of <a href="/docs/chat/#work-settings">Model &amp; mode</a> and of
   <a href="/docs/accounts/">Settings → Accounts</a>. It is Codex's open-source harness pointed at the server's model,
   so it works like an agent, not like a chat:</p>
@@ -145,6 +193,11 @@ return [
     stays here unless someone decides otherwise”.</dd></dl>
 </div>
 
+<?= shots(
+    shot('chat-new-local', 'The New menu of a workspace with Conversation on the local model', ['caption' => '<strong>New → Conversation on the local model.</strong>']),
+    shot('chat-go-local', 'The confirmation of Go local: the conversation continues on the local model', ['caption' => '<strong>Go local</strong>, under the title of any conversation.']),
+) ?>
+
 <h3 id="local-fallback">When a provider does not get through</h3>
 <p>A conversation whose turn failed on Claude, Cursor or Codex shows <em>Continue on the local model</em>. One click
   and it goes on there: it starts fresh, so say where you were, and <em>Model &amp; mode</em> switches it back whenever
@@ -155,6 +208,9 @@ return [
   next few, in grey: <kbd>Tab</kbd> takes it, <kbd>Esc</kbd> leaves it. It reads the lines around the cursor, on the
   server, and nothing else. <em>Administration → Local inference → Code completion in the editor</em> chooses the model;
   <em>Completion</em> under the editor turns it off for you alone.</p>
+<p>The models that do this are small on purpose (<code>qwen2.5-coder</code>, 1.5 or 7 billion parameters), and they
+  are the editor's alone: they are not offered to conversations, where a model of that size writes the call of a
+  tool as text instead of making it.</p>
 
 <h2 id="local-security">Security and privacy</h2>
 <div class="defs">
@@ -168,7 +224,6 @@ return [
   <dl><dt>Yours to remove</dt><dd><em>Uninstall</em> takes the service away, and the models too if you ask. Conversations
     that ran on it stay, to read or to switch to another agent.</dd></dl>
 </div>
-<p>Another machine can serve the models instead (a GPU box next to the server): <code>STUDIO_INFERENCE_URL</code> in
-  Studio's <code>.env</code> names its Ollama, and Studio uses what answers there.</p>
+<p>Another machine can serve the models instead: see <a href="#local-remote">A model server elsewhere</a>.</p>
 <?php },
 ];
