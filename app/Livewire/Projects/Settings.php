@@ -16,6 +16,7 @@ use App\Models\ProjectMcpServer;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Server\IpMatcher;
+use App\Server\StudioDomain;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
@@ -379,6 +380,12 @@ class Settings extends Component
                 $this->addError($label === '' ? 'site_domain' : 'site_label', $label === ''
                     ? __(':name itself does not point here: give the site a subdomain of it.', ['name' => $site->name])
                     : __('*.:name does not point here: the site can only be at :name itself.', ['name' => $site->name]));
+
+                return null;
+            }
+
+            if ($host === StudioDomain::dashboardHost()) {
+                $this->addError($label === '' ? 'site_domain' : 'site_label', __(':host is Studio\'s own address.', ['host' => $host]));
 
                 return null;
             }

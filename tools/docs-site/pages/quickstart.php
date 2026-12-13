@@ -84,7 +84,7 @@ TXT, 'bash', 'Beta testers only') ?>
       <tr><td><code>studio-admin</code></td><td>The privileged helper in <code>/usr/local/sbin</code>: the only thing the <code>studio</code> user may run as root, through sudo, for a fixed list of commands. Everything on the server is done through it.</td></tr>
       <tr><td><code>studio-update</code></td><td>The updater in <code>/usr/local/sbin</code>, run by root: nightly by a systemd timer, on demand from <em>Administration → System</em>. See <a href="/docs/updates/">Updates</a>.</td></tr>
       <tr><td><code>studio-recover</code></td><td>Root's tool in <code>/usr/local/sbin</code>, mode 0700: resets the main administrator from an SSH session when every account is locked out, and edits and reloads Studio's <code>.env</code> (outgoing <a href="/docs/email/">email</a>). Nothing in Studio calls it. See <a href="/docs/updates/#setup-recovery">Locked out</a>.</td></tr>
-      <tr><td><code>studio-domain</code></td><td>Root's tool in <code>/usr/local/sbin</code>, mode 0700: the domain's DNS, its move to another domain, and the certificates. See <a href="/docs/updates/#setup-domain">Domain &amp; visibility</a>.</td></tr>
+      <tr><td><code>studio-domain</code></td><td>Root's tool in <code>/usr/local/sbin</code>, mode 0700: the domain's DNS, its move to another domain, the dashboard's address, and the certificates; <em>Administration → System</em> reaches it through <code>studio-admin</code>. See <a href="/docs/updates/#setup-domain">Domain &amp; visibility</a>.</td></tr>
       <tr><td>ufw, fail2ban</td><td>Ports 22, 80 and 443 open; brute force on SSH banned.</td></tr>
     </tbody>
   </table>

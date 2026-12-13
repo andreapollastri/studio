@@ -5,6 +5,7 @@ namespace App\Livewire\Admin;
 use App\Enums\DomainStatus;
 use App\Models\Domain;
 use App\Server\DomainDns;
+use App\Server\StudioDomain;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Log;
@@ -101,6 +102,7 @@ class Domains extends Component
             'domains' => Domain::query()->with(['sites:id,uuid,name,slug,site_host,site_domain_id,settings'])->orderBy('name')->get(),
             'ip' => $addresses[0] ?? __('this server\'s IP'),
             'studioDomain' => (string) config('studio.domain'),
+            'dashboardHost' => StudioDomain::dashboardHost(),
         ]);
     }
 }

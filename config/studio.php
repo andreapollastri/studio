@@ -13,8 +13,19 @@ return [
     */
     'domain' => env('STUDIO_DOMAIN', 'localhost'),
 
+    // Where the dashboard answers when it is not studio.<domain>: a host an administrator gave it
+    // (studio-domain dashboard <host>, or Administration → System), which sets APP_URL with it.
+    'dashboard_host' => env('STUDIO_DASHBOARD_HOST'),
+
+    // The domain, the dashboard's address and a new certificate, asked from Administration →
+    // System: root's studio-domain runs them as a unit and leaves these two files to read.
+    'domain_task' => [
+        'state' => env('STUDIO_DOMAIN_STATE', '/var/lib/studio-domain/state.json'),
+        'log' => env('STUDIO_DOMAIN_LOG', '/var/lib/studio-domain/task.log'),
+    ],
+
     // This server's public IPv4 addresses, which other domains must point at (Administration →
-    // Domains); empty = what studio.<domain> resolves to, right for every usual installation.
+    // Domains); empty = what the dashboard's host resolves to, right for every usual installation.
     'server_ips' => array_values(array_filter(array_map('trim', explode(',', (string) env('STUDIO_SERVER_IPS', ''))))),
 
     // Any other <name>.<domain> shows Studio's welcome page. Its certificate is

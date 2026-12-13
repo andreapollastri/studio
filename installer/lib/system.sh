@@ -72,6 +72,14 @@ env_set() {
     fi
 }
 
+# dashboard_host -> where the dashboard answers: studio.<domain>, or the host an administrator
+# gave it (DASHBOARD_HOST of /etc/studio/studio.env: studio-domain dashboard, Administration → System)
+dashboard_host() {
+    local host
+    host=$(env_get "$STUDIO_ETC/studio.env" DASHBOARD_HOST)
+    printf '%s' "${host:-studio.$(env_get "$STUDIO_ETC/studio.env" DOMAIN)}"
+}
+
 # install_file SRC DEST MODE — through a temporary file and a rename, so a running
 # script (the updater replacing itself) keeps reading its old copy
 install_file() {
@@ -982,7 +990,8 @@ install_release_files() {
     install_file "$rel/installer/studio-update" /usr/local/sbin/studio-update 0755
     # root only, no sudo rule: the way back in when every administrator is locked out
     install_file "$rel/installer/studio-recover" /usr/local/sbin/studio-recover 0700
-    # root only too: the domain, its move to another one, the certificates
+    # root only too: the domain, its move to another one, the dashboard's address, the certificates
+    # (Administration → System reaches it through studio-admin, as its own unit)
     [ -f "$rel/installer/studio-domain" ] && install_file "$rel/installer/studio-domain" /usr/local/sbin/studio-domain 0700
     install_file "$rel/installer/templates/askpass" /usr/local/lib/studio/askpass 0755
     rm -rf "$STUDIO_ETC/templates.new"; mkdir -p "$STUDIO_ETC/templates.new"
@@ -1036,10 +1045,12 @@ EOF
     systemctl daemon-reload
     install -d -o caddy -g caddy -m 0700 /run/caddy 2>/dev/null || true
 
-    render_tpl "$rel/installer/templates/Caddyfile.tpl" /etc/caddy/Caddyfile.new DOMAIN="$domain" ACME_EMAIL="$acme" STUDIO_DIR="$STUDIO_HOME/current"
+    render_tpl "$rel/installer/templates/Caddyfile.tpl" /etc/caddy/Caddyfile.new DOMAIN="$domain" DASHBOARD_HOST="$(dashboard_host)" \
+        ACME_EMAIL="$acme" STUDIO_DIR="$STUDIO_HOME/current"
     touch /etc/caddy/sites/.keep
     caddy_readable
-    if caddy validate --config /etc/caddy/Caddyfile.new --adapter caddyfile >/dev/null 2>&1; then
+    # a placeholder nobody filled is a host name to Caddy: it would validate, and serve nothing
+    if ! grep -q '__[A-Z][A-Z_]*__' /etc/caddy/Caddyfile.new && caddy validate --config /etc/caddy/Caddyfile.new --adapter caddyfile >/dev/null 2>&1; then
         mv -f /etc/caddy/Caddyfile.new /etc/caddy/Caddyfile
     else
         rm -f /etc/caddy/Caddyfile.new

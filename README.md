@@ -86,6 +86,12 @@ What lives where on the server:
 | `<project>.<domain>` | the deploy branch of a project, redeployed on every push by the git provider's webhook |
 | `<user>-<project>.<domain>` | one person's workspace: their clone, their database, their Claude Code |
 
+None of it is fixed at install. *Administration → System → Domain & visibility* (or `studio-domain`, as root on the
+server) moves Studio and every site to another domain, gives the dashboard an address of its own instead of
+`studio.<domain>` (`studio-domain dashboard panel.agency.com`), and lists every TLS certificate with a new one on
+request. A move checks the DNS first, backs up what it changes, and puts everything back if a step fails or Caddy gets
+no certificate for the dashboard's new address ([docs](https://studio.web.ap.it/docs/updates/#setup-domain)).
+
 **The administrators run it, the team works in projects.** Everything starts from the administrators: they invite
 people, create the projects, put each person on them with a role *of that project* (a developer here may be the PM
 there and a client elsewhere), keep the team's accounts, and decide, project by project and role by role, who sees and

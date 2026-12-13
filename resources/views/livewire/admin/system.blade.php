@@ -273,23 +273,163 @@
 
     <flux:separator />
 
-    {{-- The domain and who sees the dashboard --}}
-    <section id="domain" class="space-y-4">
+    {{-- The domain, the dashboard's address, the certificates, and who sees the dashboard. A move or a
+         new certificate is root's studio-domain, as a unit of its own: domainWatch follows it through
+         the restart of Caddy and of Studio, like systemWatch an update. --}}
+    <section id="domain" class="space-y-4" x-data="domainWatch({ url: @js(route('admin.system.status')), running: @js($domainRunning), finishedAt: @js($domainTask['finished_at'] ?? null), log: @js($domainTask['log'] ?? []) })">
         <flux:heading size="lg">{{ __('Domain & visibility') }}</flux:heading>
 
-        <div class="grid gap-3 sm:grid-cols-3">
+        @if ($domainRunning)
+            <div class="rounded-xl border border-sky-300 dark:border-sky-800">
+                <div class="flex flex-wrap items-center gap-2 border-b border-sky-200 px-4 py-2 dark:border-sky-900">
+                    <flux:icon.loading class="size-4 text-sky-500" />
+                    <span class="text-sm font-medium">
+                        {{ match ($domainTask['action'] ?? null) {
+                            'change' => __('Studio is moving to :target…', ['target' => $domainTask['target'] ?? '']),
+                            'dashboard' => __('The dashboard is moving to :target…', ['target' => ($domainTask['target'] ?? '') === 'default' ? 'studio.'.$domain : ($domainTask['target'] ?? '')]),
+                            default => __('A new certificate for :target…', ['target' => $domainTask['target'] ?? '']),
+                        } }}
+                    </span>
+                </div>
+                <pre x-show="domainLog.length" class="max-h-72 overflow-auto px-4 py-3 font-mono text-xs leading-5 text-zinc-600 dark:text-zinc-300" x-text="domainLog.join('\n')" x-effect="domainLog; $nextTick(() => $el.scrollTop = $el.scrollHeight)" style="display: none"></pre>
+                <div class="border-t border-sky-200 px-4 py-2 text-xs dark:border-sky-900">
+                    @if ($domainDestination)
+                        <flux:text class="text-xs">
+                            {{ __('This address stops answering as Studio once the move is done. Open the new one and sign in again:') }}
+                            <flux:link :href="$domainDestination" class="font-mono">{{ parse_url($domainDestination, PHP_URL_HOST) }}</flux:link>.
+                            {{ __('If a step fails everything is put back, and this page says why.') }}
+                        </flux:text>
+                        <flux:text x-show="away > 3" class="mt-1 text-xs font-medium text-amber-600 dark:text-amber-400" style="display: none">{{ __('This address no longer answers as Studio: the move is done, or at its switch.') }}</flux:text>
+                    @else
+                        <flux:text class="text-xs">{{ __('Caddy restarts for it: open terminals and live previews reconnect, and this page may not answer for a few seconds.') }}</flux:text>
+                    @endif
+                </div>
+            </div>
+        @elseif ($domainFailed)
+            <flux:callout variant="danger" icon="exclamation-triangle">
+                <flux:callout.heading>
+                    {{ match ($domainTask['action'] ?? null) {
+                        'change' => __('The move to :target did not happen', ['target' => $domainTask['target'] ?? '']),
+                        'dashboard' => __('The dashboard did not move to :target', ['target' => ($domainTask['target'] ?? '') === 'default' ? 'studio.'.$domain : ($domainTask['target'] ?? '')]),
+                        default => __('No new certificate for :target', ['target' => $domainTask['target'] ?? '']),
+                    } }}
+                </flux:callout.heading>
+                <flux:callout.text>
+                    {{ $domainTask['message'] ?? '' }}
+                    @if (! empty($domainTask['finished_at']))
+                        <span class="text-xs">· {{ \Illuminate\Support\Carbon::parse($domainTask['finished_at'])->diffForHumans() }}</span>
+                    @endif
+                    @if (! empty($domainTask['log']))
+                        {{-- its last lines are the ones that say what happened --}}
+                        <pre x-init="$el.scrollTop = $el.scrollHeight" class="mt-2 max-h-56 overflow-auto rounded-md bg-white/60 px-3 py-2 font-mono text-xs leading-5 dark:bg-black/20">{{ implode("\n", (array) $domainTask['log']) }}</pre>
+                    @endif
+                </flux:callout.text>
+            </flux:callout>
+        @endif
+
+        <div class="grid gap-3 sm:grid-cols-2">
             <div class="rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
                 <flux:text class="text-xs uppercase tracking-wide">{{ __('Domain') }}</flux:text>
                 <div class="mt-1 break-all font-mono text-lg">{{ $domain }}</div>
-                <flux:text class="text-xs">{{ __('studio.:domain, <project>.:domain, <person>-<project>.:domain', ['domain' => $domain]) }}</flux:text>
+                <flux:text class="text-xs">{{ __('<project>.:domain, <person>-<project>.:domain', ['domain' => $domain]) }}</flux:text>
                 <flux:link :href="route('admin.domains')" wire:navigate class="mt-1 block text-xs">{{ __('Clients\' domains for the projects') }}</flux:link>
+                <div class="mt-3">
+                    <flux:button size="sm" icon="arrows-right-left" wire:click="askDomain" :disabled="! $managed || $domainRunning">{{ __('Move to another domain…') }}</flux:button>
+                </div>
             </div>
-            <div class="rounded-xl border border-zinc-200 p-4 sm:col-span-2 dark:border-zinc-700">
-                <flux:text class="text-xs uppercase tracking-wide">{{ __('Change it, or its certificates') }}</flux:text>
-                <flux:text class="mt-1 text-sm">{{ __('On the server, as root: the DNS, the certificates and the move to another domain, with every site, preview and webhook following.') }}</flux:text>
-                <code class="mt-2 block overflow-x-auto rounded-md bg-zinc-100 px-2 py-1 font-mono text-xs dark:bg-zinc-800">sudo studio-domain status · check · change &lt;new-domain&gt; · renew · prune</code>
+            <div class="rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
+                <flux:text class="text-xs uppercase tracking-wide">{{ __('Dashboard') }}</flux:text>
+                <div class="mt-1 break-all font-mono text-lg">{{ $dashboardHost }}</div>
+                <flux:text class="text-xs">
+                    {{ $dashboardDefault
+                        ? __('Studio itself, at studio.<domain>: it follows the domain.')
+                        : __('Studio itself, at an address of its own instead of studio.:domain.', ['domain' => $domain]) }}
+                </flux:text>
+                <div class="mt-3 flex flex-wrap gap-2">
+                    <flux:button size="sm" icon="link" wire:click="askDashboard" :disabled="! $managed || $domainRunning">{{ __('Change its address…') }}</flux:button>
+                    @unless ($dashboardDefault)
+                        <flux:button size="sm" variant="ghost" wire:click="resetDashboard" :disabled="! $managed || $domainRunning"
+                            wire:confirm="{{ __('Move the dashboard back to studio.:domain? Everyone signs in again there, passkeys are added again, the push webhooks are registered again. Studio is in maintenance for a moment.', ['domain' => $domain]) }}">
+                            {{ __('Back to studio.:domain', ['domain' => $domain]) }}
+                        </flux:button>
+                    @endunless
+                </div>
+                <flux:error name="dashboardReset" />
             </div>
         </div>
+
+        {{-- Every certificate Caddy keeps, read by root's helper once the page is drawn --}}
+        <div class="rounded-xl border border-zinc-200 dark:border-zinc-700" @if ($managed) wire:init="loadCertificates" @endif>
+            <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+                <div class="min-w-0 max-w-2xl">
+                    <flux:heading>{{ __('Certificates') }}</flux:heading>
+                    <flux:text class="mt-1 text-sm">{{ __('Caddy issues one per host at its first visit and renews it by itself. A new one by hand is for a certificate that is stuck: Let\'s Encrypt gives 5 a week for the same host, 50 for the whole registered domain.') }}</flux:text>
+                </div>
+                <flux:button size="sm" variant="ghost" icon="arrow-path" wire:click="loadCertificates" :disabled="! $managed">{{ __('Read again') }}</flux:button>
+            </div>
+
+            @error('certificates')
+                <flux:text class="border-t border-zinc-200 px-4 py-2 text-sm text-red-600 dark:border-zinc-700 dark:text-red-400">{{ $message }}</flux:text>
+            @enderror
+
+            @if (! $managed)
+                <flux:text class="border-t border-zinc-200 px-4 py-3 text-sm dark:border-zinc-700">{{ __('The certificates are the server\'s. This Studio is a local installation.') }}</flux:text>
+            @elseif ($certificateListError)
+                <flux:text class="border-t border-zinc-200 px-4 py-3 text-sm text-red-600 dark:border-zinc-700 dark:text-red-400">{{ $certificateListError }}</flux:text>
+            @elseif ($certificateList === null)
+                <flux:text class="flex items-center gap-2 border-t border-zinc-200 px-4 py-3 text-sm dark:border-zinc-700"><flux:icon.loading class="size-4" /> {{ __('Reading the certificates…') }}</flux:text>
+            @elseif ($certificateList === [])
+                <flux:text class="border-t border-zinc-200 px-4 py-3 text-sm dark:border-zinc-700">{{ __('None yet: Caddy issues each one at the first visit of its host.') }}</flux:text>
+            @else
+                <div class="overflow-x-auto border-t border-zinc-200 dark:border-zinc-700">
+                    <table class="table-cards w-full text-sm">
+                        <thead class="bg-zinc-50 text-xs uppercase tracking-wide text-zinc-500 dark:bg-zinc-800">
+                            <tr>
+                                <th class="px-4 py-2 text-start">{{ __('Host') }}</th>
+                                <th class="px-4 py-2 text-start">{{ __('Expires') }}</th>
+                                <th class="px-4 py-2 text-start">{{ __('Issued by') }}</th>
+                                <th class="px-4 py-2"></th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-zinc-200 dark:divide-zinc-700">
+                            @foreach ($certificateList as $certificate)
+                                <tr wire:key="certificate-{{ $certificate['host'] }}">
+                                    <td class="px-4 py-2" data-cell="main">
+                                        <span class="break-all font-mono">{{ $certificate['host'] }}</span>
+                                        @if ($certificate['host'] === $dashboardHost)
+                                            <flux:badge size="sm" class="ms-1">{{ __('dashboard') }}</flux:badge>
+                                        @endif
+                                        @unless ($certificate['served'])
+                                            <flux:badge size="sm" color="zinc" class="ms-1">{{ __('no longer served') }}</flux:badge>
+                                        @endunless
+                                    </td>
+                                    <td class="px-4 py-2 whitespace-nowrap" data-cell="wide" data-label="{{ __('Expires') }}">
+                                        <flux:badge size="sm" :color="match ($certificate['state']) { 'ok' => 'green', 'due' => 'yellow', default => 'red' }">
+                                            {{ match ($certificate['state']) { 'ok' => __('valid'), 'due' => __('renewing'), 'late' => __('late'), 'expired' => __('expired'), default => $certificate['state'] } }}
+                                        </flux:badge>
+                                        <span class="ms-1 text-xs">{{ $certificate['days'] < 0 ? __('expired :days days ago', ['days' => -$certificate['days']]) : __(':days days left', ['days' => $certificate['days']]) }}</span>
+                                    </td>
+                                    <td class="px-4 py-2 text-xs" data-cell="wide" data-label="{{ __('Issued by') }}">{{ $certificate['issuer'] ?? '—' }}</td>
+                                    <td class="px-4 py-2 text-end whitespace-nowrap" data-cell="actions">
+                                        @if ($certificate['served'])
+                                            <flux:button size="xs" variant="ghost" icon="arrow-path" wire:click="renewCertificate('{{ $certificate['host'] }}')" :disabled="$domainRunning"
+                                                wire:confirm="{{ __('A new certificate for :host now? The one Caddy keeps is thrown away and Caddy restarts: open terminals and live previews reconnect. Let\'s Encrypt gives 5 a week for the same host.', ['host' => $certificate['host']]) }}">
+                                                {{ __('New certificate') }}
+                                            </flux:button>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </div>
+
+        <flux:text class="text-xs">
+            {{ __('On the server, as root, the same and the rest (the DNS check, the certificates of hosts no longer served):') }}
+            <code class="font-mono">sudo studio-domain status · check · change &lt;domain&gt; · dashboard &lt;host&gt; · renew · prune</code>
+        </flux:text>
 
         <div class="rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
             <div class="flex flex-wrap items-start justify-between gap-4">
@@ -299,7 +439,7 @@
                         @if ($hidden)
                             {{ __('Hidden: whoever is not signed in gets the page of an address nobody configured, here and on unknown names, and nothing links to Studio. People come in through the link below, once per browser; a password reset link from an email works too.') }}
                         @else
-                            {{ __('Public: https://studio.:domain shows its sign-in page to anyone, as any app does.', ['domain' => $domain]) }}
+                            {{ __('Public: https://:host shows its sign-in page to anyone, as any app does.', ['host' => $dashboardHost]) }}
                         @endif
                     </flux:text>
                 </div>
@@ -433,6 +573,56 @@
     </section>
 
     @include('livewire.ssh.partials.key-modals')
+
+    {{-- Studio to another domain --}}
+    <flux:modal name="change-domain" class="md:w-[36rem]">
+        <form wire:submit="changeDomain" class="space-y-5">
+            <div>
+                <flux:heading size="lg">{{ __('Move Studio to another domain') }}</flux:heading>
+                <flux:text class="mt-1">{{ __('From :domain: every site, preview and sandbox follows (<name>.:domain becomes <name>.<new>), with their .env files, Caddy and the certificates.', ['domain' => $domain]) }}</flux:text>
+            </div>
+
+            <flux:input wire:model="newDomain" :label="__('New domain')" placeholder="dev.agency.com" autocomplete="off" autocapitalize="none" spellcheck="false" />
+
+            <div class="space-y-2 rounded-lg bg-zinc-50 px-3 py-2 dark:bg-zinc-800/60">
+                <flux:text class="text-xs">{{ __('First, at the DNS provider of the new domain: *.<new>  A  <this server>. Studio checks it before starting and does not start without it.') }}</flux:text>
+                <flux:text class="text-xs">
+                    {{ $dashboardDefault || str_ends_with($dashboardHost, '.'.$domain)
+                        ? __('The dashboard moves with it: everyone signs in again, passkeys belong to the old address and are added again in Settings → Security (passwords and 2FA codes keep working), the push webhooks are registered again, and single sign-on providers want the new redirect address.')
+                        : __('The dashboard stays at :host: its address is not under :domain.', ['host' => $dashboardHost, 'domain' => $domain]) }}
+                </flux:text>
+                <flux:text class="text-xs">{{ __('Studio is in maintenance for a minute. Every file it changes is backed up on the server first; a step that fails, or a dashboard Caddy gets no certificate for, puts everything back. Links to the old names break; the clients\' domains stay as they are.') }}</flux:text>
+            </div>
+
+            <div class="flex justify-end gap-2">
+                <flux:modal.close><flux:button variant="ghost">{{ __('Cancel') }}</flux:button></flux:modal.close>
+                <flux:button type="submit" variant="primary">{{ __('Move Studio') }}</flux:button>
+            </div>
+        </form>
+    </flux:modal>
+
+    {{-- The dashboard alone at an address of its own --}}
+    <flux:modal name="move-dashboard" class="md:w-[36rem]">
+        <form wire:submit="moveDashboard" class="space-y-5">
+            <div>
+                <flux:heading size="lg">{{ __('Change the dashboard\'s address') }}</flux:heading>
+                <flux:text class="mt-1">{{ __('Studio itself at another host instead of :host. Sites, previews and sandboxes stay where they are, under :domain.', ['host' => $dashboardHost, 'domain' => $domain]) }}</flux:text>
+            </div>
+
+            <flux:input wire:model="newDashboard" :label="__('New address')" placeholder="panel.agency.com" autocomplete="off" autocapitalize="none" spellcheck="false" />
+
+            <div class="space-y-2 rounded-lg bg-zinc-50 px-3 py-2 dark:bg-zinc-800/60">
+                <flux:text class="text-xs">{{ __('First, its DNS record: <host>  A  <this server> (a name under :domain has it already, with the wildcard). Studio checks it before starting.', ['domain' => $domain]) }}</flux:text>
+                <flux:text class="text-xs">{{ __('Caddy gets the certificate of the new address at once: without one the dashboard would not open, and everything is put back. Then everyone signs in again there. Passkeys belong to the old address and are added again in Settings → Security; passwords and 2FA codes keep working. The push webhooks are registered again, and single sign-on providers want the new redirect address.') }}</flux:text>
+                <flux:text class="text-xs">{{ __('Keep it on the same registrable domain as :domain (panel.example.com for dev.example.com): on another one, browsers treat the previews in the right pane as frames of another site and keep their cookies from them, so a preview behind the Studio login only opens in a tab of its own.', ['domain' => $domain]) }}</flux:text>
+            </div>
+
+            <div class="flex justify-end gap-2">
+                <flux:modal.close><flux:button variant="ghost">{{ __('Cancel') }}</flux:button></flux:modal.close>
+                <flux:button type="submit" variant="primary">{{ __('Move the dashboard') }}</flux:button>
+            </div>
+        </form>
+    </flux:modal>
 
     {{-- The projects a key is shared with --}}
     <flux:modal name="ssh-key-sharing" class="md:w-[36rem]">

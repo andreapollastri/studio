@@ -470,4 +470,73 @@ if ( fail() { admin_fail "$@"; }; cmd_project_db no-site ) >/dev/null; then fail
 if ( fail() { admin_fail "$@"; }; cmd_project_db '../x' ) >/dev/null; then fail "project-db took a path"; fi
 ok "project-db: the site's database, user and password, for a valid slug with a site"
 
+# ---------------------------------------------------------------- the domain, from the System page
+
+for fn in domain_task_running valid_domain_task domain_state domain_task_why domain_settle domain_run_ended cmd_domain_run; do
+    def=$(extract "$fn"); [ -n "$def" ] || fail "no function $fn in studio-admin"
+    eval "$def"
+done
+DOMAIN_UNIT=studio-domain-task; DOMAIN_DIR="$T/domain"; STUDIO_DOMAIN_BIN="$T/studio-domain"
+
+for t in "change agency.test" "renew shop.dev.example.test" "dashboard panel.agency.test" "dashboard default"; do
+    # shellcheck disable=SC2086
+    ( fail() { admin_fail "$@"; }; valid_domain_task $t ) >/dev/null || fail "valid_domain_task refused: $t"
+done
+for t in "change default" "renew default" "change --skip-dns" "dashboard --default" "dashboard Panel.Agency.test" "renew shop;id" "prune agency.test" "status x.test" "change localhost"; do
+    # shellcheck disable=SC2086
+    if ( fail() { admin_fail "$@"; }; valid_domain_task $t ) >/dev/null 2>&1; then fail "valid_domain_task accepted: $t"; fi
+done
+if ( fail() { admin_fail "$@"; }; valid_domain_task change 'a.test b.test' ) >/dev/null 2>&1; then fail "valid_domain_task accepted two hosts as one"; fi
+ok "a domain task is change <domain>, dashboard <host>|default or renew <host>, and nothing else"
+
+domain_state change agency.test running
+[ "$(jq -c '[.action, .target, .status, .message, .finished_at]' "$DOMAIN_DIR/state.json")" = '["change","agency.test","running",null,null]' ] || fail "domain_state running: $(cat "$DOMAIN_DIR/state.json")"
+[ "$(stat -c %a "$DOMAIN_DIR/state.json" 2>/dev/null || stat -f %Lp "$DOMAIN_DIR/state.json")" = 644 ] || fail "Studio must be able to read the state"
+started=$(jq -r .started_at "$DOMAIN_DIR/state.json")
+jq --arg t 2026-01-01T00:00:00Z '.started_at = $t' "$DOMAIN_DIR/state.json" > "$T/s" && cat "$T/s" > "$DOMAIN_DIR/state.json"
+domain_state change agency.test failed "the new Caddyfile did not validate"
+[ "$(jq -c '[.status, .message, .started_at]' "$DOMAIN_DIR/state.json")" = '["failed","the new Caddyfile did not validate","2026-01-01T00:00:00Z"]' ] || fail "the start time stays while the task runs: $(cat "$DOMAIN_DIR/state.json")"
+[ "$(jq -r '.finished_at' "$DOMAIN_DIR/state.json")" != null ] || fail "a task that ended has no end"
+domain_state renew shop.dev.example.test running
+[ "$(jq -r '.started_at' "$DOMAIN_DIR/state.json")" != 2026-01-01T00:00:00Z ] || fail "another task took the start time of the one before"
+ok "domain_state: what the page reads of the task, readable by Studio (started $started)"
+
+printf '\033[1;36m==> DNS of agency.test\033[0m\n    \033[1;33m! *.agency.test → nothing\033[0m\n\033[1;31mERROR: create the record, wait for it, run this again\033[0m\n\n' > "$T/log"
+[ "$(domain_task_why "$T/log" 1 change)" = "create the record, wait for it, run this again" ] || fail "why, from an ERROR: $(domain_task_why "$T/log" 1 change)"
+printf 'ERROR: the new Caddyfile did not validate\n\033[1;33m    ! the domain change stopped halfway (exit 1): putting dev.example.test back\033[0m\n\033[1;33m    ! Studio is on dev.example.test again\033[0m\n' > "$T/log"
+[ "$(domain_task_why "$T/log" 1 change)" = "the new Caddyfile did not validate" ] || fail "why, with the rollback after it: $(domain_task_why "$T/log" 1 change)"
+printf '==> Services\n    ! Caddy did not restart\n' > "$T/log"
+[ "$(domain_task_why "$T/log" 3 renew)" = "Caddy did not restart" ] || fail "why, from the last line: $(domain_task_why "$T/log" 3 renew)"
+: > "$T/log"
+[ "$(domain_task_why "$T/log" 7 renew)" = "studio-domain renew stopped (exit 7)" ] || fail "why, with nothing said: $(domain_task_why "$T/log" 7 renew)"
+ok "domain_task_why: studio-domain's own error, else its last word, without a terminal's colours"
+
+# studio-domain stands in: it says what it was asked and ends as FAKE_RC says
+printf '#!/usr/bin/env bash\nprintf "asked: %%s\\n" "$*"\n[ "${FAKE_RC:-0}" = 0 ] || { printf "\\033[1;31mERROR: the record does not point here\\033[0m\\n" >&2; exit "$FAKE_RC"; }\nprintf "\\033[1;32m  Studio is on https://studio.agency.test\\033[0m\\n"\n' > "$STUDIO_DOMAIN_BIN"
+chmod +x "$STUDIO_DOMAIN_BIN"
+rm -rf "$DOMAIN_DIR"
+( fail() { admin_fail "$@"; }; cmd_domain_run change agency.test ) >/dev/null || fail "domain-run change failed"
+grep -qx 'asked: change agency.test --yes' "$DOMAIN_DIR/task.log" || fail "what studio-domain was asked: $(cat "$DOMAIN_DIR/task.log")"
+[ "$(jq -c '[.action, .target, .status, .message]' "$DOMAIN_DIR/state.json")" = '["change","agency.test","ok",null]' ] || fail "the state of a change that went through: $(cat "$DOMAIN_DIR/state.json")"
+[ "$(stat -c %a "$DOMAIN_DIR/task.log" 2>/dev/null || stat -f %Lp "$DOMAIN_DIR/task.log")" = 644 ] || fail "Studio must be able to read the task's log"
+( fail() { admin_fail "$@"; }; cmd_domain_run dashboard default ) >/dev/null || fail "domain-run dashboard default failed"
+grep -qx 'asked: dashboard --default --yes' "$DOMAIN_DIR/task.log" || fail "back to studio.<domain> is --default: $(cat "$DOMAIN_DIR/task.log")"
+( fail() { admin_fail "$@"; }; FAKE_RC=1 cmd_domain_run renew shop.dev.example.test ) >/dev/null || fail "a studio-domain that fails must not fail the unit's own run"
+[ "$(jq -c '[.action, .target, .status, .message]' "$DOMAIN_DIR/state.json")" = '["renew","shop.dev.example.test","failed","the record does not point here"]' ] || fail "the state of a task that failed: $(cat "$DOMAIN_DIR/state.json")"
+if ( fail() { admin_fail "$@"; }; cmd_domain_run prune agency.test ) >/dev/null 2>&1; then fail "domain-run ran a task that is not the page's"; fi
+[ "$(jq -r '.status' "$DOMAIN_DIR/state.json")" = failed ] || fail "a refused task changed the state: $(cat "$DOMAIN_DIR/state.json")"
+ok "domain-run: studio-domain with --yes, its output as the log, ok or failed with the reason"
+
+# a state left on "running" by a server that restarted in the middle
+domain_state change agency.test running
+domain_task_running() { return 0; }
+DOMAIN_SETTLE_AFTER=0 domain_settle
+[ "$(jq -r .status "$DOMAIN_DIR/state.json")" = running ] || fail "a task whose unit runs was settled"
+domain_task_running() { return 1; }
+DOMAIN_SETTLE_AFTER=3600 domain_settle
+[ "$(jq -r .status "$DOMAIN_DIR/state.json")" = running ] || fail "a task that is just starting was settled"
+DOMAIN_SETTLE_AFTER=0 domain_settle
+[ "$(jq -r .status "$DOMAIN_DIR/state.json")" = failed ] && jq -r .message "$DOMAIN_DIR/state.json" | grep -q 'stopped before the end' || fail "a task with no unit behind it stays running: $(cat "$DOMAIN_DIR/state.json")"
+ok "domain_settle: a task with no unit behind it is said to have stopped"
+
 printf '\nall studio-admin tests passed\n'

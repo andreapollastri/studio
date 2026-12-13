@@ -79,7 +79,7 @@ cmd_admin() {
     echo
     artisan studio:reset-admin ${args[@]+"${args[@]}"}
     echo
-    echo "Log in at https://studio.${DOMAIN:-<domain>} with this password, then change it in Settings and set 2FA up again."
+    echo "Log in at https://${DASHBOARD_HOST:-studio.${DOMAIN:-<domain>}} with this password, then change it in Settings and set 2FA up again."
 }
 
 # Studio reads its configuration from a cache built by `artisan optimize`, not from

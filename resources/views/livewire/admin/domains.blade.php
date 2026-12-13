@@ -20,7 +20,7 @@
                     <span>*.{{ $name !== '' ? strtolower(trim($name)) : 'client.com' }}</span><span>A</span><span>{{ $ip }}</span>
                 @endif
             </div>
-            <flux:text class="mt-1 text-xs">{{ __('A CNAME to studio.:domain works as well. A domain only for subdomains needs just the wildcard.', ['domain' => $studioDomain]) }}</flux:text>
+            <flux:text class="mt-1 text-xs">{{ __('A CNAME to :host works as well. A domain only for subdomains needs just the wildcard.', ['host' => $dashboardHost]) }}</flux:text>
         </div>
     </form>
 
