@@ -5,6 +5,12 @@
 #     drive them, and the root helper signs people in to Codex: restart the bridges once so
 #     that each runs the new code. The system step has already installed Codex's command line
 #     and bubblewrap, which its sandbox is made of.
+#   - A model server elsewhere (Administration → Local inference): the bridges hand its token
+#     to the local agent, and say whose refusal a 401 is. A server already on a 2.6.0 build of
+#     main restarted its bridges before that code existed and kept running the old one: a turn
+#     on the Local model reached the model server with no token, and its 401 came back as
+#     "Codex is not signed in". This note changes the script, so the updater runs it again on
+#     those servers and their bridges restart on the new code.
 set -euo pipefail
 
 case "${1:-}" in
