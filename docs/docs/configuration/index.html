@@ -77,6 +77,7 @@
     <thead><tr><th>Variable</th><th>Meaning</th></tr></thead>
     <tbody>
       <tr><td><code>STUDIO_DOMAIN</code></td><td>The domain every host hangs under</td></tr>
+      <tr><td><code>STUDIO_DASHBOARD_HOST</code></td><td>Where the dashboard answers when it is not <code>studio.&lt;domain&gt;</code>; written, with <code>APP_URL</code> and <code>REVERB_HOST</code>, by <code>studio-domain dashboard</code> and <em>Administration → System</em>: <a href="/docs/updates/#setup-domain">change it there</a>, not by hand (the Caddyfile and <code>/etc/studio/studio.env</code> go with it)</td></tr>
       <tr><td><code>STUDIO_WORKSPACE_DRIVER</code></td><td><code>native</code> on a server, <code>local</code> while developing Studio</td></tr>
       <tr><td><code>STUDIO_GIT_PROVIDER</code>, <code>STUDIO_GIT_URL</code></td><td>Only the installer's: the host of the first administrator's token (<code>github</code>, <code>gitlab</code>, <code>bitbucket</code> or <code>azure</code>, with the address of a self-managed GitLab or <code>https://dev.azure.com/&lt;organization&gt;</code>) and the CLI it preinstalls. Every host works whatever they say</td></tr>
       <tr><td><code>STUDIO_PHP_VERSIONS</code></td><td>The PHP versions a project can pick, kept by the installer, the updater and <em>Administration → System → PHP</em> in step with what is installed (<code>8.6</code>, or <code>8.5,8.6</code> once 8.5 is added)</td></tr>

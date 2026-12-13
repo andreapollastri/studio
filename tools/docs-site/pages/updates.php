@@ -125,29 +125,63 @@ TXT, 'bash', 'On the server, as root') ?>
 <h3 id="setup-domain">Domain &amp; visibility</h3>
 <p>Every host hangs under the one domain chosen at install: <code>studio.&lt;domain&gt;</code>,
   <code>&lt;project&gt;.&lt;domain&gt;</code>, <code>&lt;person&gt;-&lt;project&gt;.&lt;domain&gt;</code>, with a wildcard
-  DNS record and certificates Caddy issues on demand and renews by itself. When the domain itself has to change,
-  or a certificate needs a hand, root has <code>studio-domain</code>:</p>
+  DNS record and certificates Caddy issues on demand and renews by itself. Three things can be changed afterwards, from
+  <em>Administration → System → Domain &amp; visibility</em> or on the server as root with <code>studio-domain</code>:
+  the domain itself, the dashboard's address alone, and a certificate that needs a hand.</p>
 <?= code(<<<'TXT'
-studio-domain status # domain, DNS, visibility, every certificate
-studio-domain check studio.agency.test # does *.domain point here?
-studio-domain change studio.agency.test # move everything there
+studio-domain status # domain, dashboard, DNS, visibility, every certificate
+studio-domain check agency.test # does *.domain point here?
+studio-domain change agency.test # move everything there
+studio-domain dashboard panel.agency.test # the dashboard alone, at an address of its own
+studio-domain dashboard --default # the dashboard back at studio.<domain>
+studio-domain certificates # every certificate Caddy keeps (--json for a script)
 studio-domain renew [host|all] # the late ones · a new one for a host · for all
 studio-domain prune # certificates of hosts no longer served
 TXT, 'bash', 'On the server, as root') ?>
+<p><strong>From the page.</strong> <em>Move to another domain…</em>, <em>Change its address…</em> and <em>New
+  certificate</em> on a row of the certificates do what <code>change</code>, <code>dashboard</code> and
+  <code>renew &lt;host&gt;</code> do, for an administrator who types their password again (as for the SSH terminal).
+  Studio first checks what it can check itself: the name, that no project answers at that host, and that the DNS
+  points at this server; from the page there is no going on without the DNS (<code>--skip-dns</code> is for whoever
+  sits on the server). Then root's helper runs <code>studio-domain</code> as a unit of its own
+  (<code>studio-domain-task</code>), since the move restarts Caddy and Studio under the page that asked for it. The
+  page follows what it prints. After a move this address no longer answers as Studio: the page gives the new one,
+  where everyone signs in again. If a step fails, everything is put back and the page says why. Each request is in
+  the audit log and in the security log.</p>
 <p><strong>Changing the domain</strong>: create <code>*.&lt;new&gt;  A  &lt;this server&gt;</code> first; <code>change</code>
   checks it and refuses to go on until it resolves here (<code>--skip-dns</code> goes on anyway). It backs up every
   file it touches in <code>/var/backups/studio-domain</code>, puts Studio in maintenance for a minute, moves every
   site, preview and sandbox (<code>&lt;name&gt;.&lt;old&gt;</code> becomes <code>&lt;name&gt;.&lt;new&gt;</code> in its Caddy
   host and in the <code>APP_URL</code>, <code>ASSET_URL</code>, <code>REVERB_HOST</code> and session lines of its
   <code>.env</code>), Studio's own <code>.env</code> and Caddyfile, the hosts kept in the database, and registers every
-  push webhook again at the new address. If a step fails, everything is put back on the old domain. Afterwards
+  push webhook again at the new address. If a step fails, or Caddy gets no certificate for the dashboard's new
+  address (no browser would open it), everything is put back on the old domain; <code>--skip-dns</code> goes on
+  without the certificate too. Afterwards
   everyone signs in again, and passkeys, which belong to the old host, are added again in <em>Settings → Security</em>
   (passwords and 2FA codes keep working). An app with Reverb on keeps the old host in its built assets until its
   next build; the command lists them. Once nobody uses the old names, <code>prune</code> removes their certificates.</p>
-<p><strong>Certificates</strong>: <code>renew</code> alone does what the nightly check does (renews the late ones);
-  <code>renew &lt;host&gt;</code> throws that host's certificate away and gets a new one, <code>renew all</code> every host's.
-  Caddy restarts for it, so open terminals reconnect. Let's Encrypt allows 50 new certificates a week per registered
-  domain and 5 for the same host: renewing everything is for when something is really wrong.</p>
+<p><strong>The dashboard's address</strong>: Studio itself answers at <code>studio.&lt;domain&gt;</code> unless it is given
+  an address of its own, <code>panel.agency.test</code> say. <code>dashboard &lt;host&gt;</code> moves the dashboard alone:
+  Studio's <code>APP_URL</code>, the sockets' host, the Caddyfile, the push webhooks, and a new certificate at once:
+  if Caddy does not get one (the CA's weekly limit, say), the dashboard goes back where it was.
+  Sites, previews and sandboxes stay where they are. The host needs its own record,
+  <code>&lt;host&gt;  A  &lt;this server&gt;</code>, unless it is under the domain, where the wildcard covers it; a host a
+  project's site or a preview answers at is refused. As with the domain, everyone signs in again, passkeys are added
+  again, and a single sign-on provider wants the new redirect address (<em>Administration → Single sign-on</em> shows
+  it). The old address becomes a name like any other: under the domain it shows the welcome page.
+  <code>dashboard --default</code> (<em>Back to studio.&lt;domain&gt;</em> on the page) undoes it. When the domain
+  changes later, a dashboard under it follows (<code>panel.&lt;old&gt;</code> becomes <code>panel.&lt;new&gt;</code>); one
+  on another domain stays where it is.</p>
+<?= callout('<strong>Keep the dashboard on the same registrable domain as the previews</strong> (<code>panel.example.com</code>
+  for <code>dev.example.com</code>). The previews in the right pane are frames of <code>&lt;person&gt;-&lt;project&gt;.&lt;domain&gt;</code>
+  inside the dashboard: with the dashboard on another registrable domain, browsers treat them as frames of another site
+  and keep their cookies from them, so a preview behind the Studio login then only opens in a tab of its own.', 'warn') ?>
+<p><strong>Certificates</strong>: the page lists every certificate Caddy keeps, with the days it has left, who issued
+  it, and whether Studio still serves its host. <code>renew</code> alone does what the nightly check does (renews the
+  late ones); <code>renew &lt;host&gt;</code>, or <em>New certificate</em> on its row, throws that host's certificate away
+  and gets a new one; <code>renew all</code> every host's. Caddy restarts for it, so open terminals reconnect. Let's
+  Encrypt allows 50 new certificates a week per registered domain and 5 for the same host: a new one by hand is for
+  when something is really wrong.</p>
 <h3 id="setup-domains">Clients' domains</h3>
 <p><em>Administration → Domains</em> takes a domain other than Studio's (<code>client.com</code>), with its subdomains
   or not, and shows the records to create at its DNS provider: <code>client.com  A  &lt;this server&gt;</code> and, for the

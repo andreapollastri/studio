@@ -20,6 +20,7 @@ return [
   <dl><dt>Code completion in the editor</dt><dd>The <em>Files</em> tab suggests the rest of the line in grey while you type, from a small model on the server: Tab takes it.</dd></dl>
   <dl><dt>Codex</dt><dd>A third agent: OpenAI's Codex on your own ChatGPT plan (its official sign-in, in your home on the server) or OpenAI API key. See <a href="/docs/accounts/#setup-accounts-codex">Codex accounts</a>.</dd></dl>
   <dl><dt>Any agent will do</dt><dd>A workspace needs something to run on, not Claude in particular: an account of yours with any agent, or the server's local model.</dd></dl>
+  <dl><dt>The domain and the dashboard's address, from the page</dt><dd><em>Administration → System → Domain &amp; visibility</em> moves Studio to another domain, gives the dashboard an address of its own instead of <code>studio.&lt;domain&gt;</code> (<code>studio-domain dashboard &lt;host&gt;</code> on the server), and lists every certificate with a <em>New certificate</em> for a host that needs one. See <a href="/docs/updates/#setup-domain">Domain &amp; visibility</a>.</dd></dl>
 </div>
 
 <h3>New in 2.5</h3>
