@@ -72,7 +72,7 @@
 #   inference-configure                {context_length, keep_alive, parallel, compact_cache}: the service's
 #                                      settings, applied by restarting it
 #   inference-uninstall                {purge}: removes Ollama; with purge its models too
-#   (inference-run <install|pull> …   what the unit runs; not for Studio to call)
+#   (inference-run install [model…] | pull <model>   what the unit runs; not for Studio to call)
 #   git-cli          <provider>        github|gitlab|bitbucket|azure: the agents' CLI for that forge, installed
 #                                      when missing (ensure_git_cli of the release's installer/lib/system.sh)
 #   php-install      <version>         one of the release's optional PHP versions (8.3, 8.4), with its
@@ -1145,6 +1145,7 @@ valid_inference_settings() { # context keep parallel compact
 
 cmd_inference_status() {
     local installed=false active=false enabled=false running=false version settings hardware
+    inference_settle
     command -v ollama >/dev/null 2>&1 && installed=true
     systemctl is-active --quiet ollama.service 2>/dev/null && active=true
     [ "${INFERENCE:-}" = ollama ] && enabled=true
@@ -1158,8 +1159,24 @@ cmd_inference_status() {
 }
 
 inference_start() { # the unit, with what it runs
-    systemd-run --unit="$INFERENCE_UNIT" --collect --quiet --property=TimeoutStopSec=20 \
+    systemd-run --unit="$INFERENCE_UNIT" --collect --quiet --property=TimeoutStopSec=20 --setenv=HOME=/root \
         /usr/local/sbin/studio-admin inference-run "$@" || fail "could not start $INFERENCE_UNIT"
+}
+
+# inference_settle — a state that says "running" with no unit behind it: the server restarted in
+# the middle of a download, the unit was killed, or it ended without a word. The page reads only
+# the state file, so it would follow a task that is not there for ever: say that it stopped.
+# A state written a moment ago is left alone: its unit is being started.
+inference_settle() {
+    local f="$INFERENCE_DIR/state.json" kind model written
+    [ -f "$f" ] || return 0
+    [ "$(jq -r '.status // empty' "$f" 2>/dev/null)" = running ] || return 0
+    inference_task_running && return 0
+    written=$(stat -c %Y "$f" 2>/dev/null || stat -f %m "$f" 2>/dev/null || date +%s)
+    [ $(( $(date +%s) - written )) -ge "${INFERENCE_SETTLE_AFTER:-20}" ] || return 0
+    kind=$(jq -r '.kind // "pull"' "$f"); model=$(jq -r '.model // empty' "$f")
+    inference_lib inference_state "$kind" "$model" failed '' '' \
+        "It stopped before the end (the server restarted, or the task was interrupted). Start it again: what was downloaded stays. journalctl -u $INFERENCE_UNIT says more." >&2 || true
 }
 
 cmd_inference_install() {
@@ -1222,9 +1239,28 @@ cmd_inference_uninstall() {
     echo '{"ok":true}'
 }
 
-# What the unit runs. A failure is in the state file, for the page; the unit ends either way.
+# What the unit runs: the install with every model that is named (the one conversations run on,
+# then the small one the editor completes code with), or one download. Whatever stops it, the
+# state file says so, for the page reads only that: the steps write their own failures, and
+# inference_run_ended writes the ones that come before any step (an argument it refuses, a
+# command that fails under set -e). The unit ends either way.
+inference_run_ended() {
+    local rc=$? cmd=$BASH_COMMAND kind=${RUN_KIND:-} f="$INFERENCE_DIR/state.json"
+    [ "$rc" != 0 ] || return 0
+    [ "$REPORTED" = 1 ] || printf 'studio-admin inference-run stopped (exit %s) at: %s\n' "$rc" "$cmd" >&2
+    case "$kind" in install|pull) ;; *) kind=install ;; esac
+    # a failure a step already wrote says more than this one
+    if [ ! -f "$f" ] || [ "$(jq -r '.status // empty' "$f" 2>/dev/null)" = running ]; then
+        inference_lib inference_state "$kind" "${RUN_MODEL:-}" failed '' '' \
+            "It could not start (exit $rc): journalctl -u $INFERENCE_UNIT says why. Then start it again." >&2 || true
+    fi
+}
+
 cmd_inference_run() { # install [model…] | pull <model>
-    local kind=$1 model=${2:-} s m
+    local kind=${1:-} model=${2:-} s m
+    RUN_KIND=$kind; RUN_MODEL=$model
+    trap inference_run_ended EXIT
+    [ $# -ge 1 ] || fail "usage: inference-run install [model…] | pull <model>"
     shift
     for m in "$@"; do valid_model "$m"; done
     case "$kind" in
@@ -1235,7 +1271,7 @@ cmd_inference_run() { # install [model…] | pull <model>
             # shellcheck disable=SC2086
             inference_lib inference_install $s "$@" >&2 || true ;;
         pull)
-            [ -n "$model" ] || fail "usage: inference-run pull <model>"
+            [ $# -eq 1 ] || fail "usage: inference-run pull <model>"
             inference_lib inference_pull pull "$model" >&2 || true ;;
         *) fail "usage: inference-run install [model…] | pull <model>" ;;
     esac
@@ -1660,7 +1696,8 @@ case "$cmd" in
     inference-cancel)    [ $# -eq 0 ] || fail "usage: inference-cancel"; cmd_inference_cancel ;;
     inference-configure) [ $# -eq 0 ] || fail "usage: inference-configure"; cmd_inference_configure ;;
     inference-uninstall) [ $# -eq 0 ] || fail "usage: inference-uninstall"; cmd_inference_uninstall ;;
-    inference-run)       [ $# -ge 1 ] && [ $# -le 2 ] || fail "usage: inference-run install [model] | pull <model>"; cmd_inference_run "$@" ;;
+    # its arguments are its own to check: the install names two models, and a count kept here refused the second
+    inference-run)       cmd_inference_run "$@" ;;
     site-shell)       [ $# -eq 2 ] || fail "usage: site-shell <key> <php>"; cmd_site_shell "$1" "$2" ;;
     project-db)       [ $# -eq 1 ] || fail "usage: project-db <slug>"; cmd_project_db "$1" ;;
     git-cli)          [ $# -eq 1 ] || fail "usage: git-cli <provider>"; cmd_git_cli "$1" ;;
