@@ -66,14 +66,18 @@ export class Session extends EventEmitter {
   /** Sessions Codex could not resume: Studio may still name one, and it must not be tried again. */
   #lost = new Set();
   #stderr = ''; // the tail of what the current process said outside stream-json
+  #fetch;
+  #heard = 0; // when the current process last said a line
+  #modelWatch = null; // the timer that asks the local agent's model server about its model
   #usageRequest = null; // the request_id of the get_usage still unanswered
   #usageAskedAt = 0;
 
-  constructor(key, config, { spawn: spawnImpl = spawn, log = () => {}, sandboxes = null } = {}) {
+  constructor(key, config, { spawn: spawnImpl = spawn, log = () => {}, sandboxes = null, fetch: fetchImpl = globalThis.fetch } = {}) {
     super();
     this.key = String(key);
     this.#config = config;
     this.#spawn = spawnImpl;
+    this.#fetch = fetchImpl;
     this.#sandboxes = sandboxes;
     this.#log = (message) => log(`[${this.key}] ${message}`);
   }
@@ -442,6 +446,7 @@ export class Session extends EventEmitter {
       stdio: ['pipe', 'pipe', 'pipe'],
     });
     this.#watch(child);
+    if (local) this.#watchModelServer(child, turn);
 
     // what Studio adds goes with the first message of a session; a resumed one already has it
     const first = !this.sessionId;
@@ -450,6 +455,81 @@ export class Session extends EventEmitter {
       const context = first && this.#config.studioAgents !== false ? `${codexPrompt({ browser: turn.browser, sandbox: turn.sandbox })}\n\n` : '';
       try { child.stdin.end(context + prompt); } catch {}
     });
+  }
+
+  /**
+   * The local agent's model server, while its answer is awaited. Codex says nothing until the
+   * model's first words and waits half an hour for them (a model on a processor can take
+   * minutes), so a server that never got the model into memory looked like an agent at work.
+   * While Codex is quiet the server is asked what it has in memory (modelState): a model still
+   * on its way is said in the chat, and one that does not arrive within localLoadTimeout ends
+   * the turn with the reason. A model in memory is left to work for as long as it takes, and so
+   * is a server that does not speak Ollama's API, of which nothing can be known.
+   */
+  #watchModelServer(child, turn) {
+    const every = this.#config.localProbeInterval ?? 15000;
+    const limit = (this.#config.localLoadTimeout ?? 300) * 1000;
+    if (!(every > 0) || typeof this.#fetch !== 'function' || !turn.inference) return;
+
+    this.#heard = Date.now();
+    let since = null; // when this wait began, once the model was seen missing
+    let said = false; // the chat shows a notice
+    let asking = false;
+    const clear = () => {
+      since = null;
+      if (said) this.#emitEvents([{ type: 'status', status: 'model_server', message: '' }]);
+      said = false;
+    };
+
+    const timer = setInterval(async () => {
+      if (this.#process !== child) return clearInterval(timer);
+      if (asking) return;
+      // Codex is speaking: the model answers
+      if (Date.now() - this.#heard < every) return clear();
+
+      asking = true;
+      const state = await modelState(turn.inference, turn.model, this.#fetch);
+      asking = false;
+      if (this.#process !== child) return;
+      if (state === 'loaded' || state === 'unknown' || Date.now() - this.#heard < every) return clear();
+
+      since ??= this.#heard;
+      const waited = Date.now() - since;
+      if (limit > 0 && waited >= limit) {
+        this.#giveUp(state === 'silent'
+          ? `The model server has not answered for ${duration(waited)}, so the turn was given up. An administrator can check it in Administration → Local inference.`
+          : `The model server did not get ${turn.model} into memory in ${duration(waited)}, so the turn was given up: most likely it has no memory free for the model right now. Check the server, or pick a smaller model in Model & mode. If the server was only slow, send the message again.`);
+        return;
+      }
+      said = true;
+      this.#emitEvents([{
+        type: 'status',
+        status: 'model_server',
+        message: state === 'silent'
+          ? `The model server is not answering (${duration(waited)}).`
+          : `The model server is still getting ${turn.model} into memory (${duration(waited)}).`,
+      }]);
+    }, every);
+    // a watch never keeps the bridge from stopping
+    timer.unref?.();
+    this.#modelWatch = timer;
+  }
+
+  #unwatchModelServer() {
+    if (this.#modelWatch) clearInterval(this.#modelWatch);
+    this.#modelWatch = null;
+  }
+
+  /** End the turn from here, with the reason: what its process would have said never came. */
+  #giveUp(message) {
+    const wasBusy = this.state !== 'idle';
+    this.#stopProcess();
+    if (!wasBusy) return;
+    this.#log(`gave the turn up: ${message}`);
+    this.#emitEvents([
+      { type: 'error', code: 'model_server', message },
+      { type: 'result', subtype: 'error_during_execution', is_error: true, result: message, session_id: this.sessionId },
+    ]);
   }
 
   #watch(child) {
@@ -487,6 +567,7 @@ export class Session extends EventEmitter {
 
   #stopProcess() {
     this.#clearIdleTimer();
+    this.#unwatchModelServer();
     // no process, no turn: nothing runs and nothing waits for an answer any more
     this.state = 'idle';
     this.#pending.clear();
@@ -522,6 +603,7 @@ export class Session extends EventEmitter {
   }
 
   #onLine(line) {
+    this.#heard = Date.now();
     // the CLI is at work on its own (a background task finished and it writes the rest): the idle time
     // counts from its last word, not from the end of the person's turn
     if (this.state === 'idle' && this.#idleTimer) this.#armIdleTimer();
@@ -609,6 +691,7 @@ export class Session extends EventEmitter {
   }
 
   #onExit(code, signal, error) {
+    this.#unwatchModelServer();
     this.#process = null;
     this.#parser?.end();
     this.#parser = null;
@@ -671,6 +754,55 @@ const AGENTS = ['claude', 'cursor', 'codex', 'local'];
 /** How long a process that was told to stop has to leave before it is killed. */
 const LEAVE_GRACE_MS = 4000;
 const AGENT_NAMES = { claude: 'Claude Code', cursor: 'Cursor', codex: 'Codex', local: 'The local agent' };
+
+/**
+ * What a model server says of a model: 'loaded' (it is in memory), 'loading' (the server
+ * answers and does not have it there: on its way, waiting for room, or failing to fit),
+ * 'silent' (no answer), 'unknown' (the question is Ollama's, /api/ps: an OpenAI-compatible
+ * server has no such answer). Ollama lists a model only once it is fully in memory.
+ *
+ * @param {{ url: string, token?: string|null }} inference
+ * @returns {Promise<'loaded'|'loading'|'silent'|'unknown'>}
+ */
+export async function modelState(inference, model, fetchImpl = globalThis.fetch) {
+  let response;
+  try {
+    response = await fetchImpl(`${inference.url}/api/ps`, {
+      headers: inference.token ? { authorization: `Bearer ${inference.token}` } : {},
+      signal: AbortSignal.timeout(5000),
+    });
+  } catch {
+    return 'silent';
+  }
+
+  let payload = null;
+  try {
+    payload = await response.json();
+  } catch {
+    /* said below */
+  }
+  if (!response.ok || !Array.isArray(payload?.models)) return 'unknown';
+
+  const wanted = tagged(model);
+
+  return payload.models.some((entry) => tagged(entry?.name) === wanted || tagged(entry?.model) === wanted) ? 'loaded' : 'loading';
+}
+
+/** A model as Ollama names it in memory: with its tag, `latest` when none was given. */
+function tagged(name) {
+  const text = String(name ?? '');
+
+  return text === '' || text.includes(':') ? text : `${text}:latest`;
+}
+
+/** A wait as a sentence says it: seconds up to a minute and a half, minutes after. */
+function duration(ms) {
+  const seconds = Math.round(ms / 1000);
+  if (seconds < 90) return `${seconds} s`;
+  const minutes = Math.round(seconds / 60);
+
+  return `${minutes} minutes`;
+}
 
 /**
  * Ask the inference server to load a model before its first turn: an empty request does only

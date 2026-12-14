@@ -430,6 +430,50 @@ test('a process that dies shows its reason once, not as error and result both', 
         ->and($conversation->refresh()->status)->toBe(ConversationStatus::Failed);
 });
 
+test('what the model server keeps a local turn waiting for shows under the working line, and leaves with the wait or the turn', function () {
+    Event::fake([ConversationUpdated::class]);
+
+    [$user, $project, $workspace] = memberWithRunningWorkspace();
+    $conversation = Conversation::factory()->forWorkspace($workspace)->create([
+        'status' => ConversationStatus::Running,
+        'runtime' => ['model' => 'gpt-oss:120b', 'auth' => null, 'started_at' => now()->toIso8601String()],
+    ]);
+    $post = fn (array $events) => $this->withToken((string) $workspace->callback_token)->postJson(route('api.bridge.events'), [
+        'conversation' => (string) $conversation->id,
+        'events' => $events,
+    ])->assertOk();
+    Http::fake(['http://bridge.test:4455/*' => Http::response(['key' => (string) $conversation->id, 'state' => 'running', 'alive' => true, 'pending_permissions' => []])]);
+    $chat = fn () => Livewire::actingAs($user)->test(Chat::class, ['conversation' => $conversation->fresh()]);
+    $waiting = 'The model server is still getting gpt-oss:120b into memory (45 s).';
+
+    $post([['type' => 'status', 'status' => 'model_server', 'message' => $waiting]]);
+
+    // kept with the turn, not as a message: the chat is only asked to draw itself again
+    expect($conversation->refresh()->runtime)->toMatchArray(['model' => 'gpt-oss:120b', 'notice' => $waiting])
+        ->and($conversation->messages()->count())->toBe(0)
+        ->and($conversation->status)->toBe(ConversationStatus::Running);
+    Event::assertDispatched(ConversationUpdated::class, fn (ConversationUpdated $e) => $e->kind === 'notice');
+    $chat()->assertSee($waiting);
+
+    // the model arrived: the bridge takes the notice back
+    $post([['type' => 'status', 'status' => 'model_server', 'message' => '']]);
+
+    expect($conversation->refresh()->runtime)->toHaveKey('model')->not->toHaveKey('notice');
+    $chat()->assertDontSee($waiting);
+
+    // said again, then the turn is given up: the notice goes with the turn and the reason stays
+    $reason = 'The model server did not get gpt-oss:120b into memory in 5 minutes, so the turn was given up.';
+    $post([['type' => 'status', 'status' => 'model_server', 'message' => $waiting]]);
+    $post([
+        ['type' => 'error', 'code' => 'model_server', 'message' => $reason],
+        ['type' => 'result', 'subtype' => 'error_during_execution', 'is_error' => true, 'result' => $reason],
+    ]);
+
+    expect($conversation->refresh()->status)->toBe(ConversationStatus::Failed)
+        ->and($conversation->runtime)->not->toHaveKey('notice')
+        ->and($conversation->messages()->where('kind', 'notice')->pluck('content')->all())->toBe([$reason]);
+});
+
 test('the bridge endpoint refuses unknown tokens and foreign conversations', function () {
     [$user, $project, $workspace] = memberWithRunningWorkspace();
     $conversation = Conversation::factory()->forWorkspace($workspace)->create();

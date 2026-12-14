@@ -162,6 +162,10 @@
             <div x-show="text === ''" class="flex items-center gap-2 text-xs text-zinc-500">
                 <flux:icon.loading class="size-3" /> {{ __(':Agent is working…', ['agent' => $conversation->agentLabel()]) }}
             </div>
+            @if (filled($conversation->runtime['notice'] ?? null))
+                {{-- The local agent's model server keeps the turn waiting: the bridge says what for (the model is not in memory yet, the server does not answer) --}}
+                <div wire:key="waiting-notice" x-show="text === ''" class="max-w-3xl text-xs text-amber-600 dark:text-amber-400">{{ $conversation->runtime['notice'] }}</div>
+            @endif
         @endif
 
         @if ($localFallback && $canChat)

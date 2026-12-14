@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
- * @property array{model?: string|null, auth?: string|null, started_at?: string}|null $runtime what Claude Code said it runs on, at the start of the last turn
+ * @property array{model?: string|null, auth?: string|null, started_at?: string, notice?: string}|null $runtime what Claude Code said it runs on, at the start of the last turn; `notice`: what keeps the turn waiting (the local agent's model server), while it does
  * @property string $uuid
  * @property int $id
  * @property string $uuid

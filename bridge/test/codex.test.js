@@ -10,7 +10,7 @@ import {
 import { listModels, parseCodexModels } from '../src/models.js';
 import { expandSkillCommand, listSkills } from '../src/skills.js';
 import { suggestCommitMessage } from '../src/commit-message.js';
-import { Session } from '../src/session.js';
+import { Session, modelState } from '../src/session.js';
 import { here, spawnFake, startCollector, testConfig, waitFor } from './helpers.js';
 import { execFileSync, spawn as nodeSpawn } from 'node:child_process';
 
@@ -523,5 +523,174 @@ test('the commit message can come from codex or from a model of the server', asy
   assert.match(codex.message, /^Codex says: Write the git commit message/);
   assert.deepEqual(launched.args, ['exec', '--json', '--color', 'never', '--skip-git-repo-check', '--sandbox', 'read-only', '--ephemeral', '-']);
   assert.equal(launched.env.CODEX_API_KEY, 'sk-proj-mine');
+  cleanup();
+});
+
+// ---------------------------------------------- a model server that does not answer --
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** A Codex that opens its thread and then waits for a model that says nothing, as the real one does. */
+const quietCodex = (options) => nodeSpawn(process.execPath, ['-e', "console.log(JSON.stringify({ type: 'thread.started', thread_id: 'quiet-1' })); process.stdin.resume(); setInterval(() => {}, 1000);"], options);
+
+/** A model server's /api/ps, answering what each call is given in turn (the last one from then on). */
+function modelServer(...answers) {
+  const asked = [];
+  const fetch = async (url, options = {}) => {
+    asked.push({ url: String(url), authorization: options.headers?.authorization ?? null });
+    const answer = answers[Math.min(asked.length, answers.length) - 1];
+    if (answer instanceof Error) throw answer;
+    return { ok: answer.status === 200, status: answer.status, json: async () => answer.body };
+  };
+
+  return { fetch, asked };
+}
+
+const inMemory = (...names) => ({ status: 200, body: { models: names.map((name) => ({ name, model: name })) } });
+
+test('what a model server says of a model: in memory, on its way, silent, or not asked that way', async () => {
+  const server = { url: 'http://gpu.test:8080', token: 'server-token' };
+
+  const loaded = modelServer(inMemory('qwen2.5-coder:7b', 'gpt-oss:120b'));
+  assert.equal(await modelState(server, 'gpt-oss:120b', loaded.fetch), 'loaded');
+  assert.deepEqual(loaded.asked, [{ url: 'http://gpu.test:8080/api/ps', authorization: 'Bearer server-token' }]);
+
+  // Ollama lists a model only once it is fully in memory: the editor's model alone is not the conversation's
+  assert.equal(await modelState(server, 'gpt-oss:120b', modelServer(inMemory('qwen2.5-coder:7b')).fetch), 'loading');
+  assert.equal(await modelState(server, 'gpt-oss:120b', modelServer(inMemory()).fetch), 'loading');
+  // a model named without a tag is its `latest`
+  assert.equal(await modelState(server, 'devstral-2', modelServer(inMemory('devstral-2:latest')).fetch), 'loaded');
+
+  assert.equal(await modelState(server, 'gpt-oss:120b', modelServer(new Error('fetch failed')).fetch), 'silent');
+  // an OpenAI-compatible server has no /api/ps; nor is one that refuses the token asked again here
+  assert.equal(await modelState(server, 'gpt-oss:120b', modelServer({ status: 404, body: { error: 'not found' } }).fetch), 'unknown');
+  assert.equal(await modelState(server, 'gpt-oss:120b', modelServer({ status: 401, body: null }).fetch), 'unknown');
+  assert.equal(await modelState(server, 'gpt-oss:120b', modelServer({ status: 200, body: { object: 'list' } }).fetch), 'unknown');
+
+  // no token, no header
+  const open = modelServer(inMemory('gpt-oss:120b'));
+  await modelState({ url: 'http://127.0.0.1:11434', token: null }, 'gpt-oss:120b', open.fetch);
+  assert.equal(open.asked[0].authorization, null);
+});
+
+test('a model the server never gets into memory is said in the chat, then ends the turn with the reason', async () => {
+  const { home, workspace, cleanup } = place();
+  const studio = await startCollector();
+  const server = modelServer(inMemory('qwen2.5-coder:7b'));
+  const session = new Session('21', testConfig({ workspaceDir: workspace, home, localProbeInterval: 40, localLoadTimeout: 0.3 }), { spawn: (bin, args, options) => quietCodex(options), fetch: server.fetch });
+  const notices = () => studio.events().filter((event) => event.type === 'status' && event.status === 'model_server');
+  const results = () => studio.events().filter((event) => event.type === 'result');
+
+  session.sendTurn({ text: 'hello', agent: 'local', model: 'gpt-oss:120b', permission_mode: 'plan', inference: { ...inference, url: 'http://gpu.test:8080', token: 'server-token' }, callback: { url: studio.url, token: 'cb' } });
+  await waitFor(() => results().length === 1);
+
+  assert.ok(notices().length >= 1, 'the wait is said before the turn is given up');
+  assert.match(notices()[0].message, /^The model server is still getting gpt-oss:120b into memory \(\d+ s\)\.$/);
+  assert.equal(results()[0].is_error, true);
+  assert.match(results()[0].result, /did not get gpt-oss:120b into memory/);
+  assert.ok(studio.events().some((event) => event.type === 'error' && event.code === 'model_server'));
+  assert.deepEqual(server.asked[0], { url: 'http://gpu.test:8080/api/ps', authorization: 'Bearer server-token' });
+  assert.equal(session.snapshot().state, 'idle');
+  assert.equal(session.snapshot().alive, false);
+
+  // the turn is over: the server is not asked again, and nothing more is said
+  const asked = server.asked.length;
+  const said = studio.events().length;
+  await sleep(200);
+  assert.equal(server.asked.length, asked);
+  assert.equal(studio.events().length, said);
+
+  await session.close();
+  await studio.close();
+  cleanup();
+});
+
+test('a server that stops answering is said so, and ends the turn too', async () => {
+  const { home, workspace, cleanup } = place();
+  const studio = await startCollector();
+  const server = modelServer(new Error('fetch failed'));
+  const session = new Session('22', testConfig({ workspaceDir: workspace, home, localProbeInterval: 40, localLoadTimeout: 0.3 }), { spawn: (bin, args, options) => quietCodex(options), fetch: server.fetch });
+  const results = () => studio.events().filter((event) => event.type === 'result');
+
+  session.sendTurn({ text: 'hello', agent: 'local', model: 'gpt-oss:120b', permission_mode: 'plan', inference, callback: { url: studio.url, token: 'cb' } });
+  await waitFor(() => results().length === 1);
+
+  assert.ok(studio.events().some((event) => event.type === 'status' && event.status === 'model_server' && /^The model server is not answering \(\d+ s\)\.$/.test(event.message)));
+  assert.match(results()[0].result, /^The model server has not answered for /);
+
+  await session.close();
+  await studio.close();
+  cleanup();
+});
+
+test('a model in memory is left to work, and so is a server that is not Ollama\'s', async () => {
+  for (const answer of [inMemory('gpt-oss:120b'), { status: 404, body: { error: 'not found' } }]) {
+    const { home, workspace, cleanup } = place();
+    const studio = await startCollector();
+    const server = modelServer(answer);
+    const session = new Session('23', testConfig({ workspaceDir: workspace, home, localProbeInterval: 30, localLoadTimeout: 0.1 }), { spawn: (bin, args, options) => quietCodex(options), fetch: server.fetch });
+
+    session.sendTurn({ text: 'hello', agent: 'local', model: 'gpt-oss:120b', permission_mode: 'plan', inference, callback: { url: studio.url, token: 'cb' } });
+    // well past the time a missing model is given: this one thinks, or nothing can be known of it
+    await waitFor(() => server.asked.length >= 6);
+
+    assert.equal(session.snapshot().state, 'running');
+    assert.ok(!studio.events().some((event) => event.type === 'status' && event.status === 'model_server'));
+    assert.ok(!studio.events().some((event) => event.type === 'result'));
+
+    assert.equal(session.interrupt().interrupted, true);
+    await session.close();
+    await studio.close();
+    cleanup();
+  }
+});
+
+test('the notice leaves the chat when the model arrives', async () => {
+  const { home, workspace, cleanup } = place();
+  const studio = await startCollector();
+  let arrived = false;
+  let asked = 0;
+  const fetch = async () => {
+    asked += 1;
+    return { ok: true, status: 200, json: async () => ({ models: arrived ? [{ name: 'gpt-oss:120b', model: 'gpt-oss:120b' }] : [] }) };
+  };
+  const session = new Session('24', testConfig({ workspaceDir: workspace, home, localProbeInterval: 30, localLoadTimeout: 30 }), { spawn: (bin, args, options) => quietCodex(options), fetch });
+  const notices = () => studio.events().filter((event) => event.type === 'status' && event.status === 'model_server');
+
+  session.sendTurn({ text: 'hello', agent: 'local', model: 'gpt-oss:120b', permission_mode: 'plan', inference, callback: { url: studio.url, token: 'cb' } });
+  // said while the model is on its way
+  await waitFor(() => notices().some((event) => /still getting gpt-oss:120b into memory/.test(event.message)));
+
+  // taken back once it is there, and not said again while it works
+  arrived = true;
+  await waitFor(() => notices().at(-1).message === '');
+  const said = notices().length;
+  const then = asked;
+  await waitFor(() => asked >= then + 4);
+  assert.equal(notices().length, said);
+  assert.equal(session.snapshot().state, 'running');
+  assert.ok(!studio.events().some((event) => event.type === 'result'));
+
+  session.interrupt();
+  await session.close();
+  await studio.close();
+  cleanup();
+});
+
+test('an agent that is not the local one is never watched', async () => {
+  const { home, workspace, cleanup } = place();
+  const studio = await startCollector();
+  const server = modelServer(inMemory());
+  const session = new Session('25', testConfig({ workspaceDir: workspace, home, localProbeInterval: 30, localLoadTimeout: 0.1 }), { spawn: (bin, args, options) => quietCodex(options), fetch: server.fetch });
+
+  session.sendTurn({ text: 'hello', agent: 'codex', permission_mode: 'plan', callback: { url: studio.url, token: 'cb' } });
+  await sleep(250);
+
+  assert.equal(server.asked.length, 0);
+  assert.equal(session.snapshot().state, 'running');
+
+  session.interrupt();
+  await session.close();
+  await studio.close();
   cleanup();
 });

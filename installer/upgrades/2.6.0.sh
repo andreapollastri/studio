@@ -11,6 +11,9 @@
 #     on the Local model reached the model server with no token, and its 401 came back as
 #     "Codex is not signed in". This note changes the script, so the updater runs it again on
 #     those servers and their bridges restart on the new code.
+#   - The bridges watch the local agent's model server while a turn waits for it: a model that
+#     does not get into memory is said in the chat, then ends the turn. New code in the bridges
+#     again, so this note changes the script again and they restart once more.
 set -euo pipefail
 
 case "${1:-}" in
