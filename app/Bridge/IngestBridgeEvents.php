@@ -110,7 +110,34 @@ final class IngestBridgeEvents
             $this->rateLimit($conversation, $event['info']);
         }
 
+        if ($status === 'model_server') {
+            $this->waiting($conversation, trim((string) ($event['message'] ?? '')));
+
+            return;
+        }
+
         ConversationUpdated::dispatch($conversation->uuid, 'status', ['status' => $status]);
+    }
+
+    /**
+     * What keeps a turn of the local agent waiting, as the bridge says it while the model server
+     * has not got the model into memory, or does not answer: kept with the turn's runtime, so the
+     * chat says it under "working…" on a page that polls too. An empty message takes it back.
+     */
+    private function waiting(Conversation $conversation, string $message): void
+    {
+        $runtime = (array) $conversation->runtime;
+
+        if ($message === '') {
+            unset($runtime['notice']);
+        } else {
+            $runtime['notice'] = Str::limit($message, 300);
+        }
+
+        $conversation->forceFill(['runtime' => $runtime])->save();
+
+        // nothing was stored as a message, but the chat has to be drawn again to show it, or to drop it
+        ConversationUpdated::dispatch($conversation->uuid, 'notice');
     }
 
     /**
@@ -375,9 +402,17 @@ final class IngestBridgeEvents
             }
         }
 
+        // what the turn was waiting for (the local agent's model server) is over with it
+        $runtime = $conversation->runtime;
+
+        if (is_array($runtime)) {
+            unset($runtime['notice']);
+        }
+
         $conversation->forceFill([
             'agent_session_id' => $event['session_id'] ?? $conversation->agent_session_id,
             'status' => $isError ? ConversationStatus::Failed : ConversationStatus::Idle,
+            'runtime' => $runtime,
             'last_result' => [
                 'subtype' => $event['subtype'] ?? null,
                 'duration_ms' => $event['duration_ms'] ?? null,

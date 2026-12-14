@@ -21,6 +21,11 @@ export function loadConfig(env = process.env) {
     codexBin: env.CODEX_BIN || 'codex',
     // Seconds a finished session keeps its process alive for the next turn.
     idleTtl: Number(env.BRIDGE_IDLE_TTL || 600),
+    // The local agent, while Codex waits for the model's first words: how often (milliseconds) the
+    // model server is asked whether the model is in memory, and how long (seconds) a model may take
+    // to get there before the turn is given up. 0 turns either off.
+    localProbeInterval: Number(env.BRIDGE_LOCAL_PROBE_MS ?? 15000),
+    localLoadTimeout: Number(env.BRIDGE_LOCAL_LOAD_TIMEOUT ?? 300),
     // Milliseconds to coalesce text deltas before posting them to Studio.
     flushInterval: Number(env.BRIDGE_FLUSH_MS || 100),
     maxBodyBytes: Number(env.BRIDGE_MAX_BODY || 1024 * 1024),
