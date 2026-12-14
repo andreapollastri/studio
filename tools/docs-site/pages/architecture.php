@@ -136,6 +136,8 @@ TREE, 'How the pieces talk') ?>
   routes work in that sandbox instead of the workspace. Environment: <code>BRIDGE_TOKEN</code>,
   <code>BRIDGE_PORT</code> (4455), <code>BRIDGE_HOST</code> (127.0.0.1), <code>WORKSPACE_DIR</code>,
   <code>CLAUDE_BIN</code>, <code>BRIDGE_IDLE_TTL</code> (600 s), <code>BRIDGE_FLUSH_MS</code> (100),
+  <code>BRIDGE_LOCAL_LOAD_TIMEOUT</code> (300 s) and <code>BRIDGE_LOCAL_PROBE_MS</code> (15000) for
+  <a href="/docs/local-inference/#local-waiting">a local model that is slow to arrive</a>,
   <code>BRIDGE_SANDBOX_ROOT</code> (where sandboxes go), <code>BRIDGE_BROWSER_MCP</code> (the Playwright MCP command;
   unset, no browser), <code>BRIDGE_STUDIO_AGENTS</code> (Studio's subagents and context, on by default), and the
   terminal and file limits in <a href="/docs/configuration/">Configuration</a>.</p>

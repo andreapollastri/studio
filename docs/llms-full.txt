@@ -466,6 +466,8 @@ Every route but /health wants Authorization: Bearer $BRIDGE_TOKEN. With an
  routes work in that sandbox instead of the workspace. Environment: BRIDGE_TOKEN,
  BRIDGE_PORT (4455), BRIDGE_HOST (127.0.0.1), WORKSPACE_DIR,
  CLAUDE_BIN, BRIDGE_IDLE_TTL (600 s), BRIDGE_FLUSH_MS (100),
+ BRIDGE_LOCAL_LOAD_TIMEOUT (300 s) and BRIDGE_LOCAL_PROBE_MS (15000) for
+ a local model that is slow to arrive,
  BRIDGE_SANDBOX_ROOT (where sandboxes go), BRIDGE_BROWSER_MCP (the Playwright MCP command;
  unset, no browser), BRIDGE_STUDIO_AGENTS (Studio's subagents and context, on by default), and the
  terminal and file limits in Configuration.
@@ -2902,6 +2904,21 @@ A conversation whose turn failed on Claude, Cursor or Codex shows Continue on th
  and it goes on there: it starts fresh, so say where you were, and Model & mode switches it back whenever
  you want.
 
+When the model is slow to arrive
+
+A model answers once it is in memory. A large one takes a minute or two to get there the first time, or after the
+ server made room for another. While a turn waits, Studio asks the model server what it has in memory and says so
+ under working…: The model server is still getting gpt-oss:120b into memory (45 s). A model
+ that is not there after five minutes ends the turn with the reason, where it used to look like an agent at work
+ for half an hour: most often the server has no memory free for it (a GPU shared with other workloads, a model
+ larger than its cards). Check the server, or pick a smaller model in Model & mode; a server that was
+ only slow has the model ready when you send the message again.
+
+A model that is in memory is left to work for as long as it takes: on a processor the first words can take
+ minutes. The question is Ollama's (/api/ps), so an OpenAI-compatible server is not asked and keeps
+ the long wait. The bridge reads the five minutes from BRIDGE_LOCAL_LOAD_TIMEOUT (seconds; 0 never
+ gives up) and looks every BRIDGE_LOCAL_PROBE_MS (15000; 0 does not look).
+
 Code completion in the editor
 
 While you type in the Files tab, a small model suggests the rest of the line, or the
@@ -4262,6 +4279,9 @@ Not only for emergencies: with nothing connected the local model is simply your 
 
  A model server elsewhere
 The models on another machine: an address and a token in Administration → Local inference. A Studio on an ordinary VPS gets a GPU that way: the machine in the office, a rented server, a GPU by the hour. See A model server elsewhere.
+
+ A model that does not arrive
+While a turn of the local model waits for the model to get into memory, the chat says so under working…; one that is not there after five minutes ends the turn with the reason, where it used to look like an agent at work for half an hour. See When the model is slow to arrive.
 
  Which machine
 What a GPU server costs to rent in Italy, Europe and worldwide and what to buy for the office, with the prices of December 2026 and their sources: Hardware: rent or buy.

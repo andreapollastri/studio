@@ -203,6 +203,19 @@ CADDY, 'text', 'Caddyfile') ?>
   and it goes on there: it starts fresh, so say where you were, and <em>Model &amp; mode</em> switches it back whenever
   you want.</p>
 
+<h3 id="local-waiting">When the model is slow to arrive</h3>
+<p>A model answers once it is in memory. A large one takes a minute or two to get there the first time, or after the
+  server made room for another. While a turn waits, Studio asks the model server what it has in memory and says so
+  under <em>working…</em>: <em>The model server is still getting gpt-oss:120b into memory (45&nbsp;s)</em>. A model
+  that is not there after five minutes ends the turn with the reason, where it used to look like an agent at work
+  for half an hour: most often the server has no memory free for it (a GPU shared with other workloads, a model
+  larger than its cards). Check the server, or pick a smaller model in <em>Model &amp; mode</em>; a server that was
+  only slow has the model ready when you send the message again.</p>
+<p>A model that is in memory is left to work for as long as it takes: on a processor the first words can take
+  minutes. The question is Ollama's (<code>/api/ps</code>), so an OpenAI-compatible server is not asked and keeps
+  the long wait. The bridge reads the five minutes from <code>BRIDGE_LOCAL_LOAD_TIMEOUT</code> (seconds; 0 never
+  gives up) and looks every <code>BRIDGE_LOCAL_PROBE_MS</code> (15000; 0 does not look).</p>
+
 <h2 id="local-completion">Code completion in the editor</h2>
 <p>While you type in the <a href="/docs/right-pane/">Files tab</a>, a small model suggests the rest of the line, or the
   next few, in grey: <kbd>Tab</kbd> takes it, <kbd>Esc</kbd> leaves it. It reads the lines around the cursor, on the
