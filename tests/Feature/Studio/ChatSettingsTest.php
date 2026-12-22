@@ -28,7 +28,7 @@ test('model, effort and mode are saved on the conversation and reach the bridge 
 
     Livewire::actingAs($user)
         ->test(Chat::class, ['conversation' => $conversation])
-        ->set('model', 'claude-opus-5-5')
+        ->set('model', 'claude-opus-5-6')
         ->set('effort', 'high')
         ->set('mode', 'auto')
         ->call('saveSettings')
@@ -37,13 +37,13 @@ test('model, effort and mode are saved on the conversation and reach the bridge 
         ->call('send');
 
     $conversation->refresh();
-    expect($conversation->model)->toBe('claude-opus-5-5')
+    expect($conversation->model)->toBe('claude-opus-5-6')
         ->and($conversation->effort)->toBe('high')
         ->and($conversation->permission_mode)->toBe('auto')
         ->and($conversation->modeLabel())->toBe('Autopilot');
 
     Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/turns')
-        && $request['model'] === 'claude-opus-5-5'
+        && $request['model'] === 'claude-opus-5-6'
         && $request['effort'] === 'high'
         && $request['permission_mode'] === 'auto');
 });
@@ -105,7 +105,7 @@ test('the model picker prefers the bridge list for the chat agent', function () 
     Http::fake([
         'http://bridge.test:4455/models' => Http::response(['models' => [
             ['id' => '', 'label' => 'Default'],
-            ['id' => 'claude-opus-5-5', 'label' => 'Opus 5.5', 'hint' => 'From account'],
+            ['id' => 'claude-opus-5-6', 'label' => 'Opus 5.6', 'hint' => 'From account'],
             ['id' => 'live-only-model', 'label' => 'Live Only'],
         ]]),
     ]);
@@ -115,8 +115,8 @@ test('the model picker prefers the bridge list for the chat agent', function () 
 
     $models = $component->instance()->availableModelsFor('claude');
     // the bridge's order first, then config's ids it did not list
-    expect(array_column($models, 'id'))->toBe(['', 'claude-opus-5-5', 'live-only-model', 'claude-fable-5-2', 'claude-sonnet-5-5', 'claude-haiku-5-5', 'opus', 'sonnet', 'haiku'])
-        ->and(collect($models)->firstWhere('id', 'claude-opus-5-5')['hint'] ?? null)->toBe('Long-running agentic coding');
+    expect(array_column($models, 'id'))->toBe(['', 'claude-opus-5-6', 'live-only-model', 'claude-fable-5-2', 'claude-sonnet-5-6', 'claude-haiku-5-5', 'opus', 'sonnet', 'haiku'])
+        ->and(collect($models)->firstWhere('id', 'claude-opus-5-6')['hint'] ?? null)->toBe('Long-running agentic coding');
 
     $component->set('model', 'live-only-model')->call('saveSettings')->assertHasNoErrors();
     expect($conversation->fresh()->model)->toBe('live-only-model');
@@ -127,7 +127,7 @@ test('the model picker prefers the bridge list for the chat agent', function () 
 
 test('a Claude subscription gets only the aliases from the bridge, and the full ids stay choosable', function () {
     [$user, $conversation] = pmWithConversation();
-    $conversation->forceFill(['model' => 'claude-opus-5-5'])->save();
+    $conversation->forceFill(['model' => 'claude-opus-5-6'])->save();
     Http::fake(['http://bridge.test:4455/models' => Http::response(['models' => [
         ['id' => '', 'label' => 'Default'], ['id' => 'fable', 'label' => 'fable'], ['id' => 'opus', 'label' => 'opus'],
     ]])]);
@@ -135,12 +135,12 @@ test('a Claude subscription gets only the aliases from the bridge, and the full 
     // only the mode changes: the saved model is still valid
     Livewire::actingAs($user)
         ->test(Chat::class, ['conversation' => $conversation])
-        ->assertSet('model', 'claude-opus-5-5')
+        ->assertSet('model', 'claude-opus-5-6')
         ->set('mode', 'default')
         ->call('saveSettings')
         ->assertHasNoErrors();
 
-    expect($conversation->fresh()->model)->toBe('claude-opus-5-5');
+    expect($conversation->fresh()->model)->toBe('claude-opus-5-6');
 });
 
 test('a model no longer listed anywhere stays valid on the conversation that runs on it, and only there', function () {

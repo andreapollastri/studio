@@ -20,15 +20,16 @@ class AnswerPermission implements ShouldQueue
     /**
      * @param  array<string, string>|null  $answers
      * @param  list<string>|null  $rules  "Always allow": what the running session stops asking for at once
+     * @param  string|null  $mode  a plan approved: the mode its work goes on in
      */
-    public function __construct(public PermissionRequest $request, public bool $allow, public ?string $message = null, public ?array $answers = null, public ?array $rules = null) {}
+    public function __construct(public PermissionRequest $request, public bool $allow, public ?string $message = null, public ?array $answers = null, public ?array $rules = null, public ?string $mode = null) {}
 
     public function handle(): void
     {
         $conversation = $this->request->conversation;
 
         try {
-            (new BridgeClient($conversation->workspace))->answerPermission($this->request, $this->allow, $this->message, $this->answers, $this->rules);
+            (new BridgeClient($conversation->workspace))->answerPermission($this->request, $this->allow, $this->message, $this->answers, $this->rules, $this->mode);
         } catch (BridgeException $e) {
             $conversation->messages()->create([
                 'role' => Message::ROLE_SYSTEM,

@@ -7,8 +7,8 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
- * The pictures of a conversation: the screenshots the agent's browser takes and
- * any image a tool hands back, kept on Studio's private disk next to nothing
+ * The pictures of a conversation: the screenshots the agent's browser takes,
+ * any image a tool hands back and those the person attaches, kept on Studio's private disk next to nothing
  * else, under the conversation's uuid. Only the chat's route serves them, to
  * whoever may see that conversation.
  */
@@ -25,10 +25,21 @@ final class ConversationImages
      */
     public static function store(Conversation $conversation, string $mediaType, string $base64): ?array
     {
-        $extension = self::TYPES[$mediaType] ?? null;
         $bytes = base64_decode($base64, true);
 
-        if ($extension === null || $bytes === false || $bytes === '' || strlen($bytes) > self::MAX_BYTES || ! self::looksLike($extension, $bytes)) {
+        return $bytes === false ? null : self::keep($conversation, $mediaType, $bytes);
+    }
+
+    /**
+     * The same, from the bytes: a picture the person attached to a message.
+     *
+     * @return array{file: string, type: string, bytes: int}|null
+     */
+    public static function keep(Conversation $conversation, string $mediaType, string $bytes): ?array
+    {
+        $extension = self::TYPES[$mediaType] ?? null;
+
+        if ($extension === null || $bytes === '' || strlen($bytes) > self::MAX_BYTES || ! self::looksLike($extension, $bytes)) {
             return null;
         }
 

@@ -4,6 +4,7 @@ namespace App\Bridge;
 
 use App\Accounts\Accounts;
 use App\Actions\Studio\StartTurn;
+use App\Chat\ToolCall;
 use App\Claude\AllowRules;
 use App\Enums\ConversationStatus;
 use App\Enums\PermissionStatus;
@@ -15,31 +16,63 @@ use App\Models\PermissionRequest;
 use App\Models\Workspace;
 use App\Support\ConversationImages;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 /**
  * Turns the bridge's normalised events into rows and broadcasts. The bridge
  * has already flattened Claude Code's stream-json into a handful of kinds;
  * anything it does not recognise arrives as `raw` and is kept, not shown.
+ *
+ * The bridge numbers what it sends and sends a batch again when Studio did not
+ * answer it: an event already written is skipped, so a message, or a result
+ * that starts the next turn, never counts twice.
  */
 final class IngestBridgeEvents
 {
+    /** What only paints the screen while the agent works: broadcast, never stored, and no reason to draw the chat again. */
+    private const FLEETING = ['text_delta', 'thinking_delta', 'tool_input', 'status'];
+
+    /** How long the last number of a bridge's stream is remembered: longer than it goes on trying. */
+    private const REMEMBER_HOURS = 24;
+
     /**
      * @param  array<int, mixed>  $events  as decoded from the request body
+     * @param  string|null  $stream  the run of the bridge these come from: their `seq` only grows within it
      * @return int how many events were applied
      */
-    public function handle(Workspace $workspace, Conversation $conversation, array $events): int
+    public function handle(Workspace $workspace, Conversation $conversation, array $events, ?string $stream = null): int
     {
         $workspace->touchSeen();
+        $events = array_values(array_filter($events, fn ($event) => is_array($event) && isset($event['type'])));
+
+        // text as it is typed comes many times a second: nothing to write, nothing to wait for
+        if (array_diff(array_column($events, 'type'), self::FLEETING) === []) {
+            return $this->apply($conversation, $events, null);
+        }
+
+        // two batches of one conversation (one sent again, or the tail of a bridge that restarted) go one after the other
+        return Cache::lock('bridge.events.'.$conversation->id, 60)->block(10, fn () => $this->apply($conversation->refresh(), $events, $stream));
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $events
+     */
+    private function apply(Conversation $conversation, array $events, ?string $stream): int
+    {
         $applied = 0;
         $kinds = [];
+        $key = $stream === null ? null : 'bridge.seq.'.$conversation->id.'.'.$stream;
+        $last = $key === null ? 0 : (int) Cache::get($key, 0);
 
         foreach ($events as $event) {
-            if (! is_array($event) || ! isset($event['type'])) {
+            $type = (string) $event['type'];
+            $seq = $key === null ? 0 : (int) ($event['seq'] ?? 0);
+
+            if ($seq > 0 && $seq <= $last) {
                 continue;
             }
 
-            $type = (string) $event['type'];
             $applied++;
 
             match ($type) {
@@ -53,17 +86,26 @@ final class IngestBridgeEvents
                 'permission_denied' => $this->denied($conversation, $event),
                 'result' => $this->result($conversation, $event),
                 'error' => $this->error($conversation, $event),
-                'text_delta' => ConversationUpdated::dispatch($conversation->uuid, 'text_delta', ['text' => (string) ($event['text'] ?? '')]),
+                'text_delta', 'thinking_delta' => ConversationUpdated::dispatch($conversation->uuid, $type, ['text' => (string) ($event['text'] ?? '')]),
+                'tool_input' => $this->toolInput($conversation, $event),
                 'status' => $this->status($conversation, $event),
+                'mode' => $this->mode($conversation, $event),
+                'compact' => $this->compacted($conversation, $event),
+                'notice' => $this->notice($conversation, (string) ($event['message'] ?? ''), (string) ($event['level'] ?? 'info')),
                 'plan_usage' => $this->planUsage($conversation, $event),
                 'task' => $this->task($conversation, $event),
                 default => $this->raw($conversation, $event),
             };
 
             $kinds[] = $type;
+
+            // written: noted one by one, so a batch that breaks half way goes on from where it stopped
+            if ($seq > 0 && ! in_array($type, self::FLEETING, true)) {
+                Cache::put($key, $last = $seq, now()->addHours(self::REMEMBER_HOURS));
+            }
         }
 
-        $stored = array_values(array_diff(array_unique($kinds), ['text_delta', 'status']));
+        $stored = array_values(array_diff(array_unique($kinds), self::FLEETING));
 
         if ($stored !== []) {
             ConversationUpdated::dispatch($conversation->uuid, 'messages', ['kinds' => $stored, 'status' => $conversation->refresh()->status->value]);
@@ -90,6 +132,10 @@ final class IngestBridgeEvents
                     default => 'api_key',
                 },
                 'started_at' => now()->toIso8601String(),
+                // what the agent says of itself: its version, the MCP servers it reached, the commands of its own
+                ...(isset($event['version']) ? ['version' => (string) $event['version']] : []),
+                ...(is_array($event['mcp_servers'] ?? null) ? ['mcp_servers' => array_slice($event['mcp_servers'], 0, 50)] : []),
+                ...(is_array($event['commands'] ?? null) ? ['commands' => array_values(array_filter(array_slice($event['commands'], 0, 300), 'is_string'))] : []),
             ],
             'status' => ConversationStatus::Running,
             'last_activity_at' => now(),
@@ -116,7 +162,101 @@ final class IngestBridgeEvents
             return;
         }
 
-        ConversationUpdated::dispatch($conversation->uuid, 'status', ['status' => $status]);
+        $about = match ($status) {
+            'tool_progress' => ['tool_use_id' => (string) ($event['tool_use_id'] ?? ''), 'elapsed' => (int) ($event['elapsed_s'] ?? 0)],
+            'api_retry' => ['message' => $this->retrying($event), 'delay' => (int) ($event['delay_ms'] ?? 0)],
+            'compacting' => ['message' => __('Summarising the conversation to make room…')],
+            default => [],
+        };
+
+        ConversationUpdated::dispatch($conversation->uuid, 'status', ['status' => $status, ...$about]);
+    }
+
+    /**
+     * The provider did not take the request and the agent tries again by itself: why, in words.
+     *
+     * @param  array<string, mixed>  $event
+     */
+    private function retrying(array $event): string
+    {
+        $why = match (true) {
+            (int) ($event['error_status'] ?? 0) === 529, ($event['error'] ?? null) === 'overloaded' => __('The provider is overloaded'),
+            (int) ($event['error_status'] ?? 0) === 429, ($event['error'] ?? null) === 'rate_limit' => __('The provider asks to slow down'),
+            (int) ($event['error_status'] ?? 0) >= 500 => __('The provider answered with an error'),
+            default => __('The provider does not answer'),
+        };
+
+        return __(':why: trying again (:attempt of :max)…', ['why' => $why, 'attempt' => (int) ($event['attempt'] ?? 1), 'max' => (int) ($event['max_retries'] ?? 1)]);
+    }
+
+    /**
+     * The call the agent is writing: its file, its command, as far as it is known.
+     *
+     * @param  array<string, mixed>  $event
+     */
+    private function toolInput(Conversation $conversation, array $event): void
+    {
+        $call = ToolCall::about((string) ($event['name'] ?? 'tool'), [], $conversation->root());
+        $subject = $call->relative((string) ($event['subject'] ?? ''));
+
+        ConversationUpdated::dispatch($conversation->uuid, 'tool_input', [
+            'id' => (string) ($event['id'] ?? ''),
+            'label' => $call->doing(),
+            'subject' => Str::limit($subject, 160),
+            'lines' => (int) ($event['lines'] ?? 0),
+        ]);
+    }
+
+    /**
+     * The mode the agent runs in now: it entered plan mode by itself, a plan was approved, or it was
+     * changed from the chat. The next turn starts in it too.
+     *
+     * @param  array<string, mixed>  $event
+     */
+    private function mode(Conversation $conversation, array $event): void
+    {
+        $mode = (string) ($event['permission_mode'] ?? '');
+
+        if ($mode !== $conversation->permission_mode && array_key_exists($mode, (array) config('studio.modes', []))) {
+            $conversation->forceFill(['permission_mode' => $mode])->save();
+        }
+    }
+
+    /**
+     * The conversation was summarised to make room: the chat marks where.
+     *
+     * @param  array<string, mixed>  $event
+     */
+    private function compacted(Conversation $conversation, array $event): void
+    {
+        $before = is_numeric($event['pre_tokens'] ?? null) ? (int) $event['pre_tokens'] : null;
+        $after = is_numeric($event['post_tokens'] ?? null) ? (int) $event['post_tokens'] : null;
+
+        $conversation->messages()->create([
+            'role' => Message::ROLE_SYSTEM,
+            'kind' => Message::KIND_NOTICE,
+            'content' => ($event['trigger'] ?? 'auto') === 'manual' ? __('Conversation compacted') : __('Conversation compacted to make room'),
+            'payload' => ['level' => 'compact', 'before' => $before, 'after' => $after],
+        ]);
+
+        if ($after !== null && is_array($conversation->last_result)) {
+            $conversation->forceFill(['last_result' => [...$conversation->last_result, 'context_tokens' => $after]])->save();
+        }
+    }
+
+    /** What the agent's program says to the person: the answer of a command of its own, a warning. */
+    private function notice(Conversation $conversation, string $message, string $level): void
+    {
+        if (trim($message) === '') {
+            return;
+        }
+
+        $conversation->messages()->create([
+            'role' => Message::ROLE_SYSTEM,
+            'kind' => Message::KIND_NOTICE,
+            'content' => Str::limit(trim($message), 8000),
+            'payload' => ['level' => in_array($level, ['info', 'warning', 'error'], true) ? $level : 'info'],
+        ]);
     }
 
     /**
@@ -237,10 +377,28 @@ final class IngestBridgeEvents
             'kind' => $kind,
             'content' => $text,
             'agent_uuid' => $event['uuid'] ?? null,
-            'payload' => array_filter(['message_id' => $event['message_id'] ?? null, 'parent_tool_use_id' => $event['parent_tool_use_id'] ?? null]),
+            'payload' => array_filter([
+                'message_id' => $event['message_id'] ?? null,
+                'parent_tool_use_id' => $event['parent_tool_use_id'] ?? null,
+                // how long it thought, when the agent says it
+                'duration_ms' => is_numeric($event['duration_ms'] ?? null) ? (int) $event['duration_ms'] : null,
+            ]),
         ]);
 
-        $conversation->setStatus(ConversationStatus::Running);
+        $this->working($conversation, $event);
+    }
+
+    /**
+     * The agent is at work. A subagent in the background is not the conversation: the person may
+     * write while it goes on, so what it does leaves a turn that ended as it is.
+     *
+     * @param  array<string, mixed>  $event
+     */
+    private function working(Conversation $conversation, array $event): void
+    {
+        $background = filled($event['parent_tool_use_id'] ?? null) && ! $conversation->isBusy();
+
+        $conversation->setStatus($background ? $conversation->status : ConversationStatus::Running);
     }
 
     /**
@@ -263,7 +421,7 @@ final class IngestBridgeEvents
             ],
         ]);
 
-        $conversation->setStatus(ConversationStatus::Running);
+        $this->working($conversation, $event);
     }
 
     /**
@@ -282,6 +440,13 @@ final class IngestBridgeEvents
                 'is_error' => (bool) ($event['is_error'] ?? false),
                 'parent_tool_use_id' => $event['parent_tool_use_id'] ?? null,
                 'images' => $this->images($conversation, $event['images'] ?? null),
+                // an edit: its hunks with the file's own line numbers, and how many lines came and went
+                'patch' => is_array($event['patch'] ?? null) ? $event['patch'] : null,
+                'patch_cut' => ($event['patch_cut'] ?? false) ? true : null,
+                'lines' => is_array($event['lines'] ?? null) ? ['added' => (int) ($event['lines']['added'] ?? 0), 'removed' => (int) ($event['lines']['removed'] ?? 0)] : null,
+                'created' => ($event['created'] ?? false) ? true : null,
+                'interrupted' => ($event['interrupted'] ?? false) ? true : null,
+                'task_ref' => is_string($event['task_ref'] ?? null) ? $event['task_ref'] : null,
             ], fn ($value) => $value !== null && $value !== []),
         ]);
     }
@@ -318,8 +483,9 @@ final class IngestBridgeEvents
     }
 
     /**
-     * A subagent (or a background command) started or ended: kept on the tool call that
-     * started it, which the chat draws as the agent's card.
+     * A subagent (or a background command) started, went on or ended: kept on the tool call that
+     * started it, which the chat draws as the agent's card. One in the background reports here, in
+     * its summary: what its call answered was only that it had started.
      *
      * @param  array<string, mixed>  $event
      */
@@ -338,8 +504,16 @@ final class IngestBridgeEvents
             'id' => $event['task_id'] ?? null,
             'status' => $event['status'] ?? null,
             'summary' => $event['summary'] ?? null,
-            ($event['phase'] ?? '') === 'finished' ? 'finished_at' : 'started_at' => now()->toIso8601String(),
-        ], fn ($value) => $value !== null);
+            'report' => ($event['report'] ?? false) ? true : null,
+            'background' => ($event['background'] ?? false) ? true : null,
+            'last_tool' => $event['last_tool'] ?? null,
+            'usage' => is_array($event['usage'] ?? null) ? $event['usage'] : null,
+            ...match ($event['phase'] ?? '') {
+                'finished' => ['finished_at' => now()->toIso8601String()],
+                'progress' => [],
+                default => ['started_at' => now()->toIso8601String()],
+            },
+        ], fn ($value) => $value !== null) + (array) ($payload['task'] ?? []);
 
         $call->forceFill(['payload' => $payload])->save();
     }
@@ -409,6 +583,8 @@ final class IngestBridgeEvents
             unset($runtime['notice']);
         }
 
+        $previous = (array) $conversation->last_result;
+
         $conversation->forceFill([
             'agent_session_id' => $event['session_id'] ?? $conversation->agent_session_id,
             'status' => $isError ? ConversationStatus::Failed : ConversationStatus::Idle,
@@ -419,7 +595,9 @@ final class IngestBridgeEvents
                 'num_turns' => $event['num_turns'] ?? null,
                 'total_cost_usd' => $event['total_cost_usd'] ?? null,
                 'usage' => $event['usage'] ?? null,
-                'context_window' => $event['context_window'] ?? null,
+                'context_window' => $event['context_window'] ?? $previous['context_window'] ?? null,
+                // how full the conversation is, not what the turn read: that is counted once per step
+                'context_tokens' => $event['context_tokens'] ?? $previous['context_tokens'] ?? null,
             ],
             'last_activity_at' => now(),
         ])->save();

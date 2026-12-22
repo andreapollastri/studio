@@ -34,7 +34,7 @@
         @if ($filesMounted)
             {{-- Mounted on first use and kept, hidden, so open editor tabs survive switching panes. --}}
             <div @class(['absolute inset-0', 'hidden' => $tab !== 'files'])>
-                <livewire:studio.files :workspace="$workspace" :sandbox="$sandbox" :key="'files-'.$workspace->id.'-'.$sandbox" />
+                <livewire:studio.files :workspace="$workspace" :sandbox="$sandbox" :opens="$openPath" :key="'files-'.$workspace->id.'-'.$sandbox" />
             </div>
         @endif
         @if ($dbMounted && $canUseTerminal)

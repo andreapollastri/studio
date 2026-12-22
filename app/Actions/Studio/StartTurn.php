@@ -3,6 +3,8 @@
 namespace App\Actions\Studio;
 
 use App\Agents\Agent;
+use App\Bridge\BridgeClient;
+use App\Bridge\BridgeException;
 use App\Enums\ConversationStatus;
 use App\Events\ConversationUpdated;
 use App\Inference\Inference;
@@ -20,16 +22,20 @@ use InvalidArgumentException;
  *
  * While a turn still runs, a further message is kept as the conversation's
  * follow-up and started automatically when the turn ends (one at a time on
- * the agent; Studio holds the next one).
+ * the agent; Studio holds the next one). Claude Code can also be told something
+ * without waiting (steer): it reads the message at its next step.
+ *
+ * @phpstan-type Attached array{name: string, kept: string, bytes: int, image: bool, file?: string}
  */
 final class StartTurn
 {
     /**
+     * @param  list<Attached>  $files  what the person attached, already in the workspace (see AttachesFiles)
      * @return Message|null the user message when a turn started; null when the text was queued as a follow-up
      */
-    public function handle(Conversation $conversation, string $text): ?Message
+    public function handle(Conversation $conversation, string $text, array $files = []): ?Message
     {
-        $text = trim($text);
+        $text = $this->words($text, $files);
 
         if ($text === '') {
             throw new InvalidArgumentException(__('The message is empty.'));
@@ -50,7 +56,7 @@ final class StartTurn
 
         // One turn at a time on the agent: keep the next message here and send it when free.
         if ($conversation->isBusy()) {
-            if ($this->queue($conversation, $text)) {
+            if ($this->queue($conversation, $text, files: $files)) {
                 return null;
             }
 
@@ -58,13 +64,59 @@ final class StartTurn
             $conversation->refresh();
 
             if ($conversation->isBusy()) {
-                $this->queue($conversation, $text, force: true);
+                $this->queue($conversation, $text, force: true, files: $files);
 
                 return null;
             }
         }
 
-        return $this->begin($conversation, $text);
+        return $this->begin($conversation, $text, $files);
+    }
+
+    /**
+     * One more message for the turn that runs: Claude Code reads it between two steps and takes it
+     * into account, where a queued one waits for the end. False when nothing runs any more, or the
+     * agent takes one message at a time: the caller queues it, or starts a turn with it.
+     *
+     * @param  list<Attached>  $files
+     */
+    public function steer(Conversation $conversation, string $text, array $files = []): bool
+    {
+        $text = $this->words($text, $files);
+
+        if ($text === '' || $conversation->status !== ConversationStatus::Running || $conversation->runsOn() !== Agent::Claude) {
+            return false;
+        }
+
+        $uuid = (string) Str::uuid();
+
+        try {
+            (new BridgeClient($conversation->workspace))->steer($conversation, $text, $uuid, array_column($files, 'kept'));
+        } catch (BridgeException $e) {
+            // 409: the turn ended meanwhile; 404: a bridge that does not know this yet, or the conversation
+            if (in_array($e->getCode(), [404, 409, 422], true)) {
+                return false;
+            }
+
+            throw $e;
+        }
+
+        $this->record($conversation, $text, $uuid, $files, ['steered' => true]);
+        ConversationUpdated::dispatch($conversation->uuid, 'messages', ['kinds' => ['user'], 'status' => $conversation->status->value]);
+
+        return true;
+    }
+
+    /**
+     * Files with no words are a message too.
+     *
+     * @param  list<Attached>  $files
+     */
+    private function words(string $text, array $files): string
+    {
+        $text = trim($text);
+
+        return $text === '' && $files !== [] ? __('See the attached files.') : $text;
     }
 
     /**
@@ -88,10 +140,12 @@ final class StartTurn
      * Add the text to the waiting follow-up: a second message while the turn runs goes after the
      * first, it does not replace it. Compare-and-set on what was read, so a follow-up the ending
      * turn takes meanwhile is not written back (and sent twice). False when the queue moved.
+     *
+     * @param  list<Attached>  $files
      */
-    public function queue(Conversation $conversation, string $text, bool $force = false): bool
+    public function queue(Conversation $conversation, string $text, bool $force = false, array $files = []): bool
     {
-        $text = trim($text);
+        $text = $this->words($text, $files);
         $before = $conversation->getRawOriginal('follow_up');
         $waiting = trim((string) $before);
         $next = $waiting === '' ? $text : $waiting."\n\n".$text;
@@ -102,12 +156,14 @@ final class StartTurn
             $before === null ? $query->whereNull('follow_up') : $query->where('follow_up', $before);
         }
 
-        if ($query->update(['follow_up' => $next]) !== 1) {
+        $files = [...($waiting === '' ? [] : ($conversation->follow_up_files ?? [])), ...$files];
+
+        if ($query->update(['follow_up' => $next, 'follow_up_files' => $files === [] ? null : json_encode($files)]) !== 1) {
             return false;
         }
 
-        $conversation->follow_up = $next;
-        $conversation->syncOriginalAttribute('follow_up');
+        $conversation->forceFill(['follow_up' => $next, 'follow_up_files' => $files === [] ? null : $files]);
+        $conversation->syncOriginalAttributes(['follow_up', 'follow_up_files']);
 
         return true;
     }
@@ -128,25 +184,52 @@ final class StartTurn
             return null;
         }
 
-        $taken = Conversation::query()->whereKey($conversation->getKey())->where('follow_up', $waiting)->update(['follow_up' => null]);
+        $files = $conversation->follow_up_files ?? [];
 
-        if ($taken !== 1) {
+        if (! $this->take($conversation, $waiting)) {
             return null;
         }
 
-        $conversation->follow_up = null;
-        $conversation->syncOriginalAttribute('follow_up');
-
-        return $this->begin($conversation, $text);
+        return $this->begin($conversation, $text, $files);
     }
 
-    private function begin(Conversation $conversation, string $text): Message
+    /** The waiting message leaves the queue, once: false when another request took it first. */
+    public function take(Conversation $conversation, ?string $waiting): bool
     {
-        $message = $conversation->messages()->create([
+        if ($waiting === null || Conversation::query()->whereKey($conversation->getKey())->where('follow_up', $waiting)->update(['follow_up' => null, 'follow_up_files' => null]) !== 1) {
+            return false;
+        }
+
+        $conversation->forceFill(['follow_up' => null, 'follow_up_files' => null]);
+        $conversation->syncOriginalAttributes(['follow_up', 'follow_up_files']);
+
+        return true;
+    }
+
+    /**
+     * @param  list<Attached>  $files
+     * @param  array<string, mixed>  $more
+     */
+    private function record(Conversation $conversation, string $text, string $uuid, array $files, array $more = []): Message
+    {
+        $payload = [...($files === [] ? [] : ['attachments' => $files]), ...$more];
+
+        return $conversation->messages()->create([
             'role' => Message::ROLE_USER,
             'kind' => Message::KIND_TEXT,
             'content' => $text,
+            // Claude Code files its checkpoints of the working tree under this name (see SteersTheAgent::rewind)
+            'agent_uuid' => $uuid,
+            'payload' => $payload === [] ? null : $payload,
         ]);
+    }
+
+    /**
+     * @param  list<Attached>  $files
+     */
+    private function begin(Conversation $conversation, string $text, array $files = []): Message
+    {
+        $message = $this->record($conversation, $text, (string) Str::uuid(), $files);
 
         if (blank($conversation->title)) {
             $conversation->title = Str::limit(Str::of($text)->replaceMatches('/^\/[a-z0-9-]+\s*/i', '')->trim()->toString() ?: $text, 60, '…');
@@ -154,7 +237,7 @@ final class StartTurn
 
         $conversation->setStatus(ConversationStatus::Running);
 
-        SendTurn::dispatchAfterResponse($conversation, $text);
+        SendTurn::dispatchAfterResponse($conversation, $text, $message->agent_uuid, array_column($files, 'kept'));
 
         ConversationUpdated::dispatch($conversation->uuid, 'messages', ['kinds' => ['user'], 'status' => ConversationStatus::Running->value]);
 

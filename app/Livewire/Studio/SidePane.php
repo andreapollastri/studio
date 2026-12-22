@@ -137,6 +137,10 @@ class SidePane extends Component
     /** The Files tab mounts on first use and then stays alive, hidden, so open editors survive tab switches. */
     public bool $filesMounted = false;
 
+    /** The file the Files tab opens with, when the chat asked for one before it was there. */
+    #[Locked]
+    public ?string $openPath = null;
+
     /**
      * The terminal is a shell in the workspace (local), on the project's own site (develop: the deploy
      * branch's, not the person's preview), or opens the project's SSH hosts (remote).
@@ -193,6 +197,33 @@ class SidePane extends Component
         if ($this->tab === 'changes') {
             $this->loadChangesView();
         }
+    }
+
+    /** A file named in the chat, opened in the Files tab. */
+    #[On('studio-open-file')]
+    public function openInFiles(string $path): void
+    {
+        $there = $this->filesMounted;
+        $this->openPath = $path;
+        $this->setTab('files');
+
+        if ($this->tab !== 'files') {
+            return;
+        }
+
+        if ($there) {
+            $this->dispatch('files-open-path', path: $path)->to(Files::class);
+        }
+
+        $this->dispatch('studio-view', view: 'pane');
+    }
+
+    /** What the turn changed, from the end of it in the chat. */
+    #[On('studio-open-changes')]
+    public function openChanges(): void
+    {
+        $this->setTab('changes');
+        $this->dispatch('studio-view', view: 'pane');
     }
 
     /** The workspace started or stopped: the preview, the terminal and the files follow. */
