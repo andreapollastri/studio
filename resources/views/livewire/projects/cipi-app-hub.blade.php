@@ -16,7 +16,8 @@
                     <flux:badge size="sm" :color="$summary['status']['color']">{{ $summary['status']['label'] }}</flux:badge>
                 @endif
                 @if (! empty($details['env']))<flux:badge size="sm" color="zinc">{{ $details['env'] }}</flux:badge>@endif
-                @if (! empty($details['type']))<flux:badge size="sm">{{ $details['type'] }}</flux:badge>@endif
+                @if (! empty($details['type']) || ! empty($details['kind']))<flux:badge size="sm">{{ $this->kind() }}</flux:badge>@endif
+                @if (! empty($details['preview_of']))<flux:badge size="sm" color="purple">{{ __('preview of :app', ['app' => $details['preview_of']]) }}</flux:badge>@endif
             </div>
             <div class="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-500">
                 @if (! empty($details['domain']))
@@ -87,6 +88,7 @@
                 @if (in_array($job['status'], ['pending', 'running'], true))<flux:icon.loading class="size-4" />@endif
                 <span class="font-medium">{{ $job['label'] }}</span>
                 <span class="text-zinc-500">· {{ __($job['status']) }}</span>
+                @if ($jobsAfter !== [])<span class="text-xs text-zinc-500">· {{ __('then: :jobs', ['jobs' => implode(', ', array_column($jobsAfter, 'label'))]) }}</span>@endif
                 <flux:spacer />
                 @unless (in_array($job['status'], ['pending', 'running'], true))
                     <flux:button size="xs" variant="ghost" icon="x-mark" wire:click="closeJob" :aria-label="__('Close')" />
@@ -116,15 +118,16 @@
     @endif
 
     {{-- Tabs --}}
-    <div class="flex gap-1 overflow-x-auto border-b border-zinc-200 dark:border-zinc-700">
+    {{-- more of them than a small screen has room for: the open one is brought into view --}}
+    <div class="relative flex gap-1 overflow-x-auto border-b border-zinc-200 dark:border-zinc-700" x-data x-init="$nextTick(() => { const open = $el.querySelector('[aria-current]'); if (open && open.offsetLeft + open.offsetWidth > $el.clientWidth) $el.scrollLeft = open.offsetLeft - 24 })">
         @foreach ($tabs as $key)
-            <button type="button" wire:click="setTab('{{ $key }}')" @class([
+            <button type="button" wire:click="setTab('{{ $key }}')" @if ($tab === $key) aria-current="true" @endif @class([
                 '-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-sm whitespace-nowrap transition',
                 'border-zinc-900 font-medium text-zinc-900 dark:border-white dark:text-white' => $tab === $key,
                 'border-transparent text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200' => $tab !== $key,
             ])>
-                <flux:icon :name="['deploys' => 'rocket-launch', 'logs' => 'document-text', 'env' => 'variable', 'yml' => 'document-check', 'database' => 'circle-stack', 'agent' => 'cpu-chip', 'actions' => 'bolt'][$key]" variant="micro" class="size-4 opacity-80" />
-                {{ ['deploys' => __('Releases'), 'logs' => __('Logs'), 'env' => __('.env'), 'yml' => __('cipi.yml'), 'database' => __('Database'), 'agent' => __('Agent & access'), 'actions' => __('All actions')][$key] }}
+                <flux:icon :name="['deploys' => 'rocket-launch', 'health' => 'heart', 'logs' => 'document-text', 'env' => 'variable', 'yml' => 'document-check', 'git' => 'code-bracket-square', 'performance' => 'bolt', 'security' => 'shield-check', 'database' => 'circle-stack', 'agent' => 'cpu-chip', 'actions' => 'squares-2x2'][$key]" variant="micro" class="size-4 opacity-80" />
+                {{ ['deploys' => __('Releases'), 'health' => __('Health'), 'logs' => __('Logs'), 'env' => __('.env'), 'yml' => __('cipi.yml'), 'git' => __('Git & previews'), 'performance' => __('Performance'), 'security' => __('Security'), 'database' => __('Database'), 'agent' => __('Agent & access'), 'actions' => __('All actions')][$key] }}
             </button>
         @endforeach
     </div>
@@ -145,7 +148,7 @@
                         @endif
                     </div>
                     @if ($releases === null)
-                        <div class="p-4 text-sm text-zinc-500">{{ __('Your role does not see the releases.') }}</div>
+                        <div class="p-4 text-sm text-zinc-500">{{ $this->can('releases') || $this->can('audit') || $this->can('deploy') || $this->can('rollback') ? __('The Cipi agent lists the releases on disk, and this app does not have it on. The deploys are below.') : __('Your role does not see the releases.') }}</div>
                     @elseif (isset($releases['error']))
                         <div class="p-4 text-sm text-zinc-500">{{ $releases['error'] }}</div>
                     @elseif ($releases['releases'] === [])
@@ -184,6 +187,7 @@
                                     <li class="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2 text-sm">
                                         <flux:badge size="sm" :color="match ((string) $label) { 'published', 'ok', 'deploy' => 'green', 'failed', 'fail' => 'red', 'rollback' => 'amber', default => 'zinc' }">{{ $label }}</flux:badge>
                                         <span class="font-mono text-xs">#{{ $record['release'] ?? '?' }}@if (! empty($record['commit']) || ! empty($record['branch'])) · {{ substr((string) ($record['commit'] ?? $record['branch']), 0, 10) }}@endif</span>
+                                        @if (! empty($record['subject']))<span class="max-w-80 min-w-0 truncate" title="{{ $record['subject'] }}">{{ $record['subject'] }}</span>@endif
                                         <span class="text-xs text-zinc-500">{{ collect([$record['operator'] ?? null, data_get($record, 'claimed.actor'), $record['trigger'] ?? null, isset($record['duration']) ? $record['duration'].'s' : null])->filter()->implode(' · ') }}</span>
                                         <flux:spacer />
                                         <span class="text-xs text-zinc-500" title="{{ $when }}">{{ $when ? \Illuminate\Support\Carbon::parse($when)->diffForHumans() : '' }}</span>
@@ -228,7 +232,9 @@
         <div class="space-y-3" @if ($logFollow) wire:poll.10s @endif>
             <div class="flex flex-wrap items-end gap-2">
                 <flux:select wire:model.live="logType" size="sm" class="w-40" :label="__('Log')">
-                    @foreach (['laravel' => 'Laravel', 'nginx' => 'nginx', 'php' => 'PHP-FPM', 'worker' => __('Workers'), 'deploy' => __('Deploy'), 'all' => __('All')] as $value => $label)
+                    {{-- the logs the server says this app has, and the one that is open --}}
+                    @php($types = array_filter(\App\Infrastructure\Cipi\CipiApp::logLabels(), fn ($value) => $value === 'all' || $value === $logType || in_array($value, $logs['available_types'] ?? [], true), ARRAY_FILTER_USE_KEY))
+                    @foreach (count($types) > 2 ? $types : array_intersect_key(\App\Infrastructure\Cipi\CipiApp::logLabels(), array_flip([$logType, 'nginx', 'php', 'worker', 'deploy', 'all'])) as $value => $label)
                         <flux:select.option value="{{ $value }}">{{ $label }}</flux:select.option>
                     @endforeach
                 </flux:select>
@@ -268,9 +274,20 @@
     {{-- ===================================================== .env --}}
     @if ($tab === 'env')
         @php($env = $this->env)
-        <div class="grid gap-5 lg:grid-cols-[1fr_22rem]">
-            <div class="min-w-0">
-                @if (! $this->can('env'))
+        <div @class(['grid gap-5', 'lg:grid-cols-[1fr_22rem]' => $envText === null])>
+            <div class="min-w-0 space-y-3">
+                @if ($this->can('env') && $this->can('env-set') && $envText === null)
+                    <flux:button size="sm" variant="ghost" icon="document-text" wire:click="openEnvText">{{ __('Edit the whole file') }}</flux:button>
+                @endif
+                @if ($envText !== null)
+                    <form wire:submit="saveEnvText" class="space-y-3">
+                        <flux:textarea wire:model="envText" rows="24" class="font-mono text-xs" :label="__('The .env as it is on the server')" :description:trailing="__('Comments and the order of the lines stay as you write them. It replaces the whole file.')" spellcheck="false" />
+                        <div class="flex gap-2">
+                            <flux:button type="submit" size="sm" variant="primary" wire:confirm="{{ __('Replace the .env of :app with this text?', ['app' => $item->label]) }}">{{ __('Save to the server') }}</flux:button>
+                            <flux:button size="sm" variant="ghost" wire:click="closeEnvText">{{ __('Cancel') }}</flux:button>
+                        </div>
+                    </form>
+                @elseif (! $this->can('env'))
                     <flux:text>{{ __('Your role changes the .env without reading it.') }}</flux:text>
                 @elseif (isset($env['error']) && count($env) === 1)
                     <flux:callout variant="danger" icon="exclamation-triangle"><flux:callout.text>{{ $env['error'] }}</flux:callout.text></flux:callout>
@@ -308,7 +325,7 @@
                     </div>
                 @endif
             </div>
-            @if ($this->can('env-set'))
+            @if ($this->can('env-set') && $envText === null)
                 <form wire:submit="saveEnv" class="space-y-3 self-start rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
                     <flux:heading size="sm">{{ __('Change the .env') }}</flux:heading>
                     <flux:textarea wire:model="envSet" rows="6" class="font-mono text-xs" :label="__('Set')" placeholder="APP_DEBUG=false&#10;MAIL_FROM_ADDRESS=hello@example.com" :description:trailing="__('KEY=value, one per line; existing keys are replaced.')" />
@@ -467,6 +484,10 @@
                 </div>
             @endif
         </div>
+
+        @foreach ($this->cards('database') as $card)
+            <livewire:dynamic-component :is="'projects.cipi.'.$card" :resource="$item->uuid" :key="$card.'-'.$item->uuid" />
+        @endforeach
 
         @if ($this->can('anonymizer-config') || $this->can('anonymizer-audit'))
             <div class="space-y-4 rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
@@ -658,6 +679,26 @@
                     <flux:button type="submit" size="sm" icon="plus">{{ __('Add to the project') }}</flux:button>
                 </form>
             @endif
+        </div>
+    @endif
+
+    {{-- ===================================================== what recent servers add: a card each, read when it is seen --}}
+    @if (in_array($tab, ['health', 'git'], true))
+        <div class="space-y-5" wire:key="cards-{{ $tab }}">
+            @foreach ($this->cards($tab) as $card)
+                <livewire:dynamic-component :is="'projects.cipi.'.$card" :resource="$item->uuid" :key="$card.'-'.$item->uuid" />
+            @endforeach
+        </div>
+    @elseif (in_array($tab, ['performance', 'security'], true))
+        {{-- two columns of their own, so a short card leaves no hole beside a tall one --}}
+        <div class="grid items-start gap-5 lg:grid-cols-2" wire:key="cards-{{ $tab }}">
+            @foreach (collect($this->cards($tab))->groupBy(fn ($card, $index) => $index % 2) as $column)
+                <div class="min-w-0 space-y-5" wire:key="cards-{{ $tab }}-{{ $loop->index }}">
+                    @foreach ($column as $card)
+                        <livewire:dynamic-component :is="'projects.cipi.'.$card" :resource="$item->uuid" :key="$card.'-'.$item->uuid" />
+                    @endforeach
+                </div>
+            @endforeach
         </div>
     @endif
 

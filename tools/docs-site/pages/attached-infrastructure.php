@@ -38,7 +38,7 @@ return [
     <em>Sees it</em>, who <em>Acts on it</em> and how many actions are handed over; <em>Who sees and does what</em>
     changes it, or detaches it. <em>Attach</em> picks a row of any account from there.</dd></dl>
   <dl><dt>The overview</dt><dd>The tab opens on a card for each thing attached, read after the page: a Cipi app's
-    release, load, disk and agent, a zone's records and nameservers, a Boogle project's open exceptions, a Hackly
+    release, last commit, load, disk and agent, a zone's records and nameservers, a Boogle project's open exceptions, a Hackly
     target's findings, a bucket's size, any other row's columns, with what needs attention. Under them, the MCP
     servers your chats get from them, the project's SSH hosts and its backups.</dd></dl>
   <dl><dt>Logged</dt><dd>Every action is written to Studio's log, as on a connector's page, with who did it and the
