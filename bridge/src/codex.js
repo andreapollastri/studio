@@ -2,6 +2,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync }
 import { isAbsolute, join, relative } from 'node:path';
 import { BridgeError } from './errors.js';
 import { BROWSER_READ_TOOLS, BROWSER_SERVER } from './browser.js';
+import { stackLines } from './stack.js';
 
 /**
  * Codex, OpenAI's open-source command line, drives two of Studio's agents:
@@ -635,10 +636,11 @@ export function codexReason(message, { local = false } = {}) {
  *
  * @param {{browser?: {url: string}|null, sandbox?: {branch: string|null, dir: string}|null}} context
  */
-export function codexPrompt({ browser = null, sandbox = null } = {}) {
+export function codexPrompt({ browser = null, sandbox = null, stack = null } = {}) {
   const lines = [
     'You are running inside Studio, a web app where the person follows this conversation, the preview of the app and its git changes.',
     'You cannot ask a question in the middle of a turn: when something is unclear, take the most reasonable reading, say what you assumed, and ask at the end of your answer if it matters.',
+    ...stackLines(stack),
     'The skills of this project are folders with a SKILL.md (`.larapilot/skills`, `.claude/skills`, `.agents/skills`). When the person names one, read its SKILL.md first and follow it.',
   ];
 

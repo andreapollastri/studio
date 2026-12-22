@@ -34,12 +34,14 @@ final class ProjectSites
                 $project->forceFill(['site_status' => SiteStatus::Ready, 'larapilot_api_token' => $project->larapilot_api_token ?: Str::random(40)])->save();
             } else {
                 if ($project->needsBootstrap()) {
-                    // A repository Studio just created on the git provider: fill it with the latest
-                    // Laravel, Laravel Boost and Larapilot, push, then provision it like any other.
+                    // A repository Studio just created on the git provider: fill it with a new app of
+                    // the kind chosen (Laravel comes with Boost and Larapilot), push, then provision it
+                    // like any other.
                     $this->admin->run('project-bootstrap', [$project->slug], [
                         'repo_url' => $project->repo_url,
                         'branch' => $project->default_branch,
                         'php_version' => $project->php_version,
+                        'framework' => $project->framework->value ?? '',
                         ...$this->gitInput($git),
                         // the first commit carries the identity of the account the repository was created with
                         'git_name' => $git->name(),
@@ -53,14 +55,13 @@ final class ProjectSites
                     'repo_url' => $project->repo_url,
                     'branch' => $project->default_branch,
                     'php_version' => $project->php_version,
-                    'db_engine' => $project->db_engine,
                     'site_host' => $project->siteHost(),
                     'site_aliases' => implode(' ', $project->siteAliases()),
                     ...$this->gitInput($git),
                     ...$project->serviceInput(),
                 ]);
 
-                $project->forceFill([
+                $project->learn($result)->forceFill([
                     'site_status' => SiteStatus::Ready,
                     'larapilot_api_token' => $result['larapilot_api_token'] ?? $project->larapilot_api_token,
                     'deployed_sha' => $result['sha'] ?? null,
@@ -99,10 +100,13 @@ final class ProjectSites
             $result = $this->admin->run('project-deploy', [$project->slug], [
                 'branch' => $project->default_branch,
                 'php_version' => $project->php_version,
+                // a repository that commits its own .env gets this server's settings back after each deploy
+                'site_host' => $project->siteHost(),
                 ...$this->gitInput($git),
+                ...$project->stackInput(),
             ]);
 
-            $project->forceFill([
+            $project->learn($result)->forceFill([
                 'site_status' => SiteStatus::Ready,
                 'deployed_sha' => $result['sha'] ?? $project->deployed_sha,
                 'deployed_at' => now(),
@@ -121,13 +125,13 @@ final class ProjectSites
 
         if ($project->site_status !== SiteStatus::New) {
             try {
-                $this->admin->run('project-configure', [$project->slug], [
+                $result = $this->admin->run('project-configure', [$project->slug], [
                     'php_version' => $project->php_version,
                     'site_host' => $project->siteHost(),
                     'site_aliases' => implode(' ', $project->siteAliases()),
                     ...$project->serviceInput(),
                 ]);
-                $project->forceFill(['last_error' => null])->save();
+                $project->learn($result)->forceFill(['last_error' => null])->save();
             } catch (ServerException $e) {
                 $project->forceFill(['last_error' => Str::limit($e->getMessage(), 1000)])->save();
             }

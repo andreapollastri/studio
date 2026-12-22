@@ -41,7 +41,6 @@ final class NativeDriver implements WorkspaceDriver
                 'repo_url' => $project->repo_url,
                 'branch' => $project->default_branch,
                 'php_version' => $project->php_version,
-                'db_engine' => $project->db_engine,
                 'preview_host' => $project->previewHostFor($user),
                 'bridge_port' => $workspace->bridgePort(),
                 'bridge_token' => $bridgeToken,
@@ -49,6 +48,8 @@ final class NativeDriver implements WorkspaceDriver
                 ...$this->credentials($workspace),
             ]);
 
+            // a workspace may come before the site: what the server read of the repository is the project's
+            $project->learn($result)->save();
             $workspace->forceFill([
                 'status' => WorkspaceStatus::Running,
                 'app_url' => (string) ($result['app_url'] ?? 'https://'.$project->previewHostFor($user)),

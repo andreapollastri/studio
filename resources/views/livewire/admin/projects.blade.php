@@ -2,7 +2,7 @@
     <div class="flex items-start justify-between gap-4 max-sm:flex-col max-sm:gap-3">
         <div>
             <flux:heading size="xl">{{ __('Projects') }}</flux:heading>
-            <flux:text class="mt-1">{{ __('A project is a repository with Larapilot, on any git host. Its deploy branch runs at :host; every member gets a workspace and a preview of their own, and works with their own accounts. Who is on it, with which role, and what they see of the infrastructure is set in its Settings.', ['host' => '<key>.'.$domain]) }}</flux:text>
+            <flux:text class="mt-1">{{ __('A project is a PHP application in a git repository, on any git host: Laravel, Symfony, WordPress or any other. Its deploy branch runs at :host; every member gets a workspace and a preview of their own, and works with their own accounts. Who is on it, with which role, and what they see of the infrastructure is set in its Settings.', ['host' => '<key>.'.$domain]) }}</flux:text>
         </div>
         <flux:button icon="plus" variant="primary" wire:click="create">{{ __('New project') }}</flux:button>
     </div>
@@ -40,7 +40,7 @@
                         <td class="max-w-xs px-4 py-2 text-xs" data-cell="wide">
                             <div class="truncate font-mono">{{ $project->repositoryPath() ?? $project->repo_url }} <span class="text-zinc-500">@ {{ $project->default_branch }}</span></div>
                             <div class="mt-1 flex flex-wrap items-center gap-1 text-zinc-500">
-                                <span>PHP {{ $project->php_version }} · {{ $project->db_engine === 'pgsql' ? 'PostgreSQL' : 'MariaDB' }}</span>
+                                <span>@if ($project->framework && $project->framework !== \App\Enums\Framework::Php){{ $project->framework->label() }} · @endif PHP {{ $project->php_version }} · {{ $project->db_engine === 'pgsql' ? 'PostgreSQL' : 'MariaDB' }}</span>
                                 @if ($deployer)
                                     <flux:badge size="sm" :color="$deployer->user_id === null ? 'green' : 'amber'" :title="__('Deployed with this account')">{{ $deployer->user_id === null ? __('service · :name', ['name' => $deployer->name]) : __(':person\'s token', ['person' => $deployer->user?->name ?? '?']) }}</flux:badge>
                                 @else
@@ -121,7 +121,24 @@
                         <flux:checkbox wire:model="new_private" :label="__('Private')" />
                     </flux:field>
                 </div>
-                <flux:text class="text-xs">{{ __('The repository is created empty on :provider, then the server installs the latest Laravel, Laravel Boost and Larapilot, turns on Larapilot\'s :provider integration, commits and pushes the deploy branch. The token of the account chosen needs the right to create repositories there.', ['provider' => $providerLabel]) }}</flux:text>
+                <flux:radio.group wire:model.live="framework" :label="__('Starts from')" variant="segmented" class="max-sm:flex-col">
+                    @foreach ($frameworks as $kind)
+                        <flux:radio :value="$kind->value" :label="$kind->label()" />
+                    @endforeach
+                </flux:radio.group>
+                <flux:text class="text-xs">{{ \App\Enums\Framework::tryFrom($framework)?->starter() }} {{ __('The repository is created empty on :provider, then the server fills it, commits and pushes the deploy branch. The token of the account chosen needs the right to create repositories there.', ['provider' => $providerLabel]) }}</flux:text>
+            @endif
+
+            @if ($source === 'existing')
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <flux:select wire:model.live="framework" :label="__('Made with')" :description:trailing="__('Automatic reads it from the repository.')">
+                        <flux:select.option value="">{{ __('Automatic') }}</flux:select.option>
+                        @foreach ($frameworks as $kind)
+                            <flux:select.option value="{{ $kind->value }}">{{ $kind === \App\Enums\Framework::Php ? __('PHP, another framework or none') : $kind->label() }}</flux:select.option>
+                        @endforeach
+                    </flux:select>
+                    <flux:input wire:model="public_dir" :label="__('Public folder')" :placeholder="__('found by itself')" :description:trailing="__('What the web server serves: public, web, or . for the repository itself.')" class="font-mono" />
+                </div>
             @endif
             <div class="grid gap-4 sm:grid-cols-3">
                 <flux:input wire:model="default_branch" :label="__('Deploy branch')" />
@@ -130,7 +147,7 @@
                 </flux:select>
                 <flux:select wire:model="db_engine" :label="__('Database')">
                     <flux:select.option value="mariadb">MariaDB</flux:select.option>
-                    <flux:select.option value="pgsql">PostgreSQL</flux:select.option>
+                    <flux:select.option value="pgsql" :disabled="$framework === 'wordpress'">PostgreSQL</flux:select.option>
                 </flux:select>
             </div>
 

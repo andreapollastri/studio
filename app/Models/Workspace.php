@@ -130,7 +130,7 @@ class Workspace extends Model
     /**
      * The project's server features as the helper reads them, with this host's own Reverb port.
      *
-     * @return array{scheduler: string, queues: string, reverb: string, reverb_port: int, horizon: string, pulse: string, timezone: string, public: string}
+     * @return array{framework: string, public_dir: string, db_engine: string, release: string, admin_password: string, schedule_command: string, worker_command: string, scheduler: string, queues: string, reverb: string, reverb_port: int, horizon: string, pulse: string, timezone: string, public: string}
      */
     public function serviceInput(): array
     {

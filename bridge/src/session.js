@@ -11,6 +11,7 @@ import { CallbackPoster } from './callback.js';
 import { BridgeError } from './errors.js';
 import { BROWSER_READ_TOOLS, BROWSER_SERVER, browserServer, normalizeBrowser, removeBrowserFiles } from './browser.js';
 import { studioAgents, studioPrompt, writeAgentsFile } from './agents.js';
+import { normalizeStack } from './stack.js';
 import { CURSOR_DIR, cursorArgs, cursorEnv, normalizeCursor } from './cursor.js';
 import { CODEX_DIR, CodexEvents, codexArgs, codexEnv, codexHome, codexPrompt, codexReason, normalizeCodexKey, normalizeInference, removeCodexProfile, writeCodexProfile } from './codex.js';
 import { expandSkillCommand } from './skills.js';
@@ -177,6 +178,8 @@ export class Session extends EventEmitter {
     // no browser on this server: the turn goes on without one rather than failing
     const browser = this.#config.browserCmd ? normalizeBrowser(turn.browser) : null;
     const sandbox = this.#sandbox(turn.sandbox);
+    // what the project is made with: a sentence of context, never a reason to start the agent again
+    const stack = turn.stack ? normalizeStack(turn.stack) : null;
 
     this.#clearIdleTimer();
 
@@ -213,7 +216,7 @@ export class Session extends EventEmitter {
       else if (turn.session_id) this.sessionId = turn.session_id;
       // a session Codex has already said it cannot find is not asked for again
       if (this.sessionId && this.#lost.has(this.sessionId)) this.sessionId = null;
-      this.#turn = { agent, cursorDir, codexDir, inference, permission_mode: mode, launched: mode, model: turn.model || null, effort: turn.effort || null, auth: turn.auth ?? undefined, ...account, mcp: mcp.key, mcpServers: mcp.servers, browser, sandbox: sandbox.info, cwd: sandbox.cwd, allowed };
+      this.#turn = { agent, cursorDir, codexDir, inference, permission_mode: mode, launched: mode, model: turn.model || null, effort: turn.effort || null, auth: turn.auth ?? undefined, ...account, mcp: mcp.key, mcpServers: mcp.servers, browser, sandbox: sandbox.info, cwd: sandbox.cwd, stack, allowed };
       this.#poster = new CallbackPoster({
         url: turn.callback.url,
         token: turn.callback.token,
@@ -562,7 +565,7 @@ export class Session extends EventEmitter {
     const mcpFile = this.#writeMcpConfig();
     if (mcpFile) args.push('--mcp-config', mcpFile);
     if (this.#config.studioAgents !== false) {
-      const context = { browser: this.#turn.browser, sandbox: this.#turn.sandbox };
+      const context = { browser: this.#turn.browser, sandbox: this.#turn.sandbox, stack: this.#turn.stack };
       args.push('--agents', writeAgentsFile(this.key, studioAgents(context)));
       args.push('--append-system-prompt', studioPrompt(context));
     }
@@ -670,7 +673,7 @@ export class Session extends EventEmitter {
     const first = !this.sessionId;
     expandSkillCommand(text, cwd).catch(() => text).then((prompt) => {
       if (this.#process !== child) return;
-      const context = first && this.#config.studioAgents !== false ? `${codexPrompt({ browser: turn.browser, sandbox: turn.sandbox })}\n\n` : '';
+      const context = first && this.#config.studioAgents !== false ? `${codexPrompt({ browser: turn.browser, sandbox: turn.sandbox, stack: turn.stack })}\n\n` : '';
       try { child.stdin.end(context + prompt); } catch {}
     });
   }

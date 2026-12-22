@@ -90,7 +90,7 @@ final class Sandboxes
                 $result = $this->admin->run('sandbox-create', [(string) $workspace->user->handle, $project->slug, (string) $conversation->id], [
                     'branch' => $state['branch'],
                     'php_version' => $project->php_version,
-                    'db_engine' => $project->db_engine,
+                    ...$project->stackInput(),
                     'preview_host' => (string) $conversation->sandbox_host,
                     'timezone' => $project->timezone(),
                     // the team's: never public

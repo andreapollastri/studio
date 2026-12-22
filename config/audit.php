@@ -35,7 +35,7 @@ return [
         'credential', 'private_key', 'secret_key', 'access_key', 'invitation_token', 'authorization_token',
         'verification_token', 'license_key', 'geoip_maxmind_license_key',
         // Studio: the credentials of Claude, of the forges and of the MCP servers, the webhooks.
-        'claude_token', 'larapilot_api_token', 'webhook_secret', 'headers', 'credentials', 'passphrase',
+        'claude_token', 'larapilot_api_token', 'admin_password', 'webhook_secret', 'headers', 'credentials', 'passphrase',
     ],
 
 ];

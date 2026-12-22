@@ -6,7 +6,7 @@ use App\Models\DatabaseConnection;
 use InvalidArgumentException;
 
 /**
- * Connections as links, the way TablePlus writes and reads them, or a Laravel .env:
+ * Connections as links, the way TablePlus writes and reads them, or an application's .env:
  *
  *   mysql://user:password@host:3306/database
  *   mariadb+ssh://ssh_user:ssh_password@ssh_host:22/user:password@127.0.0.1:3306/database
@@ -19,6 +19,8 @@ use InvalidArgumentException;
  *
  *   DB_CONNECTION=pgsql  DB_HOST=…  DB_PORT=…  DB_DATABASE=…  DB_USERNAME=…  DB_PASSWORD=…
  *   REDIS_HOST=…  REDIS_PORT=…  REDIS_PASSWORD=…  REDIS_DB=…  (or DB_URL / REDIS_URL)
+ *   DATABASE_URL=…  Symfony's            DB_NAME=…  DB_USER=…  DB_PASSWORD=…  DB_HOST=…  WordPress's,
+ *   as Bedrock's .env has them or as the define() lines of a wp-config.php
  */
 final class ConnectionString
 {
@@ -37,6 +39,11 @@ final class ConnectionString
     public static function parse(string $text): array
     {
         $text = trim($text);
+
+        // a wp-config.php says the same things in PHP
+        if (preg_match_all('/^\s*define\(\s*([\'"])(DB_[A-Z]+)\1\s*,\s*([\'"])(.*?)\3\s*\)/m', $text, $defined, PREG_SET_ORDER) > 0) {
+            $text = implode("\n", array_map(fn (array $m): string => $m[2]."='".$m[4]."'", $defined));
+        }
 
         if (preg_match('/^[A-Z_]+\s*=/m', $text) && ! preg_match('~^[a-z0-9]+(\+ssh)?://~i', $text)) {
             return self::env($text);
@@ -231,6 +238,23 @@ final class ConnectionString
             );
         }
 
+        // WordPress: always MySQL or MariaDB, the port after the host
+        if (filled($vars['DB_NAME'] ?? null)) {
+            [$host, $port] = [...explode(':', $vars['DB_HOST'] ?? '', 2), null];
+
+            return self::result(
+                'mysql',
+                filled($host) ? $host : '127.0.0.1',
+                ctype_digit((string) $port) ? (int) $port : null,
+                $vars['DB_USER'] ?? $vars['DB_USERNAME'] ?? null,
+                $vars['DB_PASSWORD'] ?? $vars['DB_PASS'] ?? null,
+                $vars['DB_NAME'],
+                false,
+                ['env' => $vars['WP_ENV'] ?? $vars['WP_ENVIRONMENT_TYPE'] ?? $vars['APP_ENV'] ?? ''],
+                null,
+            );
+        }
+
         if (isset($vars['REDIS_HOST'])) {
             return self::result(
                 'redis',
@@ -245,7 +269,7 @@ final class ConnectionString
             );
         }
 
-        throw new InvalidArgumentException(__('No DB_CONNECTION or REDIS_HOST in what was pasted.'));
+        throw new InvalidArgumentException(__('No DB_CONNECTION, DATABASE_URL, DB_NAME or REDIS_HOST in what was pasted.'));
     }
 
     /**

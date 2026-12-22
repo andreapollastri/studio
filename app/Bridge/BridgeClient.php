@@ -207,6 +207,12 @@ final class BridgeClient implements FileStore
             },
             'mcp_servers' => $this->mcpServers($conversation),
             'browser' => $this->browser($conversation),
+            // what the project is made with, for the agent's own words and its reviewers
+            'stack' => [
+                'framework' => $this->workspace->project->stack()->value,
+                'public_dir' => $this->workspace->project->webRoot(),
+                'env_file' => $this->workspace->project->stack()->envFile(),
+            ],
             // a sandboxed conversation runs in its worktree; one whose sandbox is not ready never gets here
             'sandbox' => $conversation->isSandboxed() ? $conversation->sandboxName() : null,
             // what runs without asking: the role's everyday commands and the person's "Always allow"

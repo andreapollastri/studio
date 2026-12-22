@@ -13,8 +13,15 @@ const MAX_ARGS = 24;
 
 const RULES = {
   php: {
-    first: ['artisan'],
-    deny: [/^artisan$/, /^artisan\s+(tinker|serve|db:wipe|migrate:fresh\s.*--force|down)\b/],
+    first: ['artisan', 'bin/console', 'bin/phpunit'],
+    deny: [
+      /^(artisan|bin\/console)$/, /^artisan\s+(tinker|serve|db:wipe|migrate:fresh\s.*--force|down)\b/,
+      /^bin\/console\s+(doctrine:(database:drop|schema:drop|query:sql)|dbal:run-sql|messenger:consume|server:)/,
+    ],
+  },
+  wp: {
+    first: ['core', 'plugin', 'theme', 'option', 'post', 'post-type', 'taxonomy', 'term', 'menu', 'cron', 'cache', 'rewrite', 'transient', 'language', 'media', 'site', 'user', '--info'],
+    deny: [/--(exec|require|ssh|http)\b/, /^core\s+(download|install|multisite-)/, /^site\s+empty\b/, /^user\s+(create|update|delete|reset-password|application-password)\b/],
   },
   composer: { first: ['install', 'update', 'dump-autoload', 'show', 'outdated', 'validate', 'audit', 'require', 'remove', 'run-script', 'run', 'test', 'lint'] },
   npm: { first: ['ci', 'install', 'run', 'test', 'outdated', 'audit', 'ls'] },
@@ -39,12 +46,12 @@ export function parseCommand(input) {
   // vendor/bin/pest, vendor/bin/pint, vendor/bin/phpstan
   if (bin.startsWith('vendor/bin/')) {
     const tool = bin.slice('vendor/bin/'.length);
-    if (!['pest', 'pint', 'phpstan', 'phpunit', 'rector'].includes(tool)) throw new CommandError(`${bin} is not in the list.`);
+    if (!['pest', 'pint', 'phpstan', 'phpunit', 'rector', 'php-cs-fixer', 'phpcs', 'phpcbf', 'psalm'].includes(tool)) throw new CommandError(`${bin} is not in the list.`);
     return { bin: 'php', args: [bin, ...withColor(tool, args)], display: text };
   }
 
   const rule = RULES[bin];
-  if (!rule || bin === 'vendor') throw new CommandError(`${bin} is not in the list. Allowed: php artisan, composer, npm, git, vendor/bin/{pest,pint,phpstan}.`);
+  if (!rule || bin === 'vendor') throw new CommandError(`${bin} is not in the list. Allowed: php artisan, php bin/console, wp, composer, npm, git, vendor/bin/{pest,phpunit,pint,phpstan…}.`);
   if (rule.first && !rule.first.includes(args[0] ?? '')) throw new CommandError(`${bin} ${args[0] ?? ''} is not in the list.`);
   const rest = args.join(' ');
   for (const pattern of rule.deny ?? []) {
@@ -62,7 +69,8 @@ export function parseCommand(input) {
 function withColor(tool, args) {
   if (args.some((arg) => /^--(no-)?ansi$|^--colors(=|$)/.test(arg))) return args;
   if (tool === 'pest' || tool === 'phpunit') return ['--colors=always', ...args];
-  if (tool === 'composer' || tool === 'pint' || tool === 'phpstan' || tool === 'rector') return ['--ansi', ...args];
+  if (['composer', 'pint', 'phpstan', 'rector', 'php-cs-fixer'].includes(tool)) return ['--ansi', ...args];
+  if (tool === 'php' && args[0] === 'bin/phpunit') return [args[0], '--colors=always', ...args.slice(1)];
   if (tool === 'php') return [args[0], '--ansi', ...args.slice(1)];
   return args;
 }
