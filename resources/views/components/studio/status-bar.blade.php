@@ -127,12 +127,12 @@
         </span>
     @endif
 
-    {{-- How it runs: model, effort, mode — a click opens Model & mode --}}
-    @php($settings = $canChat ? 'button' : 'span')
-    <{{ $settings }} @if ($canChat) type="button" x-on:click="$flux.modal('chat-settings').show()" @endif @class([$chip, $plain, 'cursor-pointer hover:ring-zinc-400 dark:hover:ring-zinc-500' => $canChat]) title="{{ __('Model') }}">
+    {{-- How it runs: model, effort, mode. Whoever writes has them under the input, where they change. --}}
+    @unless ($canChat)
+    <span @class([$chip, $plain]) title="{{ __('Model') }}">
         <flux:icon.cpu-chip variant="micro" class="size-3" />
         @if ($onCursor)
-            Cursor
+            {{ $chosen ?? 'Cursor' }}
         @elseif ($onLocal)
             {{ $chosen ?? \App\Claude\ModelName::label($conversation->runtime['model'] ?? $local->defaultModel()) ?? __('Local model') }}
         @elseif ($chosen)
@@ -140,23 +140,23 @@
         @else
             {{ __('Default') }}@if ($actual)<span class="text-zinc-400"> · {{ $actual }}</span>@endif
         @endif
-    </{{ $settings }}>
+    </span>
     @unless ($onCursor)
-    <{{ $settings }} @if ($canChat) type="button" x-on:click="$flux.modal('chat-settings').show()" @endif @class([$chip, $plain, 'cursor-pointer hover:ring-zinc-400 dark:hover:ring-zinc-500' => $canChat]) title="{{ __('Effort') }}">
+    <span @class([$chip, $plain]) title="{{ __('Effort') }}">
         <flux:icon.light-bulb variant="micro" class="size-3" />
         {{ __('effort :level', ['level' => mb_strtolower(__((string) (config('studio.efforts')[(string) $effort] ?? $effort ?: 'Default')))]) }}
-    </{{ $settings }}>
+    </span>
     @endunless
-    <{{ $settings }} @if ($canChat) type="button" x-on:click="$flux.modal('chat-settings').show()" @endif @class([
+    <span @class([
         $chip,
-        'cursor-pointer hover:ring-zinc-400 dark:hover:ring-zinc-500' => $canChat,
         $plain => ! in_array($mode, ['auto', 'plan'], true),
         'bg-orange-50 text-orange-800 ring-orange-300 dark:bg-orange-950/50 dark:text-orange-300 dark:ring-orange-800' => $mode === 'auto',
         'bg-sky-50 text-sky-800 ring-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:ring-sky-800' => $mode === 'plan',
     ]) title="{{ __('Mode') }}">
         <flux:icon :name="match ($mode) { 'auto' => 'rocket-launch', 'plan' => 'map', 'acceptEdits' => 'pencil-square', default => 'hand-raised' }" variant="micro" class="size-3" />
         {{ $conversation->modeLabel() }}
-    </{{ $settings }}>
+    </span>
+    @endunless
     {{-- Go local: this conversation on the server's own model, in one click, whatever else is connected --}}
     @if ($goLocal)
         <button type="button" wire:click="continueOnLocal"

@@ -72,6 +72,184 @@ select:focus[data-flux-control] {
     content: none;
 }
 
+/* ---- The chat: what the agent writes ---------------------------------------- */
+
+.chat-prose > :first-child {
+    margin-top: 0;
+}
+
+.chat-prose > :last-child {
+    margin-bottom: 0;
+}
+
+.chat-prose :where(code):not(:where(pre code)) {
+    border-radius: 0.3rem;
+    background: var(--color-zinc-100);
+    padding: 0.1em 0.35em;
+    font-size: 0.85em;
+    font-weight: 500;
+}
+
+.dark .chat-prose :where(code):not(:where(pre code)) {
+    background: var(--color-zinc-800);
+}
+
+/* The text being typed: a cursor after its last word. */
+.chat-live > :last-child:not(.chat-code, .chat-table, ul, ol)::after,
+.chat-live > :is(ul, ol):last-child > li:last-child::after {
+    content: '▍';
+    margin-inline-start: 0.1em;
+    animation: chat-cursor 1s steps(2) infinite;
+}
+
+@keyframes chat-cursor {
+    50% {
+        opacity: 0;
+    }
+}
+
+/* A block of code: its language, a button that copies it, and the code scrolling by itself. */
+.chat-code {
+    margin-block: 0.9em;
+    overflow: hidden;
+    border: 1px solid var(--color-zinc-200);
+    border-radius: 0.6rem;
+}
+
+.chat-code-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--color-zinc-200);
+    background: var(--color-zinc-50);
+    padding: 0.2rem 0.75rem;
+    font-size: 0.6875rem;
+    color: var(--color-zinc-500);
+}
+
+.chat-code-head button {
+    cursor: pointer;
+    border-radius: 0.3rem;
+    padding: 0.1rem 0.35rem;
+}
+
+.chat-code-head button:hover {
+    background: var(--color-zinc-200);
+    color: var(--color-zinc-800);
+}
+
+.chat-code pre {
+    margin: 0;
+    max-height: 32rem;
+    overflow: auto;
+    border-radius: 0;
+    background: var(--color-white);
+    padding: 0.75rem;
+    font-size: 0.75rem;
+    line-height: 1.6;
+    color: var(--color-zinc-800);
+}
+
+.dark .chat-code {
+    border-color: var(--color-zinc-700);
+}
+
+.dark .chat-code-head {
+    border-color: var(--color-zinc-700);
+    background: var(--color-zinc-800);
+    color: var(--color-zinc-400);
+}
+
+.dark .chat-code-head button:hover {
+    background: var(--color-zinc-700);
+    color: var(--color-zinc-100);
+}
+
+.dark .chat-code pre {
+    background: var(--color-zinc-950);
+    color: var(--color-zinc-200);
+}
+
+.chat-table {
+    margin-block: 0.9em;
+    overflow-x: auto;
+}
+
+.chat-table table {
+    margin: 0;
+}
+
+/* The colours of the code: few, and readable on both backgrounds. */
+.chat-code :is(.hljs-comment, .hljs-quote) {
+    color: var(--color-zinc-500);
+    font-style: italic;
+}
+
+.chat-code :is(.hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-type, .hljs-built_in, .hljs-doctag) {
+    color: light-dark(#a626a4, #c792ea);
+}
+
+.chat-code :is(.hljs-string, .hljs-regexp, .hljs-addition, .hljs-meta .hljs-string) {
+    color: light-dark(#357a38, #a5d6a7);
+}
+
+.chat-code :is(.hljs-number, .hljs-variable, .hljs-template-variable, .hljs-attribute, .hljs-selector-class, .hljs-selector-attr, .hljs-symbol, .hljs-bullet) {
+    color: light-dark(#986801, #ffcb8b);
+}
+
+.chat-code :is(.hljs-title, .hljs-section, .hljs-name, .hljs-selector-id, .hljs-link) {
+    color: light-dark(#2563c9, #82aaff);
+}
+
+.chat-code :is(.hljs-attr, .hljs-params, .hljs-property) {
+    color: light-dark(#0f6c8a, #7fdbca);
+}
+
+.chat-code .hljs-deletion {
+    color: light-dark(#c0392b, #ff8a80);
+}
+
+.chat-code .hljs-meta {
+    color: light-dark(#6b7280, #9ca3af);
+}
+
+.chat-code {
+    color-scheme: light;
+}
+
+.dark .chat-code {
+    color-scheme: dark;
+}
+
+/* The agent's thinking as it comes: its last lines, fading upwards. */
+.chat-thought {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    max-height: 5.5rem;
+    overflow: hidden;
+    mask-image: linear-gradient(to top, #000 60%, transparent);
+}
+
+/* The input grows with its text. */
+.chat-input {
+    field-sizing: content;
+}
+
+/* One line, cut where the screen ends. */
+.chat-input::placeholder {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .chat-live *::after,
+    .chat-live > *::after {
+        animation: none;
+    }
+}
+
 /* Alpine: hidden until it has started. */
 [x-cloak] {
     display: none !important;
@@ -89,6 +267,11 @@ select:focus[data-flux-control] {
 @media (hover: none) {
     .touch-reveal {
         opacity: 1;
+    }
+
+    /* and there are no keys to tell about */
+    .chat-keys {
+        display: none;
     }
 }
 

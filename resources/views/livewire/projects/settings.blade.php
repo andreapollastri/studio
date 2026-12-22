@@ -55,9 +55,32 @@
                         </flux:select>
                         <flux:select wire:model="db_engine" :label="__('Database')">
                             <flux:select.option value="mariadb">MariaDB</flux:select.option>
-                            <flux:select.option value="pgsql">PostgreSQL</flux:select.option>
+                            <flux:select.option value="pgsql" :disabled="$framework === 'wordpress'">PostgreSQL</flux:select.option>
                         </flux:select>
                     </div>
+                    <div class="grid items-start gap-x-4 gap-y-2 sm:grid-cols-2">
+                        <flux:select wire:model.live="framework" :label="__('Made with')">
+                            <flux:select.option value="">{{ __('Automatic') }}</flux:select.option>
+                            @foreach (\App\Enums\Framework::cases() as $kind)
+                                <flux:select.option value="{{ $kind->value }}">{{ $kind === \App\Enums\Framework::Php ? __('PHP, another framework or none') : $kind->label() }}</flux:select.option>
+                            @endforeach
+                        </flux:select>
+                        <flux:input wire:model="public_dir" :label="__('Public folder')" :placeholder="$project->public_dir ? __('found by itself') : $project->webRoot()" class="font-mono" />
+                        <flux:text class="text-xs sm:col-span-2">{{ __('How the server builds, serves and runs it. Left on Automatic and empty, it reads both from the repository. The public folder is what the web server answers from: public, web, or a dot for the repository itself.') }}</flux:text>
+                    </div>
+                    @if ($project->stack() === \App\Enums\Framework::WordPress && $project->admin_password)
+                        {{-- Studio installed it: whoever opened an empty WordPress first would have owned it --}}
+                        <div class="space-y-3 rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
+                            <div>
+                                <flux:heading>{{ __('WordPress administrator') }}</flux:heading>
+                                <flux:text class="mt-1 text-sm">{{ __('Studio installed WordPress on an empty database with this user, for the site and for the workspaces copied from it. A password changed in WordPress is not known here.') }}</flux:text>
+                            </div>
+                            <div class="grid gap-3 sm:grid-cols-2">
+                                <flux:input :label="__('User')" value="studio" readonly copyable class="font-mono" />
+                                <flux:input type="password" :label="__('Password')" :value="$project->admin_password" readonly viewable copyable autocomplete="off" class="font-mono" />
+                            </div>
+                        </div>
+                    @endif
                     <div class="flex justify-end">
                         <flux:button type="submit" variant="primary">{{ __('Save') }}</flux:button>
                     </div>
@@ -151,7 +174,7 @@
                                 @php($publicHost = (trim($site_label) !== '' ? strtolower(trim($site_label)).'.' : '').$siteChoice->name)
                                 <flux:switch wire:model.live="site_public" :label="$site_public ? __('Public at :host', ['host' => $publicHost]) : __('Not public at :host', ['host' => $publicHost])"
                                     :description="$site_public
-                                        ? __('Anybody opens :host, with no sign-in, only from the addresses listed in Who opens the hosts (empty: from anywhere). It runs with APP_ENV=staging and APP_DEBUG=false, so /larapilot asks for a Larapilot user of its own.', ['host' => $publicHost])
+                                        ? __('Anybody opens :host, with no sign-in, only from the addresses listed in Who opens the hosts (empty: from anywhere). It never shows a debug page.', ['host' => $publicHost]).($project->stack()->hasLarapilot() ? ' '.__('It runs with APP_ENV=staging, so /larapilot asks for a Larapilot user of its own.') : '')
                                         : __('The browser asks for the email and password of a Studio account that is on the project, or of an administrator (basic authentication): no Studio page on the client domain, and the password never reaches the app.')" />
                                 @if ($site_public !== $project->isPublished() || $publicHost !== $project->site_host)
                                     <flux:callout :variant="$site_public ? 'warning' : 'secondary'" :icon="$site_public ? 'globe-alt' : 'lock-closed'" :heading="$site_public ? __(':host will open to anyone.', ['host' => $publicHost]) : __(':host will ask for a Studio email and password.', ['host' => $publicHost])" :text="__('Saving applies it to the server. :team stays with the team, behind the Studio login.', ['team' => $project->defaultSiteHost()])" />
@@ -161,14 +184,42 @@
                                 <flux:text class="text-xs">{{ __('No domain points here yet:') }} <flux:link :href="route('admin.domains')" wire:navigate>{{ __('add one in Administration → Domains') }}</flux:link>.</flux:text>
                             @endif
                         </div>
+                        {{-- What runs beside the pages, in the words of what the project is made with --}}
+                        @php($stack = $project->stack())
                         <div class="space-y-3">
-                            <flux:checkbox wire:model="scheduler" :label="__('Scheduler')" :description="__('php artisan schedule:run every minute, from cron. On by default.')" />
-                            <flux:input wire:model="queues" :label="__('Queues')" :description="__('One queue:work worker per name, comma separated. The default queue is always on.')" placeholder="default, mail, exports" :disabled="$horizon" />
-                            <flux:checkbox wire:model.live="horizon" :label="__('Horizon')" :description="__('php artisan horizon in place of the queue workers; the queues come from config/horizon.php. Needs laravel/horizon.')" />
-                            <flux:checkbox wire:model="reverb" :label="__('Reverb websockets')" :description="__('php artisan reverb:start on a loopback port, proxied under /app of the host. Needs laravel/reverb.')" />
-                            <flux:checkbox wire:model="pulse" :label="__('Pulse server metrics')" :description="__('php artisan pulse:check, so the Pulse dashboard shows CPU, memory and disk. Needs laravel/pulse.')" />
+                            @if ($stack === \App\Enums\Framework::Laravel)
+                                <flux:checkbox wire:model="scheduler" :label="__('Scheduler')" :description="__('php artisan schedule:run every minute, from cron. On by default.')" />
+                                <flux:input wire:model="queues" :label="__('Queues')" :description="__('One queue:work worker per name, comma separated. The default queue is always on.')" placeholder="default, mail, exports" :disabled="$horizon" />
+                                <flux:checkbox wire:model.live="horizon" :label="__('Horizon')" :description="__('php artisan horizon in place of the queue workers; the queues come from config/horizon.php. Needs laravel/horizon.')" />
+                                <flux:checkbox wire:model="reverb" :label="__('Reverb websockets')" :description="__('php artisan reverb:start on a loopback port, proxied under /app of the host. Needs laravel/reverb.')" />
+                                <flux:checkbox wire:model="pulse" :label="__('Pulse server metrics')" :description="__('php artisan pulse:check, so the Pulse dashboard shows CPU, memory and disk. Needs laravel/pulse.')" />
+                            @elseif ($stack === \App\Enums\Framework::Symfony)
+                                <flux:checkbox wire:model="scheduler" :label="__('Scheduler')" :description="__('messenger:consume scheduler_default, always running, when the app has symfony/scheduler and a schedule in src/.')" />
+                                <flux:input wire:model="queues" :label="__('Messenger transports')" :description="__('One messenger:consume worker per transport of config/packages/messenger.yaml, comma separated. default is async.')" placeholder="async, mail" />
+                            @elseif ($stack === \App\Enums\Framework::WordPress)
+                                <flux:checkbox wire:model="scheduler" :label="__('WP-Cron on time')" :description="__('wp cron event run --due-now every minute, from cron. Off, WordPress looks at each visit whether something is due.')" />
+                            @endif
                         </div>
-                        <flux:select wire:model="timezone" :label="__('Project timezone')" :description="__('APP_TIMEZONE in the .env of the site and of every preview, TZ in the workspaces where Claude and the terminal run. Laravel reads it when config/app.php has env(\'APP_TIMEZONE\'), as projects created by Studio do.')">
+                        <div class="space-y-4 rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
+                            <div>
+                                <flux:heading>{{ __('Commands of the project') }} <span class="ms-1 text-xs font-normal text-zinc-500">{{ __('optional') }}</span></flux:heading>
+                                <flux:text class="mt-1 text-sm">{{ __('Shell scripts, run at the top of the repository by the user of that copy, with the project\'s PHP. The first line that fails stops the script.') }}</flux:text>
+                            </div>
+                            <flux:textarea wire:model="release_command" :label="__('After each build')" :description="__('On every deploy of the site, and when a workspace or a sandbox is created. On the site a failure stops the deploy.')" rows="2" :placeholder="match ($stack) {
+                                \App\Enums\Framework::Laravel => 'php artisan app:warm-catalogue',
+                                \App\Enums\Framework::Symfony => 'php bin/console app:warm-catalogue',
+                                \App\Enums\Framework::WordPress => 'cd wp-content/themes/shop && composer install && npm ci && npm run build',
+                                \App\Enums\Framework::Php => 'php bin/migrate.php',
+                            }" class="font-mono text-xs" />
+                            <flux:textarea wire:model="schedule_command" :label="__('Every minute')" :description="__('From cron, on the site and on every workspace preview.')" rows="2" placeholder="php bin/cron.php" class="font-mono text-xs" />
+                            <flux:textarea wire:model="worker_command" :label="__('Always running')" :description="__('A worker, on the site and on every workspace preview: started again when it stops, and at each deploy.')" rows="2" placeholder="php bin/worker.php" class="font-mono text-xs" />
+                        </div>
+                        <flux:select wire:model="timezone" :label="__('Project timezone')" :description="match ($stack) {
+                            \App\Enums\Framework::Laravel => __('APP_TIMEZONE in the .env of the site and of every preview, TZ in the workspaces where Claude and the terminal run. Laravel reads it when config/app.php has env(\'APP_TIMEZONE\'), as projects created by Studio do.'),
+                            \App\Enums\Framework::WordPress => __('TZ in the workspaces, where Claude and the terminal run. The site\'s own is in WordPress, Settings → General.'),
+                            \App\Enums\Framework::Symfony => __('APP_TIMEZONE in the .env.local of the site and of every preview, for the code that reads it; TZ in the workspaces where Claude and the terminal run.'),
+                            \App\Enums\Framework::Php => __('The timezone of the pages, and APP_TIMEZONE in the .env of the site and of every preview; TZ in the workspaces where Claude and the terminal run.'),
+                        }">
                             @foreach ($timezones as $zone)
                                 <flux:select.option value="{{ $zone }}">{{ str_replace('_', ' ', $zone) }}</flux:select.option>
                             @endforeach
@@ -178,7 +229,7 @@
                     @if ($tab === 'access')
                         <div>
                             <flux:heading size="lg">{{ __('Who opens the hosts') }}</flux:heading>
-                            <flux:text class="mt-1">{{ __('Every address of the project (the site, its /larapilot dashboard, every workspace preview) asks for a person logged in to Studio who is on the project, in any role, or an administrator, and the public address of the site (Server → Addresses): public, nobody signs in there; not public, the browser asks for a Studio email and password. An address list narrows every one of them, public or not: one IP or CIDR per line, and from anywhere else nobody gets in. HTTPS is automatic on every host, previews included.') }}</flux:text>
+                            <flux:text class="mt-1">{{ __('Every address of the project (the site, every workspace preview) asks for a person logged in to Studio who is on the project, in any role, or an administrator, and the public address of the site (Server → Addresses): public, nobody signs in there; not public, the browser asks for a Studio email and password. An address list narrows every one of them, public or not: one IP or CIDR per line, and from anywhere else nobody gets in. HTTPS is automatic on every host, previews included.') }}</flux:text>
                         </div>
                         <div class="grid gap-4 sm:grid-cols-2">
                             <flux:textarea wire:model="site_ips" :label="__('Site (deploy branch): only from')" :description="__('At the team address and at the public address, public or not. Empty: from anywhere.')" rows="3" placeholder="203.0.113.0/24" class="font-mono text-xs" />

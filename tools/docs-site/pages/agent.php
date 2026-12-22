@@ -23,7 +23,8 @@ return [
     would (one per flow, in parallel). A short paragraph tells Claude about the preview and the sandbox it works in.
     The repository's own <code>.claude/agents</code> still apply.</dd></dl>
   <dl><dt>Plan mode</dt><dd><em>Plan only</em> in <a href="/docs/chat/#work-settings">Model &amp; mode</a>: Claude reads and
-    proposes, touches nothing. Switch to another mode when the plan looks right.</dd></dl>
+    proposes, touches nothing. The plan comes as a card: <em>approve</em> it and the
+    work starts in the mode you pick there, or say what to change and Claude plans again.</dd></dl>
   <dl><dt>Skills and slash commands</dt><dd>Every <code>/larapilot-*</code> skill, the project's custom skills and
     any other skill in the repository: type the command.</dd></dl>
   <dl><dt>MCP servers</dt><dd>Those in the repository's <code>.mcp.json</code> are loaded, with secrets from the
@@ -31,8 +32,11 @@ return [
     project's settings (see <a href="/docs/project-settings/#setup-mcp">MCP servers</a>) and Studio's <code>browser</code>.</dd></dl>
   <dl><dt>Hooks</dt><dd>Larapilot's workflow hooks and Claude Code hooks run as they would in an editor; their output
     is kept out of the chat.</dd></dl>
-  <dl><dt>Not available</dt><dd>What needs a screen: images pasted into the prompt, the interactive command palette,
-    voice. Interrupt replaces Escape.</dd></dl>
+  <dl><dt>What the project is</dt><dd>Claude and Codex are told the framework, the folder served and which file holds this copy's
+    settings, and the reviewers look for what goes wrong there: an N+1 in Laravel, a missing voter in Symfony, a nonce in
+    WordPress. Your <code>CLAUDE.md</code> and <code>AGENTS.md</code> still say the rest.</dd></dl>
+  <dl><dt>Not available</dt><dd>What needs a terminal's screen: the interactive command palette (<code>/config</code>,
+    <code>/login</code>), voice.</dd></dl>
 </div>
 
 <h2 id="work-browser">The agent's browser</h2>

@@ -21,14 +21,18 @@ class SendTurn implements ShouldQueue
 
     public int $tries = 1;
 
-    public function __construct(public Conversation $conversation, public string $text) {}
+    /**
+     * @param  string|null  $messageUuid  Studio's name for the message, which Claude Code files its checkpoints under
+     * @param  list<string>  $attachments  the files kept for this conversation that go with it, by name
+     */
+    public function __construct(public Conversation $conversation, public string $text, public ?string $messageUuid = null, public array $attachments = []) {}
 
     public function handle(): void
     {
         $workspace = $this->conversation->workspace;
 
         try {
-            (new BridgeClient($workspace))->sendTurn($this->conversation, $this->text);
+            (new BridgeClient($workspace))->sendTurn($this->conversation, $this->text, $this->messageUuid, $this->attachments);
             $workspace->touchSeen();
         } catch (BridgeException $e) {
             $this->conversation->messages()->create([

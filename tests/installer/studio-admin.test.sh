@@ -418,7 +418,7 @@ ok "site_hosts: the site's host, then its aliases, each one checked"
 
 # the helper's `sed -i` is GNU's; BSD sed (macOS) wants a suffix after -i
 if ! sed --version >/dev/null 2>&1; then sed() { if [ "$1" = -i ]; then shift; command sed -i '' "$@"; else command sed "$@"; fi; }; fi
-for fn in preview_env apply_preview_env preview_env_of_sandboxes; do
+for fn in env_file runtime_env has_env preview_env apply_preview_env preview_env_of_sandboxes; do
     def=$(extract "$fn"); [ -n "$def" ] || fail "no function $fn in studio-admin"
     eval "$def"
 done
@@ -428,13 +428,22 @@ done
 [ "$(INPUT='{}'; preview_env)" = local ] || fail "a preview is local when nothing is said"
 ok "preview_env: staging when public, local otherwise"
 
+STACK=laravel
 A="$T/preview"; mkdir -p "$A"; printf 'APP_NAME=Shop\nAPP_ENV=local\nAPP_DEBUG=true\n' > "$A/.env"
 apply_preview_env "$A" staging
 grep -qx 'APP_ENV=staging' "$A/.env" && grep -qx 'APP_DEBUG=false' "$A/.env" && grep -qx 'APP_NAME=Shop' "$A/.env" || fail "a public preview is staging without debug: $(cat "$A/.env")"
 apply_preview_env "$A" local
 grep -qx 'APP_ENV=local' "$A/.env" && grep -qx 'APP_DEBUG=true' "$A/.env" || fail "back behind the login, local with debug: $(cat "$A/.env")"
 [ "$(grep -c '^APP_' "$A/.env")" = 3 ] || fail "each key once: $(cat "$A/.env")"
-ok "apply_preview_env: staging without debug, local with debug"
+STACK=symfony; : > "$A/.env.local"; apply_preview_env "$A" staging
+[ "$(tr '\n' ' ' < "$A/.env.local")" = 'APP_ENV=prod APP_DEBUG=0 ' ] || fail "a public Symfony preview is prod: $(cat "$A/.env.local")"
+apply_preview_env "$A" local
+[ "$(tr '\n' ' ' < "$A/.env.local")" = 'APP_ENV=dev APP_DEBUG=1 ' ] || fail "a private one is dev: $(cat "$A/.env.local")"
+[ "$(grep -c '^APP_' "$A/.env")" = 3 ] || fail "Symfony's .env belongs to the repository"
+STACK=wordpress; : > "$A/.env"; apply_preview_env "$A" staging
+[ "$(tr '\n' ' ' < "$A/.env")" = 'WP_ENV=staging WP_ENVIRONMENT_TYPE=staging WP_DEBUG=false ' ] || fail "a public WordPress preview: $(cat "$A/.env")"
+STACK=laravel
+ok "apply_preview_env: staging without debug, local with debug, in the words of each kind of app"
 
 # the sandboxes' paths, under the test directory
 W_SANDBOXES="$T/sandboxes"
@@ -457,6 +466,109 @@ preview_env_of_sandboxes maria shop local
 RELOADS=0; W_SANDBOXES="$T/none"; preview_env_of_sandboxes maria shop staging
 [ "$RELOADS" = 0 ] || fail "no sandbox, no reload"
 ok "preview_env_of_sandboxes: every sandbox with a host follows the workspace, Caddy reloaded once"
+
+# ---------------------------------------------------------------- what an app is made with
+
+for fn in valid_framework valid_public_dir composer_has wordpress_reads_dotenv wordpress_root detect_framework web_root app_stack set_app_url app_url stack_env_ready caddy_private_snippet caddy_app_snippet messenger_transports command_file; do
+    def=$(extract "$fn"); [ -n "$def" ] || fail "no function $fn in studio-admin"
+    eval "$def"
+done
+APP_ENV_PHP=/usr/local/lib/studio/app-env.php
+R="$T/repos"
+repo() { mkdir -p "$(dirname "$R/$1")"; printf '%s' "${2:-}" > "$R/$1"; } # PATH [CONTENT]
+repo laravel/artisan; repo laravel/public/index.php
+repo symfony/bin/console; repo symfony/composer.json '{"require":{"symfony/framework-bundle":"^7.4"}}'; repo symfony/public/index.php
+repo symfony3/bin/console; repo symfony3/composer.json '{"require":{"symfony/symfony":"3.4.*"}}'; repo symfony3/web/app.php
+repo console/bin/console; repo console/composer.json '{"require":{"symfony/console":"^7.4"}}'; repo console/htdocs/index.php
+repo whole/wp-load.php; repo whole/index.php
+repo content/wp-content/themes/shop/style.css
+repo nested/public/wp-content/plugins/shop/shop.php
+repo bedrock/config/application.php; repo bedrock/web/wp-config.php
+repo flat/index.php; repo flat/composer.json '{}'
+repo static/public/index.html
+mkdir -p "$R/empty"
+
+INPUT='{}'
+while read -r name kind root; do
+    ( fail() { admin_fail "$@"; }; app_stack "$R/$name"; [ "$STACK $WEB" = "$kind $root" ] || { printf '%s is %s from %s\n' "$name" "$STACK" "$WEB"; exit 1; } ) || fail "app_stack read $name wrong"
+done <<'EOF'
+laravel laravel public
+symfony symfony public
+symfony3 symfony web
+console php htdocs
+whole wordpress .
+content wordpress .
+nested wordpress public
+bedrock wordpress web
+flat php .
+static php public
+empty php .
+EOF
+( fail() { admin_fail "$@"; }; INPUT='{"framework":"php","public_dir":"wp-content/themes"}'; app_stack "$R/content"; [ "$STACK $WEB $WEB_PATH" = "php wp-content/themes $R/content/wp-content/themes" ] ) || fail "what the project says comes before what the repository looks like"
+ok "app_stack: the kind of app and the folder served, read from the repository unless the project says"
+
+ln -s "$T" "$R/flat/out"
+for input in '{"framework":"rails"}' '{"public_dir":"../x"}' '{"public_dir":"/etc"}' '{"public_dir":"a b"}' '{"public_dir":"x{}"}' '{"public_dir":"nowhere"}' '{"public_dir":"out"}' '{"framework":"wordpress","db_engine":"pgsql"}'; do
+    if ( fail() { admin_fail "$@"; }; INPUT=$input; app_stack "$R/flat" ) >/dev/null 2>&1; then fail "app_stack accepted $input"; fi
+done
+ok "app_stack refuses an unknown kind, a folder that is not there or leads out, WordPress on PostgreSQL"
+
+address() { ( fail() { admin_fail "$@"; }; STACK=$1; set_app_url "$R/$2" https://shop.test; set_app_url "$R/$2" https://new.test; app_url "$R/$2"; tr '\n' ' ' < "$(env_file "$R/$2" "$STACK")" ) | tr '\n' ' '; }
+[ "$(address laravel laravel)" = 'https://new.test APP_URL=https://new.test ' ] || fail "Laravel's address: $(address laravel laravel)"
+[ "$(address symfony symfony)" = 'https://new.test DEFAULT_URI=https://new.test ' ] || fail "Symfony's address: $(address symfony symfony)"
+[ "$(address wordpress whole)" = 'https://new.test WP_HOME=https://new.test WP_SITEURL=https://new.test ' ] || fail "WordPress's address: $(address wordpress whole)"
+[ "$(address wordpress bedrock)" = 'https://new.test WP_HOME=https://new.test WP_SITEURL=https://new.test/wp ' ] || fail "Bedrock's address: $(address wordpress bedrock)"
+if ( STACK=symfony; stack_env_ready "$R/symfony" ); then fail "settings without a database are not ready"; fi
+echo 'DATABASE_URL="mysql://x"' >> "$R/symfony/.env.local"
+( STACK=symfony; stack_env_ready "$R/symfony" ) || fail "Symfony's settings are ready with a DATABASE_URL"
+ok "each kind of app is told its address in its own file and its own words"
+
+# WordPress downloaded beside a repository that has only wp-content: none of its files end up in a commit
+(
+    eval "$(extract keep_out_of_git)"; eval "$(extract wordpress_prepare)"
+    run_as() { shift 3; ( cd "$R/content" && "$@" ); }
+    ensure_wp() { :; }
+    wp_run() { ( cd "$R/content" && mkdir -p wp-admin wp-includes wp-content/plugins && touch index.php wp-load.php wp-login.php wp-config-sample.php xmlrpc.php license.txt readme.html wp-admin/a.php wp-includes/a.php wp-content/index.php wp-content/plugins/index.php wp-content/themes/index.php ); }
+    git -C "$R/content" init -q && git -C "$R/content" add -A && git -C "$R/content" -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -qm first
+    echo '<?php // by hand, and ignored' > "$R/content/wp-config.php"; echo /wp-config.php >> "$R/content/.git/info/exclude"
+    STACK=wordpress; WEB=.; WEB_PATH="$R/content"
+    wordpress_prepare u "$R/content" "$R/content/.env" php8.4 >/dev/null 2>&1
+    [ -f "$R/content/wp-load.php" ] && [ -z "$(git -C "$R/content" status --porcelain)" ]
+) || fail "the downloaded WordPress shows in git: $(git -C "$R/content" status --porcelain | tr '\n' ' ')"
+ok "WordPress downloaded for a repository of wp-content alone stays out of git"
+
+# the regular expression of a host's private paths, as Caddy will read it (path_regexp, without its flag)
+private() { ( STACK=$1; WEB=$2; caddy_private_snippet shop | grep -o '(?i).*' | cut -c5- ); }
+[ -z "$( STACK=laravel; WEB=public; caddy_private_snippet shop )" ] || fail "Laravel's public folder holds only what is public"
+for path in /.env /.git/config /sub/.htpasswd /composer.json /vendor/autoload.php /dump.sql /backup.sql.gz /tests/ShopTest.php /docker-compose.yml /wp-content/uploads/shell.php /wp-content/debug.log; do
+    grep -qiE "$(private wordpress .)" <<<"$path" || fail "$path is served from the top of a WordPress repository"
+done
+for path in / /index.php /wp-admin/admin.php /wp-content/themes/shop/style.css /wp-content/uploads/2026/12/photo.jpg /wp-content/plugins/x/vendor/lib/app.js /wp-json/wp/v2/posts /latest/ /sitemap.xml /robots.txt; do
+    if grep -qiE "$(private wordpress .)" <<<"$path"; then fail "$path is refused on a WordPress host"; fi
+done
+grep -qiE "$(private symfony public)" <<<'/.env' || fail "a dotfile is served on a Symfony host"
+if grep -qiE "$(private symfony public)" <<<'/bundles/admin/package.json'; then fail "a public folder serves what is in it"; fi
+grep -q "STUDIO_APP $R/flat" <<<"$( STACK=php; caddy_app_snippet "$R/flat" )" || fail "a PHP app gets its settings in the environment"
+[ -z "$( STACK=symfony; caddy_app_snippet "$R/symfony" )" ] || fail "Symfony reads its own settings"
+ok "a host refuses dotfiles, code among the uploads and, from the top of a repository, what is not a page"
+
+log() { :; }
+mkdir -p "$R/symfony/vendor/symfony/messenger" "$R/symfony/vendor/symfony/scheduler" "$R/symfony/src"
+repo symfony/config/packages/messenger.yaml $'framework:\n    messenger:\n        transports:\n            async: "%env(MESSENGER_TRANSPORT_DSN)%"\n            mail:\n                dsn: x\n'
+[ "$(messenger_transports "$R/symfony" 'default,mail,nope' 1)" = 'async mail' ] || fail "transports: $(messenger_transports "$R/symfony" 'default,mail,nope' 1)"
+echo '#[AsSchedule]' > "$R/symfony/src/Schedule.php"
+[ "$(messenger_transports "$R/symfony" default 1)" = 'async scheduler_default' ] || fail "the schedule has a worker when the app has one"
+[ "$(messenger_transports "$R/symfony" default 0)" = async ] || fail "no scheduler when it is off"
+[ -z "$(messenger_transports "$R/flat" default 1)" ] || fail "no Messenger, no workers"
+ok "messenger_transports: a worker for each transport the app has, and for its schedule"
+
+ETC="$T/etc-commands"; chown() { :; }
+( INPUT='{"schedule_command":"php cron.php\nphp \"other $X\".php"}'; command_file prj-shop schedule prj-shop ) || fail "command_file wrote nothing"
+[ "$(cat "$ETC/commands/prj-shop.schedule")" = $'php cron.php\nphp "other $X".php' ] || fail "a command arrives as typed: $(cat "$ETC/commands/prj-shop.schedule")"
+if ( INPUT='{"schedule_command":""}'; command_file prj-shop schedule prj-shop ); then fail "an empty command is no command"; fi
+[ ! -e "$ETC/commands/prj-shop.schedule" ] || fail "a command taken away is still there"
+unset -f chown
+ok "command_file: a project's own command as typed, gone when emptied"
 
 # ---------------------------------------------------------------- the Db tab's Develop database
 

@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
- * @property array{model?: string|null, auth?: string|null, started_at?: string, notice?: string}|null $runtime what Claude Code said it runs on, at the start of the last turn; `notice`: what keeps the turn waiting (the local agent's model server), while it does
+ * @property array{model?: string|null, auth?: string|null, started_at?: string, notice?: string, version?: string|null, mcp_servers?: list<array{name: string, status: string}>, commands?: list<string>}|null $runtime what the agent said it runs on, at the start of the last turn: its model, its MCP servers, the commands of its own; `notice`: what keeps the turn waiting (the local agent's model server), while it does
  * @property string $uuid
  * @property int $id
  * @property string $uuid
@@ -28,6 +28,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $model
  * @property string|null $effort
  * @property string|null $follow_up the next message, waiting for the current turn to end
+ * @property list<array{name: string, kept: string, bytes: int, image: bool, file?: string}>|null $follow_up_files what was attached to it
  * @property array<string, mixed>|null $last_result
  * @property Carbon|null $last_activity_at
  * @property Carbon|null $seen_at when the person last opened it
@@ -36,7 +37,7 @@ use Illuminate\Support\Carbon;
  * @property-read Workspace $workspace
  * @property-read User $user
  */
-#[Fillable(['workspace_id', 'user_id', 'title', 'agent', 'agent_session_id', 'status', 'permission_mode', 'model', 'effort', 'follow_up', 'sandbox', 'sandbox_host', 'runtime', 'last_result', 'last_activity_at'])]
+#[Fillable(['workspace_id', 'user_id', 'title', 'agent', 'agent_session_id', 'status', 'permission_mode', 'model', 'effort', 'follow_up', 'follow_up_files', 'sandbox', 'sandbox_host', 'runtime', 'last_result', 'last_activity_at'])]
 class Conversation extends Model
 {
     /** @use HasFactory<ConversationFactory> */
@@ -51,6 +52,7 @@ class Conversation extends Model
     {
         return [
             'runtime' => 'array',
+            'follow_up_files' => 'array',
             'sandbox' => 'array',
             'status' => ConversationStatus::class,
             'last_result' => 'array',
@@ -143,6 +145,12 @@ class Conversation extends Model
         $this->forceFill(['sandbox' => array_merge($this->sandbox ?? [], $changes)])->save();
     }
 
+    /** The folder the agent works in: its sandbox's worktree, or the workspace. */
+    public function root(): ?string
+    {
+        return $this->isSandboxed() ? ($this->sandbox['path'] ?? null) : $this->workspace->path;
+    }
+
     /** The app this conversation works on: its sandbox's preview, or the workspace's. */
     public function previewUrl(): ?string
     {
@@ -225,5 +233,22 @@ class Conversation extends Model
     public function hasFollowUp(): bool
     {
         return filled($this->follow_up);
+    }
+
+    /**
+     * How full the agent's context is, as of its last answer; null while nothing said it.
+     *
+     * @return array{tokens: int, window: int, percent: int}|null
+     */
+    public function contextUsage(): ?array
+    {
+        $tokens = $this->last_result['context_tokens'] ?? null;
+        $window = $this->last_result['context_window'] ?? null;
+
+        if (! is_numeric($tokens) || ! is_numeric($window) || $window <= 0) {
+            return null;
+        }
+
+        return ['tokens' => (int) $tokens, 'window' => (int) $window, 'percent' => (int) round(min(100, $tokens / $window * 100))];
     }
 }

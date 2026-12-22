@@ -57,11 +57,117 @@ final class BridgeClient implements FileStore
     }
 
     /**
+     * @param  string|null  $uuid  Studio's name for the message: Claude Code files its checkpoints under it
+     * @param  list<string>  $attachments  the files kept for this conversation that go with it (see attach)
      * @return array<string, mixed>
      */
-    public function sendTurn(Conversation $conversation, string $text): array
+    public function sendTurn(Conversation $conversation, string $text, ?string $uuid = null, array $attachments = []): array
     {
-        return $this->request(fn (PendingRequest $http) => $http->post("/conversations/{$conversation->id}/turns", ['text' => $text, ...$this->turn($conversation)]));
+        return $this->request(fn (PendingRequest $http) => $http->post("/conversations/{$conversation->id}/turns", [...$this->message($text, $uuid, $attachments), ...$this->turn($conversation)]));
+    }
+
+    /**
+     * One more message for the turn that runs: Claude Code reads it at its next step. 409 when the turn has ended.
+     *
+     * @param  list<string>  $attachments
+     * @return array<string, mixed>
+     */
+    public function steer(Conversation $conversation, string $text, string $uuid, array $attachments = []): array
+    {
+        return $this->request(fn (PendingRequest $http) => $http->post("/conversations/{$conversation->id}/steer", $this->message($text, $uuid, $attachments)));
+    }
+
+    /**
+     * @param  list<string>  $attachments
+     * @return array{text: string, uuid?: string, attachments?: list<string>}
+     */
+    private function message(string $text, ?string $uuid, array $attachments): array
+    {
+        return ['text' => $text, ...($uuid !== null ? ['uuid' => $uuid] : []), ...($attachments !== [] ? ['attachments' => $attachments] : [])];
+    }
+
+    /**
+     * Keep a file the person attaches in the workspace, outside the repository, until the
+     * conversation goes. The answer names it: that name goes with the message.
+     *
+     * @param  resource  $stream
+     * @return array{name: string, path: string, bytes: int, image: bool}
+     */
+    public function attach(Conversation $conversation, string $name, $stream): array
+    {
+        /** @var array{name: string, path: string, bytes: int, image: bool} */
+        return $this->request(fn (PendingRequest $http) => $http
+            ->timeout(120)
+            ->withBody(Utils::streamFor($stream), 'application/octet-stream')
+            ->withQueryParameters(['name' => $name])
+            ->put("/conversations/{$conversation->id}/attachments"));
+    }
+
+    /**
+     * The permission mode changed on the process that runs: `applied` says whether it could take it
+     * now, or the next turn will.
+     *
+     * @return array<string, mixed>
+     */
+    public function setMode(Conversation $conversation, string $mode): array
+    {
+        return $this->request(fn (PendingRequest $http) => $http->post("/conversations/{$conversation->id}/mode", ['permission_mode' => $mode]));
+    }
+
+    /**
+     * What fills the agent's context, by kind (Claude Code, while its process is there).
+     *
+     * @return array{model: ?string, total: ?int, max: ?int, categories: list<array{id: ?string, name: string, tokens: int, kind: string}>, memory: list<array{path: string, tokens: int}>}
+     */
+    public function context(Conversation $conversation): array
+    {
+        /** @var array{model: ?string, total: ?int, max: ?int, categories: list<array{id: ?string, name: string, tokens: int, kind: string}>, memory: list<array{path: string, tokens: int}>} */
+        return $this->request(fn (PendingRequest $http) => $http->timeout(20)->get("/conversations/{$conversation->id}/context"));
+    }
+
+    /**
+     * The files the agent edited, back to how they were before one of the person's messages; with
+     * `$dryRun` only which ones, and how much.
+     *
+     * @return array{files: list<string>, insertions: int, deletions: int, done: bool}
+     */
+    public function rewind(Conversation $conversation, string $messageUuid, bool $dryRun): array
+    {
+        /** @var array{files: list<string>, insertions: int, deletions: int, done: bool} */
+        return $this->request(fn (PendingRequest $http) => $http->timeout(75)->post("/conversations/{$conversation->id}/rewind", [
+            'message_uuid' => $messageUuid,
+            'dry_run' => $dryRun,
+            'turn' => $this->turn($conversation),
+        ]));
+    }
+
+    /**
+     * Stop one subagent, or one command in the background: the rest of the turn goes on.
+     *
+     * @return array<string, mixed>
+     */
+    public function stopTask(Conversation $conversation, string $taskId): array
+    {
+        return $this->request(fn (PendingRequest $http) => $http->post("/conversations/{$conversation->id}/tasks/".rawurlencode($taskId).'/stop'));
+    }
+
+    /**
+     * Files and folders of the workspace (or the sandbox) by name, the nearest first: "@" in the chat.
+     *
+     * @return list<array{path: string, type: string}>
+     */
+    public function searchFiles(string $query, int $limit = 20): array
+    {
+        $data = $this->request(fn (PendingRequest $http) => $http->get('/files/search', ['q' => $query, 'limit' => $limit]));
+        $files = [];
+
+        foreach ((array) ($data['files'] ?? []) as $file) {
+            if (is_array($file) && is_string($file['path'] ?? null)) {
+                $files[] = ['path' => $file['path'], 'type' => ($file['type'] ?? 'file') === 'dir' ? 'dir' : 'file'];
+            }
+        }
+
+        return $files;
     }
 
     /**
@@ -101,6 +207,12 @@ final class BridgeClient implements FileStore
             },
             'mcp_servers' => $this->mcpServers($conversation),
             'browser' => $this->browser($conversation),
+            // what the project is made with, for the agent's own words and its reviewers
+            'stack' => [
+                'framework' => $this->workspace->project->stack()->value,
+                'public_dir' => $this->workspace->project->webRoot(),
+                'env_file' => $this->workspace->project->stack()->envFile(),
+            ],
             // a sandboxed conversation runs in its worktree; one whose sandbox is not ready never gets here
             'sandbox' => $conversation->isSandboxed() ? $conversation->sandboxName() : null,
             // what runs without asking: the role's everyday commands and the person's "Always allow"
@@ -335,13 +447,14 @@ final class BridgeClient implements FileStore
     /**
      * @param  array<string, string>|null  $answers  AskUserQuestion: question text → the person's answer
      * @param  list<string>|null  $rules  "Always allow": rules the running session applies at once
+     * @param  string|null  $mode  a plan approved: the mode its work goes on in, from this moment
      * @return array<string, mixed>
      */
-    public function answerPermission(PermissionRequest $request, bool $allow, ?string $message = null, ?array $answers = null, ?array $rules = null): array
+    public function answerPermission(PermissionRequest $request, bool $allow, ?string $message = null, ?array $answers = null, ?array $rules = null, ?string $mode = null): array
     {
         return $this->request(fn (PendingRequest $http) => $http->post(
             "/conversations/{$request->conversation_id}/permissions/{$request->request_id}",
-            ['behavior' => $allow ? 'allow' : 'deny', 'message' => $message, ...($answers ? ['answers' => $answers] : []), ...($rules ? ['rules' => $rules] : [])],
+            ['behavior' => $allow ? 'allow' : 'deny', 'message' => $message, ...($answers ? ['answers' => $answers] : []), ...($rules ? ['rules' => $rules] : []), ...($mode !== null ? ['mode' => $mode] : [])],
         ));
     }
 

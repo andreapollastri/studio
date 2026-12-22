@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# app-run APPDIR SETTINGS PHPDIR command… — a command of a project outside its web server: from cron,
+# from systemd, from studio-admin. In APPDIR, with the project's own `php` first in the PATH and, for
+# an app that does not read its .env by itself, SETTINGS in the environment (- for none), as
+# app-env.php gives them to its pages. What is in the environment already wins.
+set -euo pipefail
+[ "$#" -ge 4 ] || { echo "usage: app-run APPDIR SETTINGS PHPDIR command…" >&2; exit 64; }
+app=$1 settings=$2 php=$3; shift 3
+export PATH="$php:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+cd "$app"
+if [ "$settings" != - ] && [ -r "$settings" ]; then
+    while IFS= read -r -d '' pair; do
+        name=${pair%%=*}
+        [ -n "${!name+x}" ] || export "${name}=${pair#*=}"
+    done < <(php /usr/local/lib/studio/app-env.php "$settings")
+fi
+exec "$@"

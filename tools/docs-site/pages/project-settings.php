@@ -14,8 +14,10 @@ return [
 <?= shot('project-settings', 'The General section of a project\'s Settings tab: the key, name, repository, the Deployed with account, branch, PHP and database', ['caption' => '<strong>Settings → General.</strong> The six sections on the left, under the project\'s key; <em>Deployed with</em> picks the account that deploys the site.']) ?>
 <p>The name, the repository's address, the account it is <em>Deployed with</em> (a
   <a href="/docs/git-hosts/#setup-git-service">service account</a>, or an administrator's own token on the repository's host), the
-  deploy branch, PHP and the database. The address must be on the host of the deploying account. The key is shown,
-  not edited: it never changes.</p>
+  deploy branch, PHP and the database, what the project is <a href="/docs/projects/#setup-frameworks">made with</a> and its
+  public folder. The address must be on the host of the deploying account. The key is shown, not edited: it never
+  changes. Another PHP, framework or folder is applied to the site and to every preview as soon as it is saved. On a
+  WordPress that Studio installed, the administrator's user and password are here too.</p>
 <h3 id="setup-members">Members &amp; roles</h3>
 <?= shot('project-settings-members', 'The Members & roles section: each person with a role select, Not on the project, PM, Developer or Client', ['caption' => '<strong>Settings → Members &amp; roles.</strong> One select per person: not on the project, or their role on it.']) ?>
 <p>Every person who is not an administrator, with <em>Not on the project</em> or their role on it: PM, developer or
@@ -30,10 +32,14 @@ return [
     Besides them, optionally, a <strong>public address</strong> for the site on a <a href="/docs/updates/#setup-domains">client's
     domain</a> that points here (<code>project-a.client.com</code>), <strong>public</strong> or <strong>not
     public</strong> for this project alone. Public, anybody opens it with no sign-in, from the addresses listed in
-    <a href="#setup-settings-access">Who opens the hosts</a>; it runs with <code>APP_ENV=staging</code> and
-    <code>APP_DEBUG=false</code>, so <code>/larapilot</code> asks for a Larapilot user of its own. Not public, the
+    <a href="#setup-settings-access">Who opens the hosts</a>; it never shows a
+    debug page; a Laravel app runs with <code>APP_ENV=staging</code>, so <code>/larapilot</code> asks for a Larapilot user of its own. Not public, the
     browser asks for the email and password of a Studio account on the project (basic authentication): no Studio page
     on the client's domain.</dd></dl>
+  <dl><dt>What runs beside the pages</dt><dd>The section offers what the project is
+    <a href="/docs/projects/#setup-frameworks">made with</a>: the scheduler, queues, Horizon, Reverb and Pulse below are
+    Laravel's; Symfony has its Messenger transports and its scheduler, WordPress its WP-Cron on time, and every project
+    <a href="#setup-settings-commands">commands of its own</a>.</dd></dl>
   <dl><dt>Scheduler</dt><dd>A cron line runs <code>php artisan schedule:run</code> every minute as the host's own
     Linux user. On by default, for the site and for every preview.</dd></dl>
   <dl><dt>Queues</dt><dd>One <code>queue:work</code> worker per queue name, as a systemd unit that restarts on
@@ -52,13 +58,29 @@ return [
     the site and of every preview (the cached configuration is rebuilt), and <code>TZ</code> in the workspaces, so
     Claude and the terminal see the same clock from the next start of each workspace. Laravel reads it when
     <code>config/app.php</code> has <code>'timezone' =&gt; env('APP_TIMEZONE', 'UTC')</code>: projects Studio
-    creates have it, an existing repository needs that line.</dd></dl>
+    creates have it, an existing repository needs that line. A Symfony app has <code>APP_TIMEZONE</code> in its
+    <code>.env.local</code> for the code that reads it, any other PHP app also answers in that timezone, and
+    WordPress keeps its own, in <em>Settings → General</em>.</dd></dl>
   <dl><dt>HTTPS</dt><dd>Nothing to switch on: Caddy issues a certificate for every host the first time it is
     opened, the deploy site and each workspace preview alike (see <a href="/docs/server/">The server</a>).</dd></dl>
 </div>
+<h4 id="setup-settings-commands">Commands of the project</h4>
+<p>Three shell scripts, one or more lines each, for what a framework does not already say. They run at the top of the
+  repository, as the Linux user of that copy, with the project's PHP first in the path; the first line that fails
+  stops the script.</p>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>Field</th><th>Runs</th><th>For example</th></tr></thead>
+    <tbody>
+      <tr><td><strong>After each build</strong></td><td>On every deploy of the site, after Composer, npm and the migrations, and when a workspace or a sandbox is created. On the site a failure stops the deploy; in a workspace it is written in its build log</td><td><code>cd wp-content/themes/shop &amp;&amp; npm ci &amp;&amp; npm run build</code></td></tr>
+      <tr><td><strong>Every minute</strong></td><td>From cron, on the site and on every workspace preview</td><td><code>php bin/cron.php</code></td></tr>
+      <tr><td><strong>Always running</strong></td><td>As a systemd unit, on the site and on every workspace preview: started again when it stops and at each deploy</td><td><code>php bin/worker.php</code></td></tr>
+    </tbody>
+  </table>
+</div>
 <h3 id="setup-settings-access">Who opens the hosts</h3>
 <?= shot('project-settings-access', 'The Who opens the hosts section: address lists for the site and for the previews, and branch overrides', ['caption' => '<strong>Settings → Who opens the hosts.</strong> The Studio login and the project, except the public address, open when public and behind the browser\'s sign-in when not; address lists narrow every one, per site, previews and branch.']) ?>
-<p>Every address of a project is behind the Studio login: the site, its <code>/larapilot</code> dashboard and API,
+<p>Every address of a project is behind the Studio login: the site, its <code>/larapilot</code> dashboard and API if it has them,
   each workspace preview, any path. The visitor must be logged in to Studio and assigned to the project, in any
   role (developer, PM, client), or be an administrator; anyone else is sent to the Studio login page and comes back
   after it, and a logged-in person who is not on the project gets a 403. That is the default, and the right one: a
@@ -68,7 +90,8 @@ return [
   <em>public</em> or <em>not public</em>:</p>
 <ul>
   <li><strong>Public</strong>: the site opens there to anyone, with no sign-in, as a real public website, and never
-    shows a debug page (<code>APP_ENV=staging</code>, <code>APP_DEBUG=false</code>). In staging Larapilot's
+    shows a debug page (<code>APP_ENV=staging</code>, <code>APP_DEBUG=false</code>, or the same in the words of its
+    framework). In staging Larapilot's
     <code>/larapilot</code> asks for a Larapilot user of its own, so Studio adds nothing there.</li>
   <li><strong>Not public</strong>: the browser's own sign-in box (basic authentication) asks for the email and password
     of a Studio account that is on the project, or of an administrator: no Studio page ever shows on the client's

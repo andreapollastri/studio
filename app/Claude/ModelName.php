@@ -14,7 +14,18 @@ final class ModelName
             return null;
         }
 
-        foreach ([...(array) config('studio.models', []), ...(array) config('studio.cursor_models', []), ...(array) config('studio.codex_models', [])] as $model) {
+        foreach ((array) config('studio.models', []) as $model) {
+            if (($model['id'] ?? null) === $id) {
+                return (string) $model['label'];
+            }
+        }
+
+        // a version no longer listed, or a dated id like claude-haiku-4-5-20251001
+        if (preg_match('/^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?$/', $id, $m)) {
+            return ucfirst($m[1]).' '.$m[2].(isset($m[3]) ? '.'.$m[3] : '');
+        }
+
+        foreach ([...(array) config('studio.cursor_models', []), ...(array) config('studio.codex_models', [])] as $model) {
             if (($model['id'] ?? null) === $id) {
                 return (string) $model['label'];
             }
@@ -27,11 +38,7 @@ final class ModelName
             }
         }
 
-        // opus / sonnet / haiku aliases, and dated ids like claude-haiku-4-5-20251001
-        if (preg_match('/^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?$/', $id, $m)) {
-            return ucfirst($m[1]).' '.$m[2].(isset($m[3]) ? '.'.$m[3] : '');
-        }
-
+        // the aliases
         if (in_array($id, ['opus', 'sonnet', 'haiku', 'best', 'fable'], true)) {
             return ucfirst($id);
         }

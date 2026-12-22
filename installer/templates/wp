@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# wp — WP-CLI, for the terminal and the agents, with the .env of the project it is called in: a
+# wp-config.php that asks the environment for its database works here as it does on the site.
+set -euo pipefail
+dir=$PWD
+while [ "$dir" != / ] && [ ! -f "$dir/.env" ]; do dir=$(dirname "$dir"); done
+if [ -r "$dir/.env" ]; then
+    while IFS= read -r -d '' pair; do
+        name=${pair%%=*}
+        [ -n "${!name+x}" ] || export "${name}=${pair#*=}"
+    done < <(php /usr/local/lib/studio/app-env.php "$dir/.env")
+fi
+exec php /usr/local/lib/studio/wp-cli.phar "$@"

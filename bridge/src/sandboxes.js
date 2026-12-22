@@ -69,9 +69,12 @@ export class Sandboxes {
       const exists = await this.#succeeds(this.workspaceDir, ['rev-parse', '-q', '--verify', `refs/heads/${ref}`]);
       await this.#git(this.workspaceDir, exists ? ['worktree', 'add', '-q', dir, ref] : ['worktree', 'add', '-q', '-b', ref, dir, from]);
 
-      // the workspace's settings, so artisan and the tests run here too; on a server the helper rewrites them
-      const env = join(this.workspaceDir, '.env');
-      if (existsSync(env) && !existsSync(join(dir, '.env'))) await copyFile(env, join(dir, '.env'));
+      // the workspace's settings (.env.local is Symfony's), so the console and the tests run here too; on a
+      // server the helper rewrites them
+      for (const file of ['.env', '.env.local']) {
+        const env = join(this.workspaceDir, file);
+        if (existsSync(env) && !existsSync(join(dir, file))) await copyFile(env, join(dir, file));
+      }
     }
 
     return this.state(name);

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Audit\Audited;
+use App\Enums\Framework;
 use App\Enums\SiteStatus;
 use App\Enums\UserRole;
 use App\Git\GitAccount;
@@ -12,6 +13,7 @@ use App\Infrastructure\Git\Forges;
 use App\Models\Concerns\HasPublicUuid;
 use Database\Factories\ProjectFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -32,12 +34,15 @@ use Throwable;
  * @property int|null $site_domain_id
  * @property string $repo_url
  * @property string $default_branch
+ * @property Framework|null $framework what it is made with; null = the server reads it from the repository
+ * @property string|null $public_dir the folder served; null = the one that kind of app has
  * @property string $php_version
  * @property string $db_engine
  * @property int|null $deploy_user_id
  * @property int|null $git_account_id the administrator's git account the repository was created or imported with
  * @property SiteStatus $site_status
  * @property string|null $larapilot_api_token
+ * @property string|null $admin_password WordPress: the password of the "studio" administrator it was installed with
  * @property string|null $webhook_secret
  * @property string|null $webhook_id
  * @property string|null $deployed_sha
@@ -50,9 +55,10 @@ use Throwable;
  * @property-read Collection<int, ProjectMcpServer> $mcpServers
  * @property-read ProjectMember|null $membership the person's membership, when read through User::projects()
  */
+#[Hidden(['larapilot_api_token', 'admin_password', 'webhook_secret'])]
 #[Fillable([
-    'name', 'slug', 'site_host', 'site_domain_id', 'repo_url', 'default_branch', 'php_version', 'db_engine', 'deploy_user_id', 'git_account_id',
-    'site_status', 'larapilot_api_token', 'webhook_secret', 'webhook_id', 'deployed_sha', 'deployed_at', 'last_error', 'settings',
+    'name', 'slug', 'site_host', 'site_domain_id', 'repo_url', 'default_branch', 'framework', 'public_dir', 'php_version', 'db_engine', 'deploy_user_id', 'git_account_id',
+    'site_status', 'larapilot_api_token', 'admin_password', 'webhook_secret', 'webhook_id', 'deployed_sha', 'deployed_at', 'last_error', 'settings',
 ])]
 class Project extends Model
 {
@@ -80,6 +86,8 @@ class Project extends Model
     {
         return [
             'settings' => 'array',
+            'framework' => Framework::class,
+            'admin_password' => 'encrypted',
             'site_status' => SiteStatus::class,
             'larapilot_api_token' => 'encrypted',
             'webhook_secret' => 'encrypted',
@@ -294,9 +302,49 @@ class Project extends Model
         return $this->site_status === SiteStatus::Ready || $this->site_status === SiteStatus::Deploying;
     }
 
+    /** What the project is made with; a plain PHP application until the server has read the repository. */
+    public function stack(): Framework
+    {
+        return $this->framework ?? Framework::Php;
+    }
+
+    /** The folder the site is served from: the one chosen, the one the server found, or that framework's. */
+    public function webRoot(): string
+    {
+        return $this->public_dir ?: ((string) ($this->settings['web_root'] ?? '') ?: $this->stack()->publicDir());
+    }
+
+    /**
+     * What the server found out by itself of the project, from the answer to a command that
+     * read its repository: what it is made with, the folder served, and the administrator a
+     * new WordPress was installed with.
+     *
+     * @param  array<string, mixed>  $result
+     */
+    public function learn(array $result): static
+    {
+        $found = Framework::tryFrom((string) ($result['framework'] ?? ''));
+        $root = (string) ($result['public_dir'] ?? '');
+
+        if ($found !== null && $this->framework === null) {
+            $this->framework = $found;
+        }
+
+        if ($root !== '' && $root !== ($this->settings['web_root'] ?? null)) {
+            $this->settings = array_merge($this->settings ?? [], ['web_root' => $root]);
+        }
+
+        if (filled($result['admin_password'] ?? null)) {
+            $this->admin_password = (string) $result['admin_password'];
+        }
+
+        return $this;
+    }
+
+    /** The project's Larapilot dashboard, on its site; null when it has none, or is not online. */
     public function dashboardUrl(): ?string
     {
-        return $this->isOnline() ? rtrim($this->siteUrl(), '/').'/larapilot' : null;
+        return $this->isOnline() && $this->stack()->hasLarapilot() ? rtrim($this->siteUrl(), '/').'/larapilot' : null;
     }
 
     /** `<handle>-<slug>--c<id>`: the preview of one sandboxed conversation, cut to fit a host label (63). */
@@ -368,15 +416,52 @@ class Project extends Model
     }
 
     /**
-     * The feature switches and the timezone as the server helper reads them.
+     * The project's own commands, whatever it is made with: after every build (a theme's
+     * assets, a cache to warm), every minute, and always running. One shell script each.
      *
-     * @return array{scheduler: string, queues: string, reverb: string, reverb_port: int, horizon: string, pulse: string, timezone: string, public: string}
+     * @return array{release: string, schedule: string, worker: string}
+     */
+    public function commands(): array
+    {
+        $stored = (array) ($this->settings['commands'] ?? []);
+        $text = fn (string $key): string => trim(str_replace("\r\n", "\n", (string) ($stored[$key] ?? '')));
+
+        return ['release' => $text('release'), 'schedule' => $text('schedule'), 'worker' => $text('worker')];
+    }
+
+    /**
+     * What the server helper needs to know to build and serve any copy of the project: the
+     * site, a workspace or a sandbox. An empty framework or folder is for it to find.
+     *
+     * @return array{framework: string, public_dir: string, db_engine: string, release: string, admin_password: string}
+     */
+    public function stackInput(): array
+    {
+        return [
+            'framework' => $this->framework->value ?? '',
+            'public_dir' => (string) $this->public_dir,
+            'db_engine' => $this->db_engine,
+            'release' => $this->commands()['release'],
+            // the administrator of a WordPress installed on an empty database is the same everywhere
+            'admin_password' => (string) $this->admin_password,
+        ];
+    }
+
+    /**
+     * What the project is made with, its feature switches, its commands and the timezone, as
+     * the server helper reads them.
+     *
+     * @return array{framework: string, public_dir: string, db_engine: string, release: string, admin_password: string, schedule_command: string, worker_command: string, scheduler: string, queues: string, reverb: string, reverb_port: int, horizon: string, pulse: string, timezone: string, public: string}
      */
     public function serviceInput(): array
     {
         $features = $this->features();
+        $commands = $this->commands();
 
         return [
+            ...$this->stackInput(),
+            'schedule_command' => $commands['schedule'],
+            'worker_command' => $commands['worker'],
             'scheduler' => $features['scheduler'] ? '1' : '0',
             'queues' => implode(',', $features['queues']),
             'reverb' => $features['reverb'] ? '1' : '0',
