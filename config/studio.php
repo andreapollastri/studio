@@ -239,7 +239,7 @@ return [
 
     'modes' => [
         'default' => ['label' => 'Ask before actions', 'hint' => 'Claude asks before edits and before commands it may not run on its own'],
-        'acceptEdits' => ['label' => 'Ask, edits allowed', 'hint' => 'File edits in the workspace run; commands still ask'],
+        'acceptEdits' => ['label' => 'Ask, edits allowed', 'hint' => 'File edits in the workspace run, and so do mkdir, mv, cp and rm inside it; other commands ask'],
         'auto' => ['label' => 'Autopilot', 'hint' => 'A classifier reviews every action; nothing waits for you'],
         'plan' => ['label' => 'Plan only', 'hint' => 'Reads and proposes, changes nothing'],
     ],

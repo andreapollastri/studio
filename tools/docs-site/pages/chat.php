@@ -94,7 +94,7 @@ return [
     <thead><tr><th>Preset</th><th>Claude Code mode</th><th>What runs without asking</th></tr></thead>
     <tbody>
       <tr><td>PM</td><td><code>default</code></td><td>Reads and the tools Claude Code auto-approves; edits and commands ask</td></tr>
-      <tr><td>Developer, Administrator</td><td><code>acceptEdits</code></td><td>File edits in the workspace; commands ask</td></tr>
+      <tr><td>Developer, Administrator</td><td><code>acceptEdits</code></td><td>File edits in the workspace, <code>mv</code>, <code>cp</code>, <code>rm</code> and the like inside it included; other commands ask</td></tr>
       <tr><td>Client</td><td><code>plan</code></td><td>Nothing: a client cannot chat, the preset only applies if the role changes</td></tr>
     </tbody>
   </table>
@@ -119,7 +119,7 @@ return [
       <tr><td><strong>Model (Codex)</strong></td><td>Loaded live from Codex’s own catalogue for the account (Default first); <code>codex_models</code> in <code>config/studio.php</code> is the fallback. Effort applies</td><td><code>-m</code>, <code>model_reasoning_effort</code></td></tr>
       <tr><td><strong>Model (Local)</strong></td><td>The models installed on the server (<em>Administration → Local inference</em>); <em>Server default</em> follows the administrators’ choice</td><td>the model Ollama loads</td></tr>
       <tr><td><strong>Ask before actions</strong></td><td>Claude asks before edits and before commands it may not run on its own (below); on Cursor, ask mode</td><td><code>--permission-mode default</code> / Cursor <code>--mode ask</code></td></tr>
-      <tr><td><strong>Ask, edits allowed</strong></td><td>File edits in the workspace run; commands still ask (Claude). On Cursor, the CLI acts with <code>--force</code></td><td><code>acceptEdits</code></td></tr>
+      <tr><td><strong>Ask, edits allowed</strong></td><td>File edits in the workspace run, and Claude Code counts <code>mkdir</code>, <code>touch</code>, <code>mv</code>, <code>cp</code>, <code>rm</code> and <code>sed</code> on its files among them; other commands ask. On Cursor, the CLI acts with <code>--force</code></td><td><code>acceptEdits</code></td></tr>
       <tr><td><strong>Autopilot</strong></td><td>No questions: Claude Code's classifier reviews each action before it runs; the turn goes to the end on its own</td><td><code>auto</code></td></tr>
       <tr><td><strong>Plan only</strong></td><td>Reads, reasons and proposes; changes nothing</td><td><code>plan</code></td></tr>
     </tbody>

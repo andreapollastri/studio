@@ -40,20 +40,25 @@ return [
 <p>Laravel is where Studio comes from, and the framework it knows best. Symfony, WordPress and any other PHP
   application get the same things around them: a site deployed on every push, a workspace, a database and a preview per
   person, sandboxes, the agent, git, the terminal, the public address. What changes is how each one is built and run.</p>
-<div class="table-wrap">
-  <table>
-    <thead><tr><th></th><th>Laravel</th><th>Symfony</th><th>WordPress</th><th>PHP</th></tr></thead>
-    <tbody>
-      <tr><td><strong>Recognised by</strong></td><td><code>artisan</code></td><td><code>bin/console</code> with the framework bundle</td><td><code>wp-content</code>, WordPress itself, or Bedrock</td><td>anything else</td></tr>
-      <tr><td><strong>Served from</strong></td><td><code>public</code></td><td><code>public</code>, or <code>web</code> in an old app</td><td>where WordPress is; <code>web</code> for Bedrock</td><td><code>public</code>, <code>public_html</code>, <code>htdocs</code>, <code>web</code>, <code>www</code>, or the repository itself</td></tr>
-      <tr><td><strong>This copy's settings</strong></td><td><code>.env</code>, from <code>.env.example</code></td><td><code>.env.local</code>: <code>DATABASE_URL</code>, <code>DEFAULT_URI</code>, <code>APP_ENV</code>; the repository's <code>.env</code> is left alone</td><td><code>.env</code>, read by the <code>wp-config.php</code> Studio writes when the repository has none, or by Bedrock's</td><td><code>.env</code>, from the example the repository has; the pages also get it in the environment (<code>getenv</code>)</td></tr>
-      <tr><td><strong>Database</strong></td><td>migrations</td><td>Doctrine migrations</td><td>installed when empty, then <code>wp core update-db</code></td><td>yours, with <a href="/docs/project-settings/#setup-settings-commands">a command after each build</a></td></tr>
-      <tr><td><strong>Beside the pages</strong></td><td>scheduler, queues, Horizon, Reverb, Pulse</td><td>a worker per Messenger transport, the scheduler</td><td>WP-Cron from the server's cron, every minute</td><td rowspan="2">your own commands: after each build, every minute, always running</td></tr>
-      <tr><td><strong>Built with</strong></td><td>Composer, npm, <code>storage:link</code></td><td>Composer, npm or AssetMapper and Tailwind, the cache</td><td>Composer and npm at the top of the repository; a theme's own build is a command</td></tr>
-      <tr><td><strong>The agent knows</strong></td><td>Larapilot's and Boost's skills, <code>artisan</code></td><td><code>bin/console</code>, Doctrine</td><td>WP-CLI (<code>wp</code>), and what to leave alone</td><td>what the repository says</td></tr>
-    </tbody>
-  </table>
+<div class="defs">
+  <dl><dt>Laravel</dt><dd>Recognised by <code>artisan</code>, served from <code>public</code>. Its settings are in <code>.env</code>, from
+    the <code>.env.example</code>. Built with Composer and npm, migrated with <code>artisan</code>; the scheduler, queues,
+    Horizon, Reverb and Pulse run beside it. The agent has Larapilot's and Boost's skills.</dd></dl>
+  <dl><dt>Symfony</dt><dd>Recognised by <code>bin/console</code> with the framework bundle, served from <code>public</code>
+    (<code>web</code> in an old app). This copy's settings (<code>DATABASE_URL</code>, <code>DEFAULT_URI</code>, <code>APP_ENV</code>) are in
+    <code>.env.local</code>; the repository's <code>.env</code> is left alone. Built with Composer, npm or AssetMapper and
+    Tailwind, migrated with Doctrine; a worker runs for each Messenger transport, and one for the scheduler.</dd></dl>
+  <dl><dt>WordPress</dt><dd>Recognised by <code>wp-content</code>, WordPress itself or Bedrock, served from where WordPress is
+    (<code>web</code> for Bedrock). Its settings are in <code>.env</code>, read by the <code>wp-config.php</code> Studio writes when the
+    repository has none, or by Bedrock's. Installed when its database is empty, then kept current with
+    <code>wp core update-db</code>; WP-Cron runs from the server's cron. The agent and the terminal have WP-CLI.</dd></dl>
+  <dl><dt>PHP</dt><dd>Anything else, served from <code>public</code>, <code>public_html</code>, <code>htdocs</code>, <code>web</code>,
+    <code>www</code> or the repository itself. Its settings are in <code>.env</code>, from the example the repository has, and
+    its pages get them in the environment too (<code>getenv</code>). Built with Composer and npm where it has them.</dd></dl>
 </div>
+<p>What the kind does not already do, in any of the four, is a
+  <a href="/docs/project-settings/#setup-settings-commands">command of the project</a>: after each build (a theme's assets, your own
+  migrations), every minute, or always running.</p>
 <p>Read wrong, or changed since? <em>Settings → General</em> corrects the framework and the folder, and the site and every
   preview follow at once.</p>
 <h4 id="setup-wordpress">WordPress</h4>

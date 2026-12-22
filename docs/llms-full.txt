@@ -909,7 +909,7 @@ The card names the tool, shows the command, or the change as a diff before it is
 
  PMdefaultReads and the tools Claude Code auto-approves; edits and commands ask
 
- Developer, AdministratoracceptEditsFile edits in the workspace; commands ask
+ Developer, AdministratoracceptEditsFile edits in the workspace, mv, cp, rm and the like inside it included; other commands ask
 
  ClientplanNothing: a client cannot chat, the preset only applies if the role changes
 
@@ -940,7 +940,7 @@ Model & mode. Agent, models from that agent, effort (Claude) and the permission 
 
  Ask before actionsClaude asks before edits and before commands it may not run on its own (below); on Cursor, ask mode--permission-mode default / Cursor --mode ask
 
- Ask, edits allowedFile edits in the workspace run; commands still ask (Claude). On Cursor, the CLI acts with --forceacceptEdits
+ Ask, edits allowedFile edits in the workspace run, and Claude Code counts mkdir, touch, mv, cp, rm and sed on its files among them; other commands ask. On Cursor, the CLI acts with --forceacceptEdits
 
  AutopilotNo questions: Claude Code's classifier reviews each action before it runs; the turn goes to the end on its ownauto
 
@@ -3416,21 +3416,31 @@ Laravel is where Studio comes from, and the framework it knows best. Symfony, Wo
  application get the same things around them: a site deployed on every push, a workspace, a database and a preview per
  person, sandboxes, the agent, git, the terminal, the public address. What changes is how each one is built and run.
 
- LaravelSymfonyWordPressPHP
+ Laravel
+Recognised by artisan, served from public. Its settings are in .env, from
+ the .env.example. Built with Composer and npm, migrated with artisan; the scheduler, queues,
+ Horizon, Reverb and Pulse run beside it. The agent has Larapilot's and Boost's skills.
 
- Recognised byartisanbin/console with the framework bundlewp-content, WordPress itself, or Bedrockanything else
+ Symfony
+Recognised by bin/console with the framework bundle, served from public
+ (web in an old app). This copy's settings (DATABASE_URL, DEFAULT_URI, APP_ENV) are in
+ .env.local; the repository's .env is left alone. Built with Composer, npm or AssetMapper and
+ Tailwind, migrated with Doctrine; a worker runs for each Messenger transport, and one for the scheduler.
 
- Served frompublicpublic, or web in an old appwhere WordPress is; web for Bedrockpublic, public_html, htdocs, web, www, or the repository itself
+ WordPress
+Recognised by wp-content, WordPress itself or Bedrock, served from where WordPress is
+ (web for Bedrock). Its settings are in .env, read by the wp-config.php Studio writes when the
+ repository has none, or by Bedrock's. Installed when its database is empty, then kept current with
+ wp core update-db; WP-Cron runs from the server's cron. The agent and the terminal have WP-CLI.
 
- This copy's settings.env, from .env.example.env.local: DATABASE_URL, DEFAULT_URI, APP_ENV; the repository's .env is left alone.env, read by the wp-config.php Studio writes when the repository has none, or by Bedrock's.env, from the example the repository has; the pages also get it in the environment (getenv)
+ PHP
+Anything else, served from public, public_html, htdocs, web,
+ www or the repository itself. Its settings are in .env, from the example the repository has, and
+ its pages get them in the environment too (getenv). Built with Composer and npm where it has them.
 
- DatabasemigrationsDoctrine migrationsinstalled when empty, then wp core update-dbyours, with a command after each build
-
- Beside the pagesscheduler, queues, Horizon, Reverb, Pulsea worker per Messenger transport, the schedulerWP-Cron from the server's cron, every minuteyour own commands: after each build, every minute, always running
-
- Built withComposer, npm, storage:linkComposer, npm or AssetMapper and Tailwind, the cacheComposer and npm at the top of the repository; a theme's own build is a command
-
- The agent knowsLarapilot's and Boost's skills, artisanbin/console, DoctrineWP-CLI (wp), and what to leave alonewhat the repository says
+What the kind does not already do, in any of the four, is a
+ command of the project: after each build (a theme's assets, your own
+ migrations), every minute, or always running.
 
 Read wrong, or changed since? Settings → General corrects the framework and the folder, and the site and every
  preview follow at once.
@@ -3875,7 +3885,7 @@ RoleCanPermission preset
 
  PMOn the projects where they are PM: chat, approve; preview, changes and history, terminal and files of their own workspace; the Repository tab; what is shared with the project's PMsdefault: Claude asks before edits and before commands it may not run on its own
 
- DeveloperThe same as a PM, with the developer's preset: implement, test, open pull requests; and the project's SSH connectionsacceptEdits: edits run, commands still ask
+ DeveloperThe same as a PM, with the developer's preset: implement, test, open pull requests; and the project's SSH connectionsacceptEdits: edits run, other commands ask
 
  ClientLook: the project site as preview, its Larapilot dashboard, and what is shared with the project's clients in its Access and Infrastructure tabs; no chat, no workspace, no repository—
 
