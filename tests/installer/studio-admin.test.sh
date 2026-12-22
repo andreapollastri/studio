@@ -523,6 +523,20 @@ echo 'DATABASE_URL="mysql://x"' >> "$R/symfony/.env.local"
 ( STACK=symfony; stack_env_ready "$R/symfony" ) || fail "Symfony's settings are ready with a DATABASE_URL"
 ok "each kind of app is told its address in its own file and its own words"
 
+# WordPress downloaded beside a repository that has only wp-content: none of its files end up in a commit
+(
+    eval "$(extract keep_out_of_git)"; eval "$(extract wordpress_prepare)"
+    run_as() { shift 3; ( cd "$R/content" && "$@" ); }
+    ensure_wp() { :; }
+    wp_run() { ( cd "$R/content" && mkdir -p wp-admin wp-includes wp-content/plugins && touch index.php wp-load.php wp-login.php wp-config-sample.php xmlrpc.php license.txt readme.html wp-admin/a.php wp-includes/a.php wp-content/index.php wp-content/plugins/index.php wp-content/themes/index.php ); }
+    git -C "$R/content" init -q && git -C "$R/content" add -A && git -C "$R/content" -c user.name=t -c user.email=t@t -c commit.gpgsign=false commit -qm first
+    echo '<?php // by hand, and ignored' > "$R/content/wp-config.php"; echo /wp-config.php >> "$R/content/.git/info/exclude"
+    STACK=wordpress; WEB=.; WEB_PATH="$R/content"
+    wordpress_prepare u "$R/content" "$R/content/.env" php8.4 >/dev/null 2>&1
+    [ -f "$R/content/wp-load.php" ] && [ -z "$(git -C "$R/content" status --porcelain)" ]
+) || fail "the downloaded WordPress shows in git: $(git -C "$R/content" status --porcelain | tr '\n' ' ')"
+ok "WordPress downloaded for a repository of wp-content alone stays out of git"
+
 # the regular expression of a host's private paths, as Caddy will read it (path_regexp, without its flag)
 private() { ( STACK=$1; WEB=$2; caddy_private_snippet shop | grep -o '(?i).*' | cut -c5- ); }
 [ -z "$( STACK=laravel; WEB=public; caddy_private_snippet shop )" ] || fail "Laravel's public folder holds only what is public"

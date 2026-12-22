@@ -622,6 +622,8 @@ wordpress_prepare() {
         if [ -d "$WEB_PATH/wp-content" ]; then content=--skip-content; fi
         wp_run "$user" "$app" "$envfile" "$php" core download ${content:+"$content"} --force --quiet >&2 || fail "WordPress could not be downloaded from wordpress.org"
         keep_out_of_git "$user" "$app" "/${at}wp-admin/" "/${at}wp-includes/" "/${at}index.php" "/${at}xmlrpc.php" "/${at}license.txt" "/${at}readme.html" "/${at}wp-*.php"
+        # beside a repository's own content it still leaves the empty index.php of each folder
+        [ -z "$content" ] || keep_out_of_git "$user" "$app" "/${at}wp-content/index.php" "/${at}wp-content/plugins/index.php" "/${at}wp-content/themes/index.php"
     fi
     if [ -f "$config" ]; then
         if git_tracks "$user" "$app" "${at}wp-config.php" && ! grep -qE 'getenv|\$_ENV|\$_SERVER|env\(' "$config"; then
