@@ -5,6 +5,8 @@ import { spawn } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import { NdjsonParser } from './ndjson.js';
 import { normalize, stripAnsi } from './normalize.js';
+import { LiveTools } from './live.js';
+import { attachmentBlocks, attachmentsDir, attachmentsText, normalizeAttachments, removeAttachments } from './attachments.js';
 import { CallbackPoster } from './callback.js';
 import { BridgeError } from './errors.js';
 import { BROWSER_READ_TOOLS, BROWSER_SERVER, browserServer, normalizeBrowser, removeBrowserFiles } from './browser.js';
@@ -40,6 +42,12 @@ import { expandSkillCommand } from './skills.js';
  * They reach Studio as `plan_usage`; an API key, or a CLI that does not know
  * the question, answers nothing worth forwarding.
  *
+ * Between those lines Studio can also talk to the process that is running
+ * (`control`): stop the turn without losing the session, change the permission
+ * mode while the agent works, hand it one more message to read at its next step
+ * (`steer`), stop one subagent, ask what fills the context, put the files back as
+ * they were before a message (`rewind`, from Claude Code's own checkpoints).
+ *
  * Studio may also hand over, per turn, a preview to look at (`browser`: the
  * agent gets a headless browser signed in to it, see browser.js) and a sandbox
  * (`sandbox`: the conversation runs in that git worktree, see sandboxes.js).
@@ -54,8 +62,8 @@ export class Session extends EventEmitter {
   #parser = null;
   #poster = null;
   #pending = new Map(); // request_id -> { tool_name, input }
-  /** Background tasks (subagents, commands) started and not finished yet, by task id. */
-  #background = new Set();
+  /** Background tasks (subagents, commands) started and not finished yet: task id -> the call that started it. */
+  #background = new Map();
   #idleTimer = null;
   #spawn;
   #log;
@@ -69,8 +77,14 @@ export class Session extends EventEmitter {
   #fetch;
   #heard = 0; // when the current process last said a line
   #modelWatch = null; // the timer that asks the local agent's model server about its model
-  #usageRequest = null; // the request_id of the get_usage still unanswered
   #usageAskedAt = 0;
+  /** Questions to the running CLI still without an answer: request_id -> { resolve, reject, timer }. */
+  #asked = new Map();
+  #askedCount = 0;
+  #live = new LiveTools(); // the tool call being written, for the chat
+  #model = null; // the model the CLI said it runs
+  #context = null; // tokens in the conversation's context, as of the last answer
+  #stopping = null; // the timer of an interrupt the CLI has not acted on yet
 
   constructor(key, config, { spawn: spawnImpl = spawn, log = () => {}, sandboxes = null, fetch: fetchImpl = globalThis.fetch } = {}) {
     super();
@@ -94,6 +108,8 @@ export class Session extends EventEmitter {
       session_id: this.sessionId,
       alive: this.#process !== null,
       pending_permissions: [...this.#pending.keys()],
+      // subagents and commands still at work: a session "idle" with some of these is not done
+      background: this.#background.size,
     };
   }
 
@@ -118,7 +134,7 @@ export class Session extends EventEmitter {
     if (!turn.callback || !turn.callback.url || !turn.callback.token) {
       throw new BridgeError(422, 'callback.url and callback.token are required');
     }
-    if (turn.permission_mode && !['default', 'acceptEdits', 'auto', 'plan', 'bypassPermissions'].includes(turn.permission_mode)) {
+    if (turn.permission_mode && !MODES.includes(turn.permission_mode)) {
       throw new BridgeError(422, 'unknown permission_mode');
     }
     if (turn.effort && !['low', 'medium', 'high', 'xhigh', 'max'].includes(turn.effort)) {
@@ -128,6 +144,7 @@ export class Session extends EventEmitter {
       throw new BridgeError(422, 'unknown auth');
     }
     const agent = turn.agent == null || turn.agent === 'claude' ? 'claude' : turn.agent;
+    const mode = turn.permission_mode || 'default';
     if (!AGENTS.includes(agent)) throw new BridgeError(422, 'unknown agent');
     let cursorDir = null;
     if (agent === 'cursor' && turn.cursor_dir != null && turn.cursor_dir !== '') {
@@ -171,7 +188,9 @@ export class Session extends EventEmitter {
       && (this.#turn.inference?.url ?? null) === (inference?.url ?? null)
       && (this.#turn.inference?.contextWindow ?? null) === (inference?.contextWindow ?? null)
       && (this.#turn.inference?.token ?? null) === (inference?.token ?? null)
-      && this.#turn.permission_mode === (turn.permission_mode || 'default')
+      && this.#turn.permission_mode === mode
+      // a mode changed while it ran leaves the browser's rules as the process was started with
+      && (!browser || browserFree(this.#turn.launched) === browserFree(mode))
       && this.#turn.model === (turn.model || null)
       && this.#turn.effort === (turn.effort || null)
       && this.#turn.auth === (turn.auth ?? undefined)
@@ -194,7 +213,7 @@ export class Session extends EventEmitter {
       else if (turn.session_id) this.sessionId = turn.session_id;
       // a session Codex has already said it cannot find is not asked for again
       if (this.sessionId && this.#lost.has(this.sessionId)) this.sessionId = null;
-      this.#turn = { agent, cursorDir, codexDir, inference, permission_mode: turn.permission_mode || 'default', model: turn.model || null, effort: turn.effort || null, auth: turn.auth ?? undefined, ...account, mcp: mcp.key, mcpServers: mcp.servers, browser, sandbox: sandbox.info, cwd: sandbox.cwd, allowed };
+      this.#turn = { agent, cursorDir, codexDir, inference, permission_mode: mode, launched: mode, model: turn.model || null, effort: turn.effort || null, auth: turn.auth ?? undefined, ...account, mcp: mcp.key, mcpServers: mcp.servers, browser, sandbox: sandbox.info, cwd: sandbox.cwd, allowed };
       this.#poster = new CallbackPoster({
         url: turn.callback.url,
         token: turn.callback.token,
@@ -211,28 +230,172 @@ export class Session extends EventEmitter {
   }
 
   /**
-   * @param {{text: string, session_id?: string|null, permission_mode?: string, model?: string|null, effort?: string|null, callback: {url: string, token: string}}} turn
+   * `uuid` is Studio's name for the message: Claude Code files its checkpoints under it (see rewind).
+   * `attachments` are files Studio put on this machine first (see attachments.js), by name: Claude is
+   * shown the pictures, every agent is told where the files are.
+   *
+   * @param {{text: string, uuid?: string|null, attachments?: string[], session_id?: string|null, permission_mode?: string, model?: string|null, effort?: string|null, callback: {url: string, token: string}}} turn
    */
   sendTurn(turn) {
-    if (!turn || typeof turn.text !== 'string' || turn.text.trim() === '') {
-      throw new BridgeError(422, 'text is required');
-    }
+    const attachments = this.#message(turn);
     this.#prepare(turn);
 
     this.state = 'running';
-    if (this.#turn.agent === 'cursor') this.#startCursor(turn.text);
-    else if (this.#turn.agent === 'codex' || this.#turn.agent === 'local') this.#startCodex(turn.text);
-    else this.#write({ type: 'user', message: { role: 'user', content: [{ type: 'text', text: turn.text }] } });
+    if (this.#turn.agent === 'cursor') this.#startCursor(attachmentsText(turn.text, attachments));
+    else if (this.#turn.agent === 'codex' || this.#turn.agent === 'local') this.#startCodex(attachmentsText(turn.text, attachments), attachments);
+    else this.#writeMessage(turn, attachments);
     this.emit('turn', turn.text);
 
     return this.snapshot();
   }
 
+  /** The text and the files of a message, checked: the files as they are on disk. */
+  #message(turn) {
+    if (!turn || typeof turn.text !== 'string') throw new BridgeError(422, 'text is required');
+    const attachments = normalizeAttachments(turn.attachments, attachmentsDir(this.#home(), this.key));
+    if (turn.text.trim() === '' && attachments.length === 0) throw new BridgeError(422, 'text is required');
+    if (turn.uuid != null && (typeof turn.uuid !== 'string' || !UUID.test(turn.uuid))) throw new BridgeError(422, 'invalid uuid');
+
+    return attachments;
+  }
+
+  #writeMessage({ text, uuid = null }, attachments, extra = {}) {
+    this.#write({
+      type: 'user',
+      ...(uuid ? { uuid } : {}),
+      ...extra,
+      message: { role: 'user', content: attachments.length > 0 ? attachmentBlocks(text, attachments) : [{ type: 'text', text }] },
+    });
+  }
+
+  /**
+   * One more message for the turn that runs: Claude Code reads it at its next step (between two
+   * tools), without stopping. Only Claude takes one; for the others Studio keeps it for later.
+   */
+  steer(turn) {
+    const attachments = this.#message(turn);
+    if (!this.#process || this.state === 'idle' || this.#stopping) throw new BridgeError(409, 'no turn is running');
+    if (this.#turn?.agent !== 'claude') throw new BridgeError(422, 'this agent takes one message at a time');
+    this.#writeMessage(turn, attachments, { priority: 'next' });
+
+    return this.snapshot();
+  }
+
+  /**
+   * The permission mode, changed on the process that is running: the next tool already asks, or no
+   * longer asks. `applied` false means the next turn takes it instead: another agent, no process, a
+   * mode the CLI wants from its start, or plan mode on a process started with rules that let tools run.
+   */
+  async setMode(mode) {
+    if (!MODES.includes(mode)) throw new BridgeError(422, 'unknown permission_mode');
+    const turn = this.#turn;
+    if (!this.#process || turn?.agent !== 'claude') return { ...this.snapshot(), applied: false };
+    if (turn.permission_mode === mode) return { ...this.snapshot(), applied: true };
+    if (turn.launched === 'plan' || mode === 'bypassPermissions' || (mode === 'plan' && turn.allowed.length > 0)) return { ...this.snapshot(), applied: false };
+    try {
+      await this.control({ subtype: 'set_permission_mode', mode });
+      if (this.#turn === turn) turn.permission_mode = mode;
+
+      return { ...this.snapshot(), applied: true };
+    } catch (error) {
+      this.#log(`mode ${mode} not applied: ${error.message}`);
+
+      return { ...this.snapshot(), applied: false };
+    }
+  }
+
+  /** What fills the conversation's context, by kind, as `/context` shows it. */
+  async context() {
+    if (!this.#process || this.#turn?.agent !== 'claude') throw new BridgeError(409, 'Claude Code is not running for this conversation: it says what fills the context once it has started.');
+    const usage = await this.control({ subtype: 'get_context_usage', detail: 'summary' });
+
+    return {
+      model: usage.model ?? null,
+      total: usage.totalTokens ?? null,
+      max: usage.maxTokens ?? usage.rawMaxTokens ?? null,
+      categories: (Array.isArray(usage.categories) ? usage.categories : [])
+        .filter((row) => row && typeof row.name === 'string')
+        .map((row) => ({ id: row.id ?? null, name: row.name, tokens: Number(row.tokens) || 0, kind: row.kind ?? (row.isDeferred ? 'deferred' : 'used') })),
+      memory: (Array.isArray(usage.memoryFiles) ? usage.memoryFiles : []).map((file) => ({ path: String(file?.path ?? ''), tokens: Number(file?.tokens) || 0 })),
+    };
+  }
+
+  /** Stop one subagent or background command; the turn, and the others, go on. */
+  async stopTask(taskId) {
+    if (!this.#process || this.#turn?.agent !== 'claude' || !this.#background.has(taskId)) throw new BridgeError(404, 'this task is not running');
+    await this.control({ subtype: 'stop_task', task_id: taskId });
+
+    return this.snapshot();
+  }
+
+  /**
+   * The files as they were before one of the person's messages: what the agent's own edits changed
+   * since goes back (not what its commands did). With `dry_run` it only says which files, and how
+   * much. The process is started on the turn's settings when it is not there: the checkpoints are
+   * kept with the session.
+   */
+  async rewind({ turn, message_uuid: uuid, dry_run: dryRun = false }) {
+    if (typeof uuid !== 'string' || !UUID.test(uuid)) throw new BridgeError(422, 'message_uuid is required');
+    if (this.state !== 'idle') throw new BridgeError(409, 'the agent is working: stop it first');
+    this.#prepare(turn);
+    this.#armIdleTimer();
+    if (this.#turn.agent !== 'claude') throw new BridgeError(422, 'only Claude Code keeps checkpoints of the files');
+    const answer = await this.control({ subtype: 'rewind_files', user_message_id: uuid, dry_run: dryRun === true }, { timeout: 60_000 });
+    if (answer.canRewind === false) throw new BridgeError(409, answer.error || 'There is no checkpoint of the files for this message.');
+    const cwd = this.cwd;
+
+    return {
+      files: (Array.isArray(answer.filesChanged) ? answer.filesChanged : []).map((file) => (String(file).startsWith(`${cwd}/`) ? String(file).slice(cwd.length + 1) : String(file))),
+      insertions: Number(answer.insertions) || 0,
+      deletions: Number(answer.deletions) || 0,
+      done: dryRun !== true,
+    };
+  }
+
+  /** A question to the CLI that is running, and its answer. */
+  control(request, { timeout = 15_000 } = {}) {
+    if (!this.#process) return Promise.reject(new BridgeError(409, 'no running process'));
+    const id = `studio_${++this.#askedCount}`;
+
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.#asked.delete(id);
+        reject(new BridgeError(504, `Claude Code did not answer (${request.subtype})`));
+      }, timeout);
+      timer.unref?.();
+      this.#asked.set(id, { resolve, reject, timer });
+      this.#write({ type: 'control_request', request_id: id, request });
+    });
+  }
+
+  #answered(response) {
+    const asked = this.#asked.get(response?.request_id);
+    if (!asked) return;
+    this.#asked.delete(response.request_id);
+    clearTimeout(asked.timer);
+    if (response.subtype === 'success') asked.resolve(response.response ?? {});
+    else asked.reject(new BridgeError(409, String(response.error ?? 'refused').slice(0, 500)));
+  }
+
+  /** The process is gone: nobody will answer what was asked. */
+  #dropAsked() {
+    for (const { reject, timer } of this.#asked.values()) {
+      clearTimeout(timer);
+      reject(new BridgeError(410, 'Claude Code stopped before it answered'));
+    }
+    this.#asked.clear();
+  }
+
+  #home() {
+    return this.#config.home || process.env.HOME || homedir();
+  }
+
   /**
    * @param {Record<string, string>|null} answers AskUserQuestion: question text → the chosen label(s), comma
    *   separated, or the person's own words. Without them the CLI tells the agent "the user did not answer".
+   * @param {string|null} mode a plan approved (ExitPlanMode): the mode its work runs in, from this moment
    */
-  answerPermission(requestId, behavior, message = null, answers = null, rules = null) {
+  answerPermission(requestId, behavior, message = null, answers = null, rules = null, mode = null) {
     const pending = this.#pending.get(requestId);
     if (!pending && !this.#process) {
       throw new BridgeError(410, 'Claude Code was restarted since it asked, so this answer has nowhere to go: write it as a message instead.');
@@ -246,11 +409,20 @@ export class Session extends EventEmitter {
     // "Always allow": the rules apply to the rest of this process at once; Studio keeps them and
     // hands them over as --allowedTools to every later process
     const always = normalizeAllowedTools(rules).map(ruleValue);
+    if (mode !== null && !MODES.includes(mode)) throw new BridgeError(422, 'unknown permission_mode');
+    const updates = [];
+    if (mode !== null && behavior === 'allow') {
+      updates.push({ type: 'setMode', mode, destination: 'session' });
+      // plan mode started without the rules that let tools run: the work after it has them again
+      if (this.#turn?.launched === 'plan') always.push(...this.#turn.allowed.map(ruleValue));
+      if (this.#turn) this.#turn.permission_mode = this.#turn.launched = mode;
+    }
+    if (always.length) updates.push({ type: 'addRules', rules: always, behavior: 'allow', destination: 'session' });
     const response = behavior === 'allow'
       ? {
         behavior: 'allow',
         updatedInput: answers ? { ...pending.input, answers } : pending.input,
-        ...(always.length ? { updatedPermissions: [{ type: 'addRules', rules: always, behavior: 'allow', destination: 'session' }] } : {}),
+        ...(updates.length ? { updatedPermissions: updates } : {}),
       }
       : { behavior: 'deny', message: message || 'The person declined this action.', interrupt: false };
 
@@ -267,6 +439,10 @@ export class Session extends EventEmitter {
    * Stop the turn. `interrupted` says whether one was running: when true, its error and result
    * follow on the callback and Studio starts the next message from there; when false, no event
    * comes and Studio frees the conversation itself.
+   *
+   * Claude Code is asked to stop, as Esc does in a terminal: what it had written so far is kept, the
+   * session goes on in the same process, and the next message does not wait for a new one to start.
+   * One that does not stop within INTERRUPT_GRACE_MS, asked twice, or that is another agent, is killed.
    */
   interrupt() {
     if (!this.#process) {
@@ -276,6 +452,41 @@ export class Session extends EventEmitter {
       return { ...this.snapshot(), interrupted: false };
     }
     const wasBusy = this.state !== 'idle';
+    if (this.#turn?.agent === 'claude' && !this.#stopping && (wasBusy || this.#background.size > 0)) {
+      this.#askToStop(wasBusy);
+      return { ...this.snapshot(), interrupted: wasBusy };
+    }
+    this.#kill(wasBusy);
+    return { ...this.snapshot(), interrupted: wasBusy };
+  }
+
+  #askToStop(wasBusy) {
+    const child = this.#process;
+    this.#stopping = setTimeout(() => {
+      this.#stopping = null;
+      if (this.#process !== child) return;
+      this.#log('the interrupt had no effect: ending the process');
+      this.#kill(this.state !== 'idle');
+    }, this.#config.interruptGrace ?? INTERRUPT_GRACE_MS);
+    this.#stopping.unref?.();
+    this.control({ subtype: 'interrupt' }).then(() => {
+      // only background work was running: it is stopped, and no result will come
+      if (!wasBusy) this.#stopped();
+    }).catch((error) => {
+      // a CLI that does not know the question: the old way
+      if (this.#process === child && this.#stopping) {
+        this.#log(`interrupt refused (${error.message}): ending the process`);
+        this.#kill(this.state !== 'idle');
+      }
+    });
+  }
+
+  #stopped() {
+    if (this.#stopping) clearTimeout(this.#stopping);
+    this.#stopping = null;
+  }
+
+  #kill(wasBusy) {
     this.#stopProcess();
     if (wasBusy) {
       this.#emitEvents([
@@ -285,7 +496,6 @@ export class Session extends EventEmitter {
     }
     this.state = 'idle';
     this.#pending.clear();
-    return { ...this.snapshot(), interrupted: wasBusy };
   }
 
   async close() {
@@ -293,7 +503,14 @@ export class Session extends EventEmitter {
     this.#stopProcess();
     removeBrowserFiles(this.key);
     removeCodexProfile(this.key, this.#codexHome);
-    if (this.#poster) await this.#poster.drain();
+    // a Studio that does not answer must not keep the bridge from stopping
+    if (this.#poster) await this.#poster.drain({ within: 5000 });
+  }
+
+  /** The conversation was deleted: its files go with it. */
+  async forget() {
+    await this.close();
+    removeAttachments(this.#home(), this.key);
   }
 
   /** Where this turn runs: the workspace, or the sandbox Studio named (it must exist). */
@@ -353,12 +570,13 @@ export class Session extends EventEmitter {
     // the modes that let edits run, and asks like any other tool in the others.
     const allowedTools = [...this.#turn.allowed];
     if (this.#turn.browser) {
-      const free = ['acceptEdits', 'auto', 'bypassPermissions'].includes(this.#turn.permission_mode);
-      allowedTools.push(...(free ? [`mcp__${BROWSER_SERVER}`] : BROWSER_READ_TOOLS));
+      allowedTools.push(...(browserFree(this.#turn.permission_mode) ? [`mcp__${BROWSER_SERVER}`] : BROWSER_READ_TOOLS));
     }
     // what Studio lets run without asking (the role's list, the person's "Always allow"): one
     // argument per rule, since a rule may hold a comma; plan mode still changes nothing
     if (allowedTools.length && this.#turn.permission_mode !== 'plan') args.push('--allowedTools', ...allowedTools);
+    // what the person attached is outside the repository: the agent may read it without asking
+    args.push('--add-dir', attachmentsDir(this.#home(), this.key, { create: true }));
 
     this.#log(`spawn ${this.#config.claudeBin} ${args.filter((arg) => !arg.includes('\n')).join(' ')}`);
 
@@ -397,9 +615,9 @@ export class Session extends EventEmitter {
    * conversation's profile is written, then one process takes the prompt on stdin and ends
    * with the turn. A slash command of the project becomes the instruction to follow that skill.
    */
-  #startCodex(text) {
+  #startCodex(text, attachments = []) {
     const leaving = this.#leaving;
-    if (!leaving) return this.#spawnCodex(text);
+    if (!leaving) return this.#spawnCodex(text, attachments);
 
     // the process of the turn before (interrupted, or replaced) has not exited yet: it still holds the session
     const turn = this.#turn;
@@ -407,7 +625,7 @@ export class Session extends EventEmitter {
       // interrupted while it waited, or another turn took its place
       if (this.#turn !== turn || this.state !== 'running' || this.#process) return;
       try {
-        this.#spawnCodex(text);
+        this.#spawnCodex(text, attachments);
       } catch (error) {
         const message = error?.message ?? String(error);
         this.state = 'idle';
@@ -419,7 +637,7 @@ export class Session extends EventEmitter {
     });
   }
 
-  #spawnCodex(text) {
+  #spawnCodex(text, attachments = []) {
     const turn = this.#turn;
     const local = turn.agent === 'local';
     const bin = this.#config.codexBin || 'codex';
@@ -435,7 +653,7 @@ export class Session extends EventEmitter {
     const profile = writeCodexProfile(this.key, { dir, local, mode: turn.permission_mode, cwd, home, inference: turn.inference, mcpServers: servers, browser });
     this.#codexHome = dir;
 
-    const args = codexArgs({ sessionId: this.sessionId, permissionMode: turn.permission_mode, model: turn.model, effort: turn.effort, profile, local });
+    const args = codexArgs({ sessionId: this.sessionId, permissionMode: turn.permission_mode, model: turn.model, effort: turn.effort, profile, local, images: attachments.filter((file) => file.image).map((file) => file.path) });
     this.#log(`spawn ${bin} ${args.join(' ')}`);
 
     this.#codex = new CodexEvents({ cwd, local, contextWindow: turn.inference?.contextWindow ?? null });
@@ -568,10 +786,12 @@ export class Session extends EventEmitter {
   #stopProcess() {
     this.#clearIdleTimer();
     this.#unwatchModelServer();
+    this.#stopped();
+    this.#dropAsked();
     // no process, no turn: nothing runs and nothing waits for an answer any more
     this.state = 'idle';
     this.#pending.clear();
-    this.#background.clear();
+    this.#endBackground();
     const child = this.#process;
     if (!child) return;
     this.#process = null;
@@ -613,20 +833,34 @@ export class Session extends EventEmitter {
       return;
     }
 
-    if (line.type === 'control_response' && this.#usageRequest && line.response?.request_id === this.#usageRequest) {
-      this.#usageRequest = null;
-      const usage = line.response.subtype === 'success' ? line.response.response : null;
-      if (usage?.rate_limits) {
-        this.#emitEvents([{ type: 'plan_usage', subscription_type: usage.subscription_type ?? null, rate_limits: usage.rate_limits }]);
-      }
+    if (line.type === 'control_response') {
+      this.#answered(line.response);
+      return;
+    }
+
+    // the CLI takes a question back (the turn was interrupted, a hook decided): its card goes
+    if (line.type === 'control_cancel_request') {
+      if (!this.#pending.delete(line.request_id)) return;
+      if (this.#pending.size === 0 && this.state === 'waiting_permission') this.state = 'running';
+      this.#emitEvents([{ type: 'permission_resolved', request_id: line.request_id, behavior: 'deny', cancelled: true }]);
       return;
     }
 
     const agent = this.#turn?.agent ?? 'claude';
     const events = agent === 'cursor' ? normalizeCursor(line) : (agent === 'codex' || agent === 'local') ? this.#codex.normalize(line) : normalize(line);
+    if (agent === 'claude') {
+      events.push(...this.#live.read(line));
+      this.#measure(line);
+    }
 
     for (const event of events) {
       if (event.type === 'init' && event.session_id) this.sessionId = event.session_id;
+      if (event.type === 'init') this.#model = event.model;
+      // the agent entered plan mode by itself, or a plan was approved: what the next turn compares with
+      if (event.type === 'mode') {
+        if (!MODES.includes(event.permission_mode)) event.type = 'ignored';
+        else if (this.#turn) this.#turn.permission_mode = event.permission_mode;
+      }
       // Codex names neither the model nor the sign-in it runs on: Studio chose both
       if (event.type === 'init' && (agent === 'codex' || agent === 'local')) {
         event.model = this.#turn.model;
@@ -636,10 +870,22 @@ export class Session extends EventEmitter {
       if (event.type === 'result' && (agent === 'codex' || agent === 'local')) event.session_id = this.sessionId;
       // what runs in the background keeps the process alive past the idle time (see #armIdleTimer)
       if (event.type === 'task' && event.task_id) {
-        if (event.phase === 'started') this.#background.add(event.task_id);
-        else this.#background.delete(event.task_id);
+        if (event.phase === 'started') this.#background.set(event.task_id, event.tool_use_id);
+        else if (event.phase === 'finished') this.#background.delete(event.task_id);
       }
       if (event.type === 'result') {
+        if (agent === 'claude') {
+          event.context_window = windowOf(line.modelUsage, this.#model) ?? event.context_window;
+          event.context_tokens = this.#context;
+        }
+        // stopped on request: the CLI calls it an error of the turn, the person asked for it
+        if (this.#stopping) {
+          this.#stopped();
+          if (event.is_error || event.subtype !== 'success') {
+            Object.assign(event, { subtype: 'interrupted', is_error: false, result: '' });
+            events.splice(events.indexOf(event), 0, { type: 'error', code: 'interrupted', message: 'Stopped on request.' });
+          }
+        }
         if (event.session_id) this.sessionId = event.session_id;
         this.state = 'idle';
         this.#pending.clear();
@@ -647,16 +893,44 @@ export class Session extends EventEmitter {
       }
     }
 
-    if (events.length) this.#emitEvents(events);
+    const told = events.filter((event) => event.type !== 'ignored');
+    if (told.length) this.#emitEvents(told);
     if (events.some((event) => event.type === 'result') && agent === 'claude') this.#askUsage();
+  }
+
+  /**
+   * How full the context is: what the last answer of the conversation read and wrote (a subagent has
+   * a context of its own), or what a compaction left. The result's own usage adds up every call of the
+   * turn, which is what the turn cost, not what the model holds.
+   */
+  #measure(line) {
+    if (line.parent_tool_use_id) return;
+    const usage = line.type === 'assistant' && line.message?.model !== '<synthetic>' ? line.message?.usage : null;
+    if (usage) {
+      this.#context = (usage.input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0) + (usage.output_tokens ?? 0);
+    } else if (line.type === 'stream_event' && line.event?.type === 'message_delta' && this.#context !== null) {
+      // the answer's own length: the message started with a first token counted
+      this.#context += Math.max(0, (line.event.usage?.output_tokens ?? 0) - 1);
+    } else if (line.type === 'system' && line.subtype === 'compact_boundary') {
+      this.#context = line.compact_metadata?.post_tokens ?? null;
+    }
   }
 
   /** At most once a minute per conversation: the CLI asks claude.ai each time. */
   #askUsage() {
     if (!this.#process || this.#turn?.auth === 'api_key' || Date.now() - this.#usageAskedAt < 60_000) return;
     this.#usageAskedAt = Date.now();
-    this.#usageRequest = `studio_usage_${this.#usageAskedAt}`;
-    this.#write({ type: 'control_request', request_id: this.#usageRequest, request: { subtype: 'get_usage', skip_behaviors: true } });
+    this.control({ subtype: 'get_usage', skip_behaviors: true }).then((usage) => {
+      if (usage.rate_limits) this.#emitEvents([{ type: 'plan_usage', subscription_type: usage.subscription_type ?? null, rate_limits: usage.rate_limits }]);
+    }).catch(() => { /* an older CLI, or one that ended meanwhile: nothing worth saying */ });
+  }
+
+  /** Background work that ends with its process: its card must not go on turning for ever. */
+  #endBackground() {
+    if (this.#background.size === 0) return;
+    const ended = [...this.#background].map(([taskId, toolUseId]) => ({ type: 'task', phase: 'finished', task_id: taskId, tool_use_id: toolUseId, status: 'stopped' }));
+    this.#background.clear();
+    this.#emitEvents(ended);
   }
 
   #onControlRequest(line) {
@@ -692,6 +966,9 @@ export class Session extends EventEmitter {
 
   #onExit(code, signal, error) {
     this.#unwatchModelServer();
+    const asked = this.#stopping !== null; // it was told to stop, and ended instead
+    this.#stopped();
+    this.#dropAsked();
     this.#process = null;
     this.#parser?.end();
     this.#parser = null;
@@ -699,10 +976,15 @@ export class Session extends EventEmitter {
     const wasBusy = this.state !== 'idle';
     this.state = 'idle';
     this.#pending.clear();
-    this.#background.clear();
+    this.#endBackground();
     this.#clearIdleTimer();
 
-    if (wasBusy) {
+    if (wasBusy && asked) {
+      this.#emitEvents([
+        { type: 'error', code: 'interrupted', message: 'Stopped on request.' },
+        { type: 'result', subtype: 'interrupted', is_error: false, result: '', session_id: this.sessionId },
+      ]);
+    } else if (wasBusy) {
       const agent = this.#turn?.agent ?? 'claude';
       // Codex's own last words first (not signed in, a session it lost), then the common cases
       const said = !error && (agent === 'codex' || agent === 'local') ? codexReason(stripAnsi(this.#stderr), { local: agent === 'local' }) : null;
@@ -750,6 +1032,24 @@ const STDERR_TAIL = 4000;
 
 /** What a conversation can run on. */
 const AGENTS = ['claude', 'cursor', 'codex', 'local'];
+
+const MODES = ['default', 'acceptEdits', 'auto', 'plan', 'bypassPermissions'];
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** How long Claude Code has to stop a turn by itself before its process is ended. */
+const INTERRUPT_GRACE_MS = 6000;
+
+/** The modes in which acting in the preview's browser is part of the work, and does not ask. */
+const browserFree = (mode) => ['acceptEdits', 'auto', 'bypassPermissions'].includes(mode);
+
+/** The context window of the model a conversation runs on, out of all the models that worked in it. */
+function windowOf(usage, model) {
+  if (!usage || typeof usage !== 'object' || !model) return null;
+  const bare = (name) => String(name).replace(/\[.*\]$/, '');
+  const found = Object.entries(usage).find(([name]) => name === model) ?? Object.entries(usage).find(([name]) => bare(name) === bare(model));
+
+  return Number(found?.[1]?.contextWindow) || null;
+}
 
 /** How long a process that was told to stop has to leave before it is killed. */
 const LEAVE_GRACE_MS = 4000;
@@ -927,7 +1227,8 @@ const CLAUDE_DIR = /^\.claude(-[a-z0-9]{1,40})?$/;
  * Studio, local development) the environment stays as it is.
  */
 export function claudeEnv(base, auth, { apiKey = null, claudeDir = null, home = null } = {}) {
-  const env = { ...base, CLAUDE_CODE_ENTRYPOINT: 'studio-bridge' };
+  // with checkpoints, the files can go back to how they were before a message (see rewind)
+  const env = { ...base, CLAUDE_CODE_ENTRYPOINT: 'studio-bridge', CLAUDE_CODE_ENABLE_SDK_FILE_CHECKPOINTING: '1' };
   const key = env.STUDIO_ANTHROPIC_API_KEY;
   delete env.STUDIO_ANTHROPIC_API_KEY;
   if (auth === undefined) return env;

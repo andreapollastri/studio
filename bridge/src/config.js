@@ -26,6 +26,8 @@ export function loadConfig(env = process.env) {
     // to get there before the turn is given up. 0 turns either off.
     localProbeInterval: Number(env.BRIDGE_LOCAL_PROBE_MS ?? 15000),
     localLoadTimeout: Number(env.BRIDGE_LOCAL_LOAD_TIMEOUT ?? 300),
+    // Milliseconds Claude Code has to stop a turn when asked to, before its process is ended.
+    interruptGrace: Number(env.BRIDGE_INTERRUPT_GRACE || 6000),
     // Milliseconds to coalesce text deltas before posting them to Studio.
     flushInterval: Number(env.BRIDGE_FLUSH_MS || 100),
     maxBodyBytes: Number(env.BRIDGE_MAX_BODY || 1024 * 1024),
@@ -37,6 +39,8 @@ export function loadConfig(env = process.env) {
     fileMaxBytes: Number(env.BRIDGE_FILE_MAX || 512 * 1024),
     // Largest file Studio's drive may copy into the workspace.
     uploadMaxBytes: Number(env.BRIDGE_UPLOAD_MAX || 512 * 1024 * 1024),
+    // Largest file a person may attach to a message.
+    attachmentMaxBytes: Number(env.BRIDGE_ATTACHMENT_MAX || 32 * 1024 * 1024),
     // The Terminal tab: the shell (the user's login shell by default) and how many may be open, and the
     // home where ~/<workspace> links to the workspace, for a short prompt.
     shell: env.BRIDGE_SHELL || null,

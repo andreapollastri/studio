@@ -50,6 +50,8 @@ import { FileError, Files } from './files.js';
 import { Sandboxes } from './sandboxes.js';
 import { ShellSession } from './shell.js';
 import { suggestCommitMessage } from './commit-message.js';
+import { attachmentsDir, saveAttachment } from './attachments.js';
+import { searchFiles } from './search.js';
 
 export const VERSION = createRequire(import.meta.url)('../package.json').version;
 
@@ -64,6 +66,12 @@ export function createServer(config, options = {}) {
   const runs = new RunManager(config, { spawn: options.spawnCommand });
   const workspaceFiles = new Files(config.workspaceDir, { maxBytes: config.fileMaxBytes, unzipMaxBytes: config.unzipMaxBytes });
   const startedAt = Date.now();
+  /** The session of a conversation this bridge has worked for since it started. */
+  const known = (key) => {
+    const session = sessions.get(decodeURIComponent(key));
+    if (!session) throw new BridgeError(404, 'unknown conversation');
+    return session;
+  };
 
   const server = http.createServer(async (req, res) => {
     try {
@@ -145,6 +153,11 @@ export function createServer(config, options = {}) {
 
       if (req.method === 'GET' && path === '/files') {
         return json(res, 200, await files.list(url.searchParams.get('path') ?? ''));
+      }
+
+      // "@" in the chat: files by name, wherever they are in the workspace
+      if (req.method === 'GET' && path === '/files/search') {
+        return json(res, 200, { files: await searchFiles(dir, url.searchParams.get('q') ?? '', { limit: url.searchParams.get('limit') ?? 20 }) });
       }
 
       if (req.method === 'GET' && path === '/files/read') {
@@ -240,7 +253,37 @@ export function createServer(config, options = {}) {
         const body = await readJson(req, config.maxBodyBytes);
         const session = sessions.get(decodeURIComponent(match[1]));
         if (!session) return json(res, 404, { error: 'unknown conversation' });
-        return json(res, 200, session.answerPermission(decodeURIComponent(match[2]), body.behavior, body.message ?? null, body.answers ?? null, body.rules ?? null));
+        return json(res, 200, session.answerPermission(decodeURIComponent(match[2]), body.behavior, body.message ?? null, body.answers ?? null, body.rules ?? null, body.mode ?? null));
+      }
+
+      // One more message for the turn that is running, read by Claude Code at its next step
+      if ((match = /^\/conversations\/([^/]+)\/steer$/.exec(path)) && req.method === 'POST') {
+        const body = await readJson(req, config.maxBodyBytes);
+        return json(res, 202, known(match[1]).steer(body));
+      }
+
+      if ((match = /^\/conversations\/([^/]+)\/mode$/.exec(path)) && req.method === 'POST') {
+        const body = await readJson(req, config.maxBodyBytes);
+        return json(res, 200, await known(match[1]).setMode(body.permission_mode));
+      }
+
+      if ((match = /^\/conversations\/([^/]+)\/context$/.exec(path)) && req.method === 'GET') {
+        return json(res, 200, await known(match[1]).context());
+      }
+
+      if ((match = /^\/conversations\/([^/]+)\/rewind$/.exec(path)) && req.method === 'POST') {
+        const body = await readJson(req, config.maxBodyBytes);
+        return json(res, 200, await sessions.getOrCreate(decodeURIComponent(match[1])).rewind(body));
+      }
+
+      if ((match = /^\/conversations\/([^/]+)\/tasks\/([^/]+)\/stop$/.exec(path)) && req.method === 'POST') {
+        return json(res, 200, await known(match[1]).stopTask(decodeURIComponent(match[2])));
+      }
+
+      // What the person attaches to a message, kept beside the workspace before the turn names it
+      if ((match = /^\/conversations\/([^/]+)\/attachments$/.exec(path)) && req.method === 'PUT') {
+        const home = config.home || process.env.HOME || homedir();
+        return json(res, 201, await saveAttachment(attachmentsDir(home, decodeURIComponent(match[1])), url.searchParams.get('name') ?? 'file', req, { maxBytes: config.attachmentMaxBytes ?? 32 * 1024 * 1024 }));
       }
 
       if ((match = /^\/conversations\/([^/]+)\/interrupt$/.exec(path)) && req.method === 'POST') {

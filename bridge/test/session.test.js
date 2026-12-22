@@ -466,9 +466,12 @@ test('interrupt says whether a turn was stopped, so Studio knows if its result i
   session.sendTurn({ text: 'tool please', permission_mode: 'default', callback: callback(studio) });
   await waitFor(() => studio.events().some((e) => e.type === 'permission_request'));
 
-  const stopped = session.interrupt();
-  assert.deepEqual([stopped.state, stopped.interrupted], ['idle', true]);
+  assert.equal(session.interrupt().interrupted, true);
   await waitFor(() => studio.events().some((e) => e.type === 'result' && e.subtype === 'interrupted'));
+  assert.equal(session.state, 'idle');
+  // the question the turn was waiting on went with it, and the process stays for the next message
+  assert.ok(studio.events().some((e) => e.type === 'permission_resolved' && e.behavior === 'deny' && e.cancelled === true));
+  assert.equal(session.snapshot().alive, true);
 
   // nothing runs any more: a second interrupt stops nothing and no event follows
   assert.equal(session.interrupt().interrupted, false);

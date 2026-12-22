@@ -61,6 +61,8 @@ export function codexArgs(turn) {
   if (turn.model) args.push('--model', turn.model);
   const effort = codexEffort(turn.effort, turn.local);
   if (effort) args.push('-c', `model_reasoning_effort="${effort}"`);
+  // the pictures of the message; one flag each, with "=", or the flag would take what follows it too
+  for (const image of turn.images ?? []) args.push(`--image=${image}`);
   // the options of `exec` come before `resume`, which takes the thread and the prompt
   if (turn.sessionId) args.push('resume', turn.sessionId);
   args.push('-');
@@ -348,6 +350,8 @@ export class CodexEvents {
   #local;
   #contextWindow;
   #shown = new Set();
+  #todos = null; // the list as it was last said, and how many times it was
+  #lists = 0;
   #answer = '';
   #error = null;
   #startedAt = Date.now();
@@ -460,9 +464,15 @@ export class CodexEvents {
         const todos = (Array.isArray(item.items) ? item.items : [])
           .filter((todo) => todo && typeof todo.text === 'string')
           .map((todo) => ({ content: todo.text, status: todo.completed === true ? 'completed' : 'pending' }));
-        const events = this.#once(id, 'TodoWrite', { todos });
-        if (done) events.push(toolResult(id, todos.map((todo) => `${todo.status === 'completed' ? '[x]' : '[ ]'} ${todo.content}`).join('\n'), false));
-        return events;
+        // the list moves while the turn runs: each new state is a call of its own, as Claude Code's are
+        const state = JSON.stringify(todos);
+        if (todos.length === 0 || this.#todos === state) return [];
+        this.#todos = state;
+        const call = `${id}_${++this.#lists}`;
+        return [
+          { type: 'tool_use', id: call, name: 'TodoWrite', input: { todos } },
+          toolResult(call, todos.map((todo) => `${todo.status === 'completed' ? '[x]' : '[ ]'} ${todo.content}`).join('\n'), false),
+        ];
       }
 
       case 'error': {
