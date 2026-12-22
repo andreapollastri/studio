@@ -121,7 +121,7 @@
                         <flux:checkbox wire:model="new_private" :label="__('Private')" />
                     </flux:field>
                 </div>
-                <flux:radio.group wire:model.live="framework" :label="__('Starts from')" variant="segmented" class="max-sm:flex-col">
+                <flux:radio.group wire:model.live="framework" :label="__('Starts from')" variant="segmented" size="sm">
                     @foreach ($frameworks as $kind)
                         <flux:radio :value="$kind->value" :label="$kind->label()" />
                     @endforeach
@@ -130,14 +130,15 @@
             @endif
 
             @if ($source === 'existing')
-                <div class="grid gap-4 sm:grid-cols-2">
-                    <flux:select wire:model.live="framework" :label="__('Made with')" :description:trailing="__('Automatic reads it from the repository.')">
+                <div class="grid items-start gap-x-4 gap-y-2 sm:grid-cols-2">
+                    <flux:select wire:model.live="framework" :label="__('Made with')">
                         <flux:select.option value="">{{ __('Automatic') }}</flux:select.option>
                         @foreach ($frameworks as $kind)
                             <flux:select.option value="{{ $kind->value }}">{{ $kind === \App\Enums\Framework::Php ? __('PHP, another framework or none') : $kind->label() }}</flux:select.option>
                         @endforeach
                     </flux:select>
-                    <flux:input wire:model="public_dir" :label="__('Public folder')" :placeholder="__('found by itself')" :description:trailing="__('What the web server serves: public, web, or . for the repository itself.')" class="font-mono" />
+                    <flux:input wire:model="public_dir" :label="__('Public folder')" :placeholder="__('found by itself')" class="font-mono" />
+                    <flux:text class="text-xs sm:col-span-2">{{ __('Left on Automatic and empty, the server reads both from the repository. The public folder is what the web server answers from: public, web, or a dot for the repository itself.') }}</flux:text>
                 </div>
             @endif
             <div class="grid gap-4 sm:grid-cols-3">

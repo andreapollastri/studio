@@ -5,7 +5,7 @@ return [
     'title' => 'Projects and their site',
     'nav' => 'Projects',
     'h1' => 'A project',
-    'description' => 'Create a project from an existing repository or a new one, the key that names it, and the project site that deploys its branch on every push.',
+    'description' => 'Create a project, in Laravel, Symfony, WordPress or any PHP, from an existing repository or a new one, the key that names it, and the project site that deploys its branch on every push.',
     'lead' => '<em>New project</em> in <em>Administration → Projects</em>. Saving it gives the project its key, clones the repository, creates its database, serves it at <code>&lt;key&gt;.&lt;domain&gt;</code> and registers the push webhook on the git host that redeploys it on every push. Everything else about it is on its own <a href="/docs/project-settings/">Settings</a> tab.',
     'og' => ['title' => 'A project', 'kicker' => 'Docs · Set up'],
     'body' => function () { ?>
@@ -24,8 +24,9 @@ return [
       <tr><td><strong>Key</strong></td><td>Not a field: Studio makes it from the name, cut short, a dash and six random characters without <code>0</code>, <code>o</code>, <code>1</code>, <code>l</code> or <code>i</code> (<code>api-9usaf9</code>). It names the site (<code>api-9usaf9.&lt;domain&gt;</code>), the previews (<code>maria-api-9usaf9.&lt;domain&gt;</code>), the Linux user, the databases and the folders, and never changes. Projects from before 2.0 keep the key they had.</td></tr>
       <tr><td><strong>Git account</strong></td><td>The account that creates or reads the repository, registers the push webhook and deploys the site, on any host: a <a href="/docs/git-hosts/#setup-git-service">service account</a> of the team, offered first, or one of yours.</td></tr>
       <tr><td><strong>Repository</strong></td><td>An existing one, or <em>Create it now</em> (below). The HTTPS address of a repository on the host of the chosen account: <code>https://github.com/owner/repo</code>, <code>https://gitlab.com/group/repo</code> (or your GitLab), <code>https://bitbucket.org/workspace/repo</code>, <code>https://dev.azure.com/org/project/_git/repo</code>. Cloned with that account for the site, with each member's own account on that host for their workspace.</td></tr>
+      <tr><td><strong>Made with</strong>, <strong>Public folder</strong></td><td>Laravel, Symfony, WordPress or PHP (another framework, or none), and the folder the web server answers from. Left on <em>Automatic</em> and empty, the server reads both from the repository; see <a href="#setup-frameworks">What a project is made with</a>.</td></tr>
       <tr><td><strong>Deploy branch</strong></td><td>What the site runs and what workspaces start from. A push to it deploys the site.</td></tr>
-      <tr><td><strong>PHP</strong>, <strong>Database</strong></td><td>A PHP version installed on the server: 8.6, which new projects start on, or 8.5, 8.4 and 8.3 where an administrator <a href="/docs/updates/#setup-php">added them</a>, and MariaDB or PostgreSQL, for the site and for every workspace of the project.</td></tr>
+      <tr><td><strong>PHP</strong>, <strong>Database</strong></td><td>A PHP version installed on the server: 8.6, which new projects start on, or 8.5, 8.4 and 8.3 where an administrator <a href="/docs/updates/#setup-php">added them</a>, and MariaDB or PostgreSQL (WordPress runs on MariaDB alone), for the site and for every workspace of the project.</td></tr>
       <tr><td><strong>Members &amp; roles</strong></td><td>For each person, <em>Not on the project</em> or their role on it: PM, developer or client. Administrators see every project without being members.</td></tr>
     </tbody>
   </table>
@@ -35,21 +36,74 @@ return [
   members and roles, server, access, agent and MCP servers are changed there; see
   <a href="/docs/project-settings/">Project settings</a>.</p>
 
+<h3 id="setup-frameworks">What a project is made with</h3>
+<p>Laravel is where Studio comes from, and the framework it knows best. Symfony, WordPress and any other PHP
+  application get the same things around them: a site deployed on every push, a workspace, a database and a preview per
+  person, sandboxes, the agent, git, the terminal, the public address. What changes is how each one is built and run.</p>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th></th><th>Laravel</th><th>Symfony</th><th>WordPress</th><th>PHP</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Recognised by</strong></td><td><code>artisan</code></td><td><code>bin/console</code> with the framework bundle</td><td><code>wp-content</code>, WordPress itself, or Bedrock</td><td>anything else</td></tr>
+      <tr><td><strong>Served from</strong></td><td><code>public</code></td><td><code>public</code>, or <code>web</code> in an old app</td><td>where WordPress is; <code>web</code> for Bedrock</td><td><code>public</code>, <code>public_html</code>, <code>htdocs</code>, <code>web</code>, <code>www</code>, or the repository itself</td></tr>
+      <tr><td><strong>This copy's settings</strong></td><td><code>.env</code>, from <code>.env.example</code></td><td><code>.env.local</code>: <code>DATABASE_URL</code>, <code>DEFAULT_URI</code>, <code>APP_ENV</code>; the repository's <code>.env</code> is left alone</td><td><code>.env</code>, read by the <code>wp-config.php</code> Studio writes when the repository has none, or by Bedrock's</td><td><code>.env</code>, from the example the repository has; the pages also get it in the environment (<code>getenv</code>)</td></tr>
+      <tr><td><strong>Database</strong></td><td>migrations</td><td>Doctrine migrations</td><td>installed when empty, then <code>wp core update-db</code></td><td>yours, with <a href="/docs/project-settings/#setup-settings-commands">a command after each build</a></td></tr>
+      <tr><td><strong>Beside the pages</strong></td><td>scheduler, queues, Horizon, Reverb, Pulse</td><td>a worker per Messenger transport, the scheduler</td><td>WP-Cron from the server's cron, every minute</td><td rowspan="2">your own commands: after each build, every minute, always running</td></tr>
+      <tr><td><strong>Built with</strong></td><td>Composer, npm, <code>storage:link</code></td><td>Composer, npm or AssetMapper and Tailwind, the cache</td><td>Composer and npm at the top of the repository; a theme's own build is a command</td></tr>
+      <tr><td><strong>The agent knows</strong></td><td>Larapilot's and Boost's skills, <code>artisan</code></td><td><code>bin/console</code>, Doctrine</td><td>WP-CLI (<code>wp</code>), and what to leave alone</td><td>what the repository says</td></tr>
+    </tbody>
+  </table>
+</div>
+<p>Read wrong, or changed since? <em>Settings → General</em> corrects the framework and the folder, and the site and every
+  preview follow at once.</p>
+<h4 id="setup-wordpress">WordPress</h4>
+<ul>
+  <li><strong>What the repository holds</strong> is up to you: the whole of WordPress, <code>wp-content</code> alone (the
+    server then downloads WordPress's current release beside it, out of git), or
+    <a href="https://roots.io/bedrock/">Bedrock</a>, which is also what <em>Create it now</em> starts from.</li>
+  <li><strong>A new database is installed at once</strong>, with the user <code>studio</code> and a password in <em>Settings →
+    General</em>, for administrators: an empty WordPress would belong to the first person who opened it. Search engines are asked to stay
+    away until you say otherwise.</li>
+  <li><strong>A workspace is a copy</strong>: the site's database, with every address moved to the preview's (serialized
+    data included), and its uploads, without any PHP found among them.</li>
+  <li><strong>A <code>wp-config.php</code> you commit is yours</strong>: Studio does not touch it, so it has to read the
+    database from the environment (<code>getenv('DB_NAME')</code>, <code>DB_USER</code>, <code>DB_PASSWORD</code>,
+    <code>DB_HOST</code>, <code>WP_HOME</code>). With none in the repository Studio writes one, out of git.</li>
+  <li><strong>Not covered</strong>: multisite in subfolders, whose rewrite rules Studio does not write.</li>
+</ul>
+<h4 id="setup-php-apps">Any other PHP app</h4>
+<p>A front controller, a handful of pages, a CodeIgniter, a Slim, a CakePHP, a Drupal: PHP answers from the public folder, an
+  address with no file goes to its <code>index.php</code>, and an <code>index.html</code> is served as it is. Two things to
+  know. <code>.htaccess</code> is Apache's, and the web server here is Caddy: rules beyond &ldquo;send it to
+  <code>index.php</code>&rdquo; do not apply. And when the public folder is the repository itself, dotfiles,
+  <code>vendor</code>, <code>composer.json</code>, SQL dumps, logs and the like answer 404, but a folder of its own is safer.</p>
+
 <h3 id="setup-project-new">Or let Studio create the repository</h3>
-<?= shot('admin-project-new-repository', 'The New project form with Create it now selected: owner, repository name and private, under the git account', ['caption' => '<strong>Create it now.</strong> Pick where it goes, a name and whether it is private. Studio creates the empty repository on the git host with the account chosen; the server installs the latest Laravel, Laravel Boost and Larapilot, commits, pushes the deploy branch, then provisions the site as for any other project.']) ?>
+<?= shot('admin-project-new-repository', 'The New project form with Create it now selected: owner, repository name and private, under the git account', ['caption' => '<strong>Create it now.</strong> Pick where it goes, a name and whether it is private. Studio creates the empty repository on the git host with the account chosen; the server fills it with a new app, commits, pushes the deploy branch, then provisions the site as for any other project.']) ?>
 <p>Where a new repository can go depends on the host: the account or one of its organizations on GitHub, its
   namespace or a group on GitLab, a workspace or one of its projects on Bitbucket, a project of the organization on
   Azure DevOps. The chosen account's token needs the right to create repositories there; the scopes are in
-  <a href="/docs/git-hosts/">The git hosts</a>. What lands in the new repository: <code>composer create-project
+  <a href="/docs/git-hosts/">The git hosts</a>.</p>
+<p><em>Starts from</em> says what lands in it, always as one commit on the deploy branch (plus <code>main</code> when the
+  deploy branch is another name):</p>
+<ul>
+  <li><strong>Laravel</strong>, with Laravel Boost and Larapilot (below).</li>
+  <li><strong>Symfony</strong>: the current skeleton with its <code>webapp</code> pack: Twig, Doctrine, Messenger,
+    AssetMapper and the tests.</li>
+  <li><strong>WordPress</strong>: Bedrock, with WordPress, its plugins and its themes as Composer packages.</li>
+  <li><strong>PHP</strong>: <code>public/index.php</code>, a class in <code>src/</code>, a PHPUnit test and
+    <code>composer.json</code>. Something to start from, with no framework.</li>
+</ul>
+<p>In a new Laravel repository: <code>composer create-project
   laravel/laravel</code> at its current release; <code>laravel/boost</code> and <code>andreapollastri/larapilot</code>
   as dev dependencies, with <code>larapilot:install</code> and <code>boost:install</code> run (Boost is always there:
   if its install fails, the project stops with the reason instead of going on without it), Larapilot listed in
   <code>boost.json</code> and <code>boost:update</code> run so its <code>/larapilot-*</code> skills and guidelines are
   published in <code>.claude/skills</code> and <code>CLAUDE.md</code>; Larapilot's integration for
-  the host turned on in <code>.larapilot/config.yaml</code>; and one commit on the deploy branch (plus
-  <code>main</code> when the deploy branch is another name).</p>
+  the host turned on in <code>.larapilot/config.yaml</code>.</p>
 
-<h3>What an existing repository must have</h3>
+<h3>What an existing repository should have</h3>
+<p>Any PHP repository deploys as it is. For a Laravel one, two things make the difference:</p>
 <ul>
   <li><a href="https://larapilot.web.ap.it/docs/getting-started/">Larapilot</a> installed and
     <code>larapilot:install</code> run, so the skills, the <code>.larapilot/</code> workspace, the dashboard and the API
@@ -70,13 +124,13 @@ return [
   <li><strong>Creation.</strong> When the project is saved, the helper creates a Linux user, clones the deploy branch
     with the account that deploys it (a service account or an administrator's token), creates the database, writes the <code>.env</code> with <code>APP_ENV=staging</code>
     and a fresh <code>LARAPILOT_API_TOKEN</code>, runs Composer (dev dependencies included: the site is a staging
-    environment, and Larapilot and Boost are dev dependencies whose dashboard and API it serves), npm, migrations, a
+    environment, and Larapilot and Boost are dev dependencies whose dashboard and API it serves; a site that is not Laravel's gets none), npm, migrations, a
     PHP-FPM pool, a Caddy host and a queue worker. Studio registers a push webhook on the repository.</li>
   <li><strong>Every push to the deploy branch</strong> reaches <code>/api/git/webhook/&lt;key&gt;</code> with the
     project's secret: an HMAC signature from GitHub and Bitbucket, the secret token in a header from GitLab and Azure
     DevOps. Studio queues a deploy: fetch, reset to the branch, build, migrate, restart the worker.
     <em>Deploy</em> in <em>Administration → Projects</em> does the same by hand.</li>
-  <li><strong>The Larapilot dashboard</strong> is <code>/larapilot</code> on that host, behind the Studio login like
+  <li><strong>The Larapilot dashboard</strong>, on a Laravel project, is <code>/larapilot</code> on that host, behind the Studio login like
     every other address of the project. The PM's bookmark.</li>
   <li><strong>New workspaces</strong> copy the site's database (a dump and a restore, MariaDB or PostgreSQL), so a
     person starts from realistic data. Without a site database, migrations run instead.</li>

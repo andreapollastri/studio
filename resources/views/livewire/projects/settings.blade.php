@@ -58,14 +58,15 @@
                             <flux:select.option value="pgsql" :disabled="$framework === 'wordpress'">PostgreSQL</flux:select.option>
                         </flux:select>
                     </div>
-                    <div class="grid gap-4 sm:grid-cols-2">
-                        <flux:select wire:model.live="framework" :label="__('Made with')" :description:trailing="__('How the server builds, serves and runs it. Automatic reads it from the repository.')">
+                    <div class="grid items-start gap-x-4 gap-y-2 sm:grid-cols-2">
+                        <flux:select wire:model.live="framework" :label="__('Made with')">
                             <flux:select.option value="">{{ __('Automatic') }}</flux:select.option>
                             @foreach (\App\Enums\Framework::cases() as $kind)
                                 <flux:select.option value="{{ $kind->value }}">{{ $kind === \App\Enums\Framework::Php ? __('PHP, another framework or none') : $kind->label() }}</flux:select.option>
                             @endforeach
                         </flux:select>
-                        <flux:input wire:model="public_dir" :label="__('Public folder')" :placeholder="$project->public_dir ? __('found by itself') : $project->webRoot()" :description:trailing="__('What the web server serves: public, web, or . for the repository itself. Empty: found by itself.')" class="font-mono" />
+                        <flux:input wire:model="public_dir" :label="__('Public folder')" :placeholder="$project->public_dir ? __('found by itself') : $project->webRoot()" class="font-mono" />
+                        <flux:text class="text-xs sm:col-span-2">{{ __('How the server builds, serves and runs it. Left on Automatic and empty, it reads both from the repository. The public folder is what the web server answers from: public, web, or a dot for the repository itself.') }}</flux:text>
                     </div>
                     @if ($project->stack() === \App\Enums\Framework::WordPress && $project->admin_password)
                         {{-- Studio installed it: whoever opened an empty WordPress first would have owned it --}}

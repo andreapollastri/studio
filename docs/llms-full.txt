@@ -1,4 +1,4 @@
-# Studio 2.6.0 — the documentation
+# Studio 2.7.0 — the documentation
 
 Source: https://studio.web.ap.it/
 
@@ -218,7 +218,8 @@ Every chat also gets code-reviewer, which reviews the diff, and, with the
 
  Plan mode
 Plan only in Model & mode: Claude reads and
- proposes, touches nothing. Switch to another mode when the plan looks right.
+ proposes, touches nothing. The plan comes as a card: approve it and the
+ work starts in the mode you pick there, or say what to change and Claude plans again.
 
  Skills and slash commands
 Every /larapilot-* skill, the project's custom skills and
@@ -233,9 +234,14 @@ Those in the repository's .mcp.json are loaded, with secrets from the
 Larapilot's workflow hooks and Claude Code hooks run as they would in an editor; their output
  is kept out of the chat.
 
+ What the project is
+Claude and Codex are told the framework, the folder served and which file holds this copy's
+ settings, and the reviewers look for what goes wrong there: an N+1 in Laravel, a missing voter in Symfony, a nonce in
+ WordPress. Your CLAUDE.md and AGENTS.md still say the rest.
+
  Not available
-What needs a screen: images pasted into the prompt, the interactive command palette,
- voice. Interrupt replaces Escape.
+What needs a terminal's screen: the interactive command palette (/config,
+ /login), voice.
 
 The agent's browser
 
@@ -407,13 +413,27 @@ A zero-dependency Node service in bridge/. It starts, per conversation,
 
  GET/infoversion, workspace directory, sessions
 
- POST/conversations/{key}/turns{text, session_id?, permission_mode?, model?, effort?, auth?, account?, claude_dir? | api_key?, mcp_servers?, browser?, sandbox?, callback: {url, token}} → 202, or 409 while a turn is still running; mcp_servers is {name: {type: "http", url, headers}}, browser is {url, cookies} (the preview and the person's pass), sandbox the name of a sandbox to run in; a change of any of them starts a new process
+ POST/conversations/{key}/turns{text, session_id?, permission_mode?, model?, effort?, auth?, account?, claude_dir? | api_key?, mcp_servers?, browser?, sandbox?, stack?, attachments?, callback: {url, token}} → 202, or 409 while a turn is still running; mcp_servers is {name: {type: "http", url, headers}}, browser is {url, cookies} (the preview and the person's pass), sandbox the name of a sandbox to run in, stack what the project is made with ({framework, public_dir, env_file}), for the agent's context; a change of any of the others starts a new process
 
  DELETE/conversations/{key}stops its Claude Code and forgets it (a deleted conversation)
 
  POST/conversations/{key}/permissions/{request_id}{behavior: allow|deny, message?}
 
- POST/conversations/{key}/interrupt—
+ POST/conversations/{key}/interruptasks Claude Code to stop its turn, session kept; ends the process of the other agents, or of a Claude Code that does not answer
+
+ POST/conversations/{key}/steer{text, uuid, attachments?}: one more message for the turn that is running, read at its next step (Claude Code)
+
+ POST/conversations/{key}/mode{permission_mode}: another mode from now on, without a new process
+
+ PUT/conversations/{key}/attachments?name=the request body as a file for the next message, kept beside the workspace
+
+ GET/conversations/{key}/contextwhat fills the model's context, by kind
+
+ POST/conversations/{key}/rewind{uuid, dry_run?}: the files as they were before that message
+
+ POST/conversations/{key}/tasks/{id}/stopstops one background task or subagent
+
+ GET/files/search?q=the files whose name matches, for the @ of the chat
 
  GET/skillscustom skills from .larapilot/skills and .claude/skills
 
@@ -524,7 +544,7 @@ Administrators see everything attached in the tab, with a bar that says who
 
  The overview
 The tab opens on a card for each thing attached, read after the page: a Cipi app's
- release, load, disk and agent, a zone's records and nameservers, a Boogle project's open exceptions, a Hackly
+ release, last commit, load, disk and agent, a zone's records and nameservers, a Boogle project's open exceptions, a Hackly
  target's findings, a bucket's size, any other row's columns, with what needs attention. Under them, the MCP
  servers your chats get from them, the project's SSH hosts and its backups.
 
@@ -783,11 +803,16 @@ Text arrives as it is typed over Reverb and grows in the browser without asking 
  Without a websocket the chat polls every few seconds while the agent works; when Reverb's socket drops, a short
  banner says so. Nothing is lost either way.
 
+ Tools, as what they are
+An edit is a diff, a command a terminal with its output, a search its matches, a
+ plan a page to approve, the agent's to-do list a board that ticks itself. Files read and folders searched one after
+ the other fold into one line. A call shows while it is being written, and one that waits for you says so.
+
  Follow-ups
-While a turn still runs, Enter (or Queue) keeps your next message on the
- conversation and sends it when the turn ends; a further message joins the one waiting, after it. A chip shows
- what is waiting: Send now (or ⌘/Ctrl+Enter) interrupts and sends it, with the draft after it, as soon as
- the bridge is free; × drops it. The draft no longer comes back after a refresh.
+While a turn still runs, ⏎ keeps your next message on the conversation and sends
+ it when the turn ends; a further message joins the one waiting. ⌘/Ctrl+⏎ (or Send now on
+ the chip) does not wait: Claude Code reads it at its next step without stopping, the other agents are interrupted
+ and start again on it. × drops what waits.
 
  Scroll
 The transcript sticks to the bottom only when you were already near it. Reading earlier
@@ -805,8 +830,9 @@ A conversation keeps its agent session id. Close the laptop, come back tomorrow:
  message resumes with the same memory (Claude keeps it across model or mode changes; switching between Claude and
  Cursor starts the other CLI fresh). The title is the first message, trimmed.
 
- Interrupt
-Stops the current turn. The process is released; the next message resumes the session. If
+ Stop
+Esc, or the square in place of Send. Claude Code is asked to stop and keeps its
+ session, so the next message starts at once and nothing it learned is lost. If
  Studio still said “working…” while the bridge had nothing running, the chat frees the conversation on its own
  within a minute, with or without a websocket, and sends any queued follow-up.
 
@@ -814,6 +840,19 @@ Stops the current turn. The process is released; the next message resumes the se
 Chips for the state, the Claude or Cursor account the next message runs on, the model, the
  effort (Claude) and the mode; a click opens Model & mode. A Claude subscription
  shows its plan's usage (the five-hour window and the week); an API key, the estimated cost of the last turn.
+
+ Undo
+Restore the files to before this message, on a message of yours: what the agent edited since
+ goes back to how it was, after a list of the files. What commands changed (a migration, a build) and the
+ conversation stay. Claude Code only, on turns from 2.7 on.
+
+ Memory
+A ring by Send says how full the model's context is; it opens on what takes the room, with
+ Summarise to make room, which Claude Code also does by itself when it is nearly full (the chat says so).
+
+ Told when it needs you
+Notify me when it asks or finishes, in the conversation's menu: a notification
+ of the browser when the tab is in the background. The same menu downloads the conversation as Markdown.
 
  Several at once
 Open a new conversation for a separate topic. Conversations in your workspace share
@@ -831,12 +870,37 @@ A dot per conversation: amber while the agent works, blue when it asks you somet
 
 Light or dark. Studio follows the system appearance, or the choice in Settings → Appearance; the editor in the Files tab follows it too.
 
+The input
+
+It takes what a terminal agent's prompt takes, and what only a browser can. What the keys do now is written under it.
+
+ KeyDoes
+
+ ⏎, ⇧+⏎Send; a new line. On a touch keyboard ⏎ is a new line and the arrow sends
+
+ /The skills and commands this conversation can start
+
+ @A file or a folder of the workspace, found by name as you type, put in the message as its path
+
+ ⇧+TabThe next mode, also while the agent works: from Plan only to Autopilot without opening a dialog. An agent that cannot change on the way applies it from the next message
+
+ ↑, ↓In an empty input, your earlier messages of the conversation
+
+ ⌘/Ctrl+⏎Allow what a permission card asks; with a message written while the agent works, send it now
+
+ EscClose a menu, then stop the agent
+
+Attachments. +, a paste or a drop: pictures the agent looks at, PDFs, logs, spreadsheets, up to 32 MB each
+ (STUDIO_ATTACHMENT_MAX_MB). They go to your folder on the server, outside the repository, so nothing you attach is ever
+ committed, and leave with the conversation. A draft stays in the input of its conversation when you look elsewhere.
+
 Permissions
 
 In motion. A permission card before migrate:fresh --seed, and the modes of Model & mode that decide what asks first.
 Claude Code asks before running a tool its mode does not allow outright. In Studio the question is a card.
 
-The card names the tool, shows the command or the file, and the reason when Claude gives one. Allow
+The card names the tool, shows the command, or the change as a diff before it is made, and the reason when Claude gives one. It stays
+ over the input until you answer, wherever you have scrolled. Allow
  runs it with the input shown; Deny tells Claude the person declined, and the turn continues from
  there. While a question is open the conversation is marked waiting for permission in the sidebar, so a
  teammate glancing at the list sees who is blocked on whom.
@@ -910,10 +974,12 @@ What runs without asking
 
 In every mode but Plan only, three things run without a card: Claude Code's own read-only commands
  (ls, cat, grep, git status, git diff…); the everyday
- commands of the person's role, allowed_tools in config/studio.php (Pest, PHPUnit, Dusk,
+ commands of the person's role, allowed_tools in config/studio.php (Pest, PHPUnit,
  Pint, PHPStan, Vitest, Playwright, Cypress, composer install, npm ci,
  npm run build, git add / commit / status / diff /
- log, nothing that leaves the workspace); and what the person allowed for good.
+ log, nothing that leaves the workspace), with those of the project's framework from
+ frameworks there (php artisan test, bin/console debug:* and lint:*,
+ wp plugin list); and what the person allowed for good.
 
 Always allow on a permission card runs the command and stops asking for it on that project, for
  that person: the rule Claude Code suggests (composer require …, any package), or, for a plain command,
@@ -964,16 +1030,39 @@ Questions reach you in Ask before actions, Ask, edits allowed and Plan only. Two
 
 URL: https://studio.web.ap.it/docs/cipi/
 
-Servers run with Cipi, driven from Studio through the Cipi API: apps, deploys and rollbacks, .env, cipi.yml, logs, databases, backups and the Cipi agent.
+Servers run with Cipi, driven from Studio through the Cipi API: apps, deploys, previews, metrics, .env, cipi.yml, logs, caches, databases, backups, firewall, security scans and the Cipi agent.
 
-The server's status (Cipi and, from cipi/api 1.39.1, the API package), services, PHP, Node runtimes, disk by app
- and backup profiles; apps (create Laravel, custom, Octane or Node apps; environment label; deploy, roll back,
- unlock, live deploy status, deploy history, aliases, path and whole-app redirects, prefix proxies, SSL over HTTP or
- Cloudflare DNS-01 with wildcards, force HTTPS, www redirect, Artisan, whitelisted commands, logs,
- .env read and set, edit domain, environment, PHP, repository and branch, password protection, health
- check, limits, cipi.yml plan, apply and auto-apply, Node status and restart, fix permissions, suspend, delete),
- databases (create, link to an app, backup, restore from a file on the server, new password), services (restart),
- the cipi user's SSH keys, PHP versions (install).
+The lists are in five groups. An older server keeps all it has: what it lacks says which Cipi it needs, and the
+ rest goes on.
+
+ Server
+Its status (Cipi and, from cipi/api 1.39.1, the API package), the metrics of the last minute and
+ how long each app has answered its health check, services (restart), PHP and Node versions, packages Cipi can
+ install, Docker services with their logs, and how Cipi updates itself: signed releases only, or some hours after
+ a release.
+
+ Apps
+Create Laravel, WordPress, Symfony, Laravel Rust, Laravel Go, Node and custom apps, each sent only
+ the fields its type takes; environment label; deploy, roll back, unlock, live deploy status, deploy history,
+ previews, aliases, path and whole-app redirects, prefix proxies, SSL over HTTP or Cloudflare DNS-01 with
+ wildcards, force HTTPS, www redirect, Artisan, whitelisted commands, logs, .env read and set, edit
+ domain, environment, PHP, repository and branch, password protection, health check, limits, cipi.yml plan, apply
+ and auto-apply, Node status and restart, fix permissions, suspend, delete. Then the page cache and the WordPress
+ sites of the server at a glance.
+
+ Data
+Databases (create, link to an app, backup, restore from a file on the server, new password),
+ backup profiles and their runs, the places backups go (S3, SFTP), Valkey.
+
+ Security
+Firewall rules and blocked addresses, the addresses banned by themselves, Shield and what its
+ firewall stopped, security scans and their issues, the server's own audit log, the cipi user's SSH keys.
+
+ Alerts
+Where the server's notifications go, which events send one, and the checks it runs on itself.
+
+PHP is offered from 8.3 to 8.6, the versions Cipi installs today, and among those the server has. An app on an older
+ one shows it and keeps it until you pick another.
 
 The credentials
 
@@ -989,7 +1078,10 @@ The credentials
  aliases-delete, redirects-view, redirects-manage, proxies-view, proxies-manage, ssl-manage, www-manage, dbs-view,
  dbs-create, dbs-manage, backups-view, backups-manage, node-view, node-manage, node-runtimes-manage, services-view,
  services-manage, ssh-view, ssh-manage, php-view, php-manage, health-view, status-view, disk-view, yml-view,
- yml-manage. With fewer, the matching tabs and actions answer 403; without yml-view or yml-manage (tokens created
+ yml-manage. The newer parts add: metrics-view, health-manage, apps-deploy-config, nginx-view, nginx-manage,
+ firewall-view, firewall-manage, notifications-view, notifications-manage, monitor-view, updates-view,
+ updates-manage, audit-view, packages-view, packages-manage, docker-view, docker-manage, wordpress-view,
+ shield-view, shield-manage, secscan-view, secscan-manage, optimizer-view, optimizer-manage. With fewer, the matching tabs and actions answer 403; without yml-view or yml-manage (tokens created
  before Cipi 5.6.4 lack them) the cipi.yml tab says so; without the 1.39 abilities, Backups and Node say which
  one the token lacks.
 
@@ -1001,7 +1093,7 @@ The credentials
 
 Typical tasks
 
- A new Laravel app: Apps → New app with user, domain, optional environment label
+ A new Laravel app: Apps → New app with user, domain, its type, optional environment label
  (production, staging… — from Cipi 5.8 / cipi/api 1.36 the release may carry
  cipi-{env}.yml), repository (SSH address), branch, PHP and database. The result window holds the
  app's SSH and database passwords, the deploy key and the webhook: save them, add the deploy key to the
@@ -1015,15 +1107,24 @@ Typical tasks
  Roll back; Deploy status shows a deploy in flight (a Git push included); Unlock the
  deploy only when it is stuck (interrupted).
 
+ A port or an address: Security → Firewall opens a port, for everybody or one address, and
+ blocks an address; Bans lets back in who was banned by mistake. The rules that keep SSH and the web open
+ cannot be removed.
+
  A setting: Set .env keys (KEY=value per line), then deploy or run
  Artisan config:cache.
 
  Backups and Node (Cipi 5.9 / cipi/api 1.39): Backups lists profiles, runs and verifies
- them; destinations stay on the server (cipi backup configure). Node lists majors, installs,
+ them. From Cipi 5.18 a profile is created and deleted here too, and Backup destinations adds an S3 bucket or an
+ SFTP server and tests it. Node lists majors, installs,
  upgrades, sets the default and removes one.
 
 Most changes run as jobs on the server: Studio waits a few seconds and shows the result; for longer ones (a first
- deploy, an SSL certificate) the window offers Check again.
+ deploy, an SSL certificate) the window shows what the job has printed so far and offers Check again.
+
+The server writes who did what in its own audit log. With each request Studio says which person made it, by their
+ email and address, so that log names a person and not only Studio's token. It goes to your Cipi server and nowhere
+ else.
 
 A Cipi app in a project
 
@@ -1038,12 +1139,18 @@ The releases on disk with their commits and which one is live (read from the Cip
  / cipi/api 1.37), the deploy history with duration when the server has it (Cipi 5.9 / cipi/api 1.39) or the audit
  ledger otherwise, the app's environment label, Deploy and Roll back (Cipi goes back one release
  at a time), the job's output as it runs, the server's CPU, memory and disk, the app's share of the disk and its
- limit, stopped services.
+ limit, stopped services. Each deploy shows its commit and the subject of it. When pushes no longer deploy, because the
+ last one failed, the page says which commit it was.
+
+ Health
+What is wrong right now, first: the scheduler, the workers, the database, Valkey. Then the
+ address the server asks for to know the app answers, with Check now, and requests, time to answer, errors,
+ CPU and memory over an hour, a day, a week or a month. Cipi 5.26 for the state, 5.11 for the figures.
 
  Logs and .env
 Laravel, nginx, PHP-FPM, workers and deploy logs, page by page, filtered, refreshed
  every ten seconds if you like. The .env with secrets hidden until shown, and a form that sets and
- removes keys.
+ removes keys. From Cipi 5.19.2 Edit the whole file opens it as a text, comments and order kept.
 
  cipi.yml
 The cipi.yml of the live release (aliases, PHP and its settings, limits,
@@ -1055,6 +1162,30 @@ The cipi.yml of the live release (aliases, PHP and its settings, limits,
  after every successful deploy, CLI, panel and Git webhook alike, and asks first: anyone who can commit to the
  repository then changes the app's server configuration. Needs Cipi 5.6.4 and cipi/api 1.35, and a token with
  yml-view and yml-manage; an older server or token gets a note, not an error.
+
+ Git and previews
+The deploy key to give to the repository and a new one when it is lost, the webhook
+ with its secret hidden until shown, and whether a push deploys. A preview is the app on another branch at an
+ address of its own, with an empty database or a copy: it goes when the branch does, unless you keep it. Copy the
+ app makes a staging that stays. What a deploy does turns each step on or off: migrations, caches,
+ workers, the build, a snapshot of the database before. Previews need Cipi 5.24 and a domain of the server
+ (cipi server domain set).
+
+ Performance
+The page cache of nginx (on, how long, what it never keeps, empty it or only some pages),
+ the object cache of a WordPress, the PHP settings of this app alone, JIT, Octane's restart, the Optimizer with its
+ versions, the app's own nginx directives: the server tests them first, and what nginx refuses stays in the form
+ with the reason.
+
+ Security
+The last scan with its grade and issues, each with what to do and a mark for the ones you know;
+ Shield's rules and the attacks it stopped or only noted; a certificate of your own instead of Let's Encrypt, its key
+ sent to the server and kept nowhere in Studio; every package of the live release with its licence. Scans and Shield
+ need Cipi 6.
+
+ The database as it was
+With point-in-time recovery on (Cipi 6, cipi db pitr on), in the
+ Database tab: the database of two hours ago, or of a precise minute, in a new one beside the one in use.
 
  An anonymized database
 With the Cipi
@@ -1296,7 +1427,7 @@ URL: https://studio.web.ap.it/docs/concepts/
 Project, workspace, conversation, bridge and project site: the five words Studio is made of, and where each one runs.
 
 Project
- A Laravel repository with Larapilot installed, on any of the four git hosts, its deploy branch, the PHP version
+ A PHP repository (Laravel, Symfony, WordPress or any other) on any of the four git hosts, its deploy branch, the PHP version
  and database it needs, the staging site where the deploy branch runs, and the people on it, each with a role
  there: PM, developer or client. An administrator creates it and Studio gives it a key (shop-k2mx7p)
  that names its hosts and its place on the server. Its page has tabs for the workspace, the repository, the
@@ -1542,7 +1673,8 @@ Every connection you reach. Yours and those shared with you, in groups of your o
 
  A connection. New connection: the engine, host and port, user and password (stored
  encrypted, never shown again), the database, TLS. Or paste a link as TablePlus writes it, or the
- DB_ / REDIS_ lines of a Laravel .env, and Fill in.
+ DB_ / REDIS_ lines of a Laravel .env, Symfony's DATABASE_URL, a
+ wp-config.php, and Fill in.
 
  Through SSH. Through an SSH tunnel picks one of the SSH page's connections (or the
  one a +ssh link brings, created when you save); the host is the database's address as that machine
@@ -2251,12 +2383,12 @@ On a phone. The tabs keep their row and scroll sideways; the edge fades where th
 
 URL: https://studio.web.ap.it/
 
-One server, one script, one DNS record. Each person’s own AI agent writes, plans and ships the code of your Laravel projects; administrators decide, project by project, who sees and approves what.
+One server, one script, one DNS record. Each person’s own AI agent writes, plans and ships the code of your Laravel, Symfony, WordPress and PHP projects; administrators decide, project by project, who sees and approves what.
 
-v2.6.0Single sign-on, passkeys and an audit log
+v2.7.0Symfony, WordPress and any PHP app; a chat that keeps up
  Your whole studioon one server.
 
- One server, one script, one DNS record. Studio puts your team’s Laravel projects in one place: each person’s own AI agent writes, plans and ships the code, and administrators decide, project by project, who sees and approves what. Previews, repositories, infrastructure, passwords and backups are there too — all you need is a browser.
+ One server, one script, one DNS record. Studio puts your team’s Laravel, Symfony, WordPress and PHP projects in one place: each person’s own AI agent writes, plans and ships the code, and administrators decide, project by project, who sees and approves what. Previews, repositories, infrastructure, passwords and backups are there too — all you need is a browser.
 
  Install Studio
  Watch it work
@@ -2561,7 +2693,9 @@ Yes. Each conversation chooses its agent in Model & mode: Claude Code, with its 
 Does a client see the code?
 No. A client follows the project site, the deploy branch as it runs today, with its Larapilot dashboard behind the same login, and only what the team shares with the project’s clients: no chat, no workspace, no repository.
 Do my projects need Larapilot?
-Studio is built around Laravel projects with Larapilot: the agents read the PRD and the backlog through its skills, and the PM watches its dashboard on the project site. Studio installs it, with Laravel Boost, in the repositories it creates.
+No. Any PHP repository works. Studio gives the most to Laravel projects with Larapilot: the agents read the PRD and the backlog through its skills, and the PM watches its dashboard on the project site. Studio installs it, with Laravel Boost, in the repositories it creates.
+Only Laravel?
+No. Laravel, Symfony, WordPress (whole, wp-content alone, or Bedrock) and any other PHP application, each built, served and run the way it wants: its migrations, its workers, its cron, its settings’ file. Studio reads which one it is from the repository. See What a project is made with.
 How does it stay up to date?
 Every night Studio installs the newest release of its channel, stable or beta, with whatever the server needs for it, and the server’s own packages an hour before. Each update backs up the database first and goes back to the previous release if a step fails.
 Can I try it on my Mac first?
@@ -3047,8 +3181,10 @@ General
 Settings → General. The six sections on the left, under the project's key; Deployed with picks the account that deploys the site.
 The name, the repository's address, the account it is Deployed with (a
  service account, or an administrator's own token on the repository's host), the
- deploy branch, PHP and the database. The address must be on the host of the deploying account. The key is shown,
- not edited: it never changes.
+ deploy branch, PHP and the database, what the project is made with and its
+ public folder. The address must be on the host of the deploying account. The key is shown, not edited: it never
+ changes. Another PHP, framework or folder is applied to the site and to every preview as soon as it is saved. On a
+ WordPress that Studio installed, the administrator's user and password are here too.
 
 Members & roles
 
@@ -3068,10 +3204,16 @@ The team's, always under Studio's domain and behind the login: the site at
  Besides them, optionally, a public address for the site on a client's
  domain that points here (project-a.client.com), public or not
  public for this project alone. Public, anybody opens it with no sign-in, from the addresses listed in
- Who opens the hosts; it runs with APP_ENV=staging and
- APP_DEBUG=false, so /larapilot asks for a Larapilot user of its own. Not public, the
+ Who opens the hosts; it never shows a
+ debug page; a Laravel app runs with APP_ENV=staging, so /larapilot asks for a Larapilot user of its own. Not public, the
  browser asks for the email and password of a Studio account on the project (basic authentication): no Studio page
  on the client's domain.
+
+ What runs beside the pages
+The section offers what the project is
+ made with: the scheduler, queues, Horizon, Reverb and Pulse below are
+ Laravel's; Symfony has its Messenger transports and its scheduler, WordPress its WP-Cron on time, and every project
+ commands of its own.
 
  Scheduler
 A cron line runs php artisan schedule:run every minute as the host's own
@@ -3102,16 +3244,32 @@ One per project, UTC by default: APP_TIMEZONE in the .env of
  the site and of every preview (the cached configuration is rebuilt), and TZ in the workspaces, so
  Claude and the terminal see the same clock from the next start of each workspace. Laravel reads it when
  config/app.php has 'timezone' => env('APP_TIMEZONE', 'UTC'): projects Studio
- creates have it, an existing repository needs that line.
+ creates have it, an existing repository needs that line. A Symfony app has APP_TIMEZONE in its
+ .env.local for the code that reads it, any other PHP app also answers in that timezone, and
+ WordPress keeps its own, in Settings → General.
 
  HTTPS
 Nothing to switch on: Caddy issues a certificate for every host the first time it is
  opened, the deploy site and each workspace preview alike (see The server).
 
+Commands of the project
+
+Three shell scripts, one or more lines each, for what a framework does not already say. They run at the top of the
+ repository, as the Linux user of that copy, with the project's PHP first in the path; the first line that fails
+ stops the script.
+
+ FieldRunsFor example
+
+ After each buildOn every deploy of the site, after Composer, npm and the migrations, and when a workspace or a sandbox is created. On the site a failure stops the deploy; in a workspace it is written in its build logcd wp-content/themes/shop && npm ci && npm run build
+
+ Every minuteFrom cron, on the site and on every workspace previewphp bin/cron.php
+
+ Always runningAs a systemd unit, on the site and on every workspace preview: started again when it stops and at each deployphp bin/worker.php
+
 Who opens the hosts
 
 Settings → Who opens the hosts. The Studio login and the project, except the public address, open when public and behind the browser's sign-in when not; address lists narrow every one, per site, previews and branch.
-Every address of a project is behind the Studio login: the site, its /larapilot dashboard and API,
+Every address of a project is behind the Studio login: the site, its /larapilot dashboard and API if it has them,
  each workspace preview, any path. The visitor must be logged in to Studio and assigned to the project, in any
  role (developer, PM, client), or be an administrator; anyone else is sent to the Studio login page and comes back
  after it, and a logged-in person who is not on the project gets a 403. That is the default, and the right one: a
@@ -3122,7 +3280,8 @@ For the client and the open internet, a project gets a public address on a
  public or not public:
 
  Public: the site opens there to anyone, with no sign-in, as a real public website, and never
- shows a debug page (APP_ENV=staging, APP_DEBUG=false). In staging Larapilot's
+ shows a debug page (APP_ENV=staging, APP_DEBUG=false, or the same in the words of its
+ framework). In staging Larapilot's
  /larapilot asks for a Larapilot user of its own, so Studio adds nothing there.
 
  Not public: the browser's own sign-in box (basic authentication) asks for the email and password
@@ -3220,7 +3379,7 @@ The bridge hands Studio's servers to Claude Code through a file only the workspa
 
 URL: https://studio.web.ap.it/docs/projects/
 
-Create a project from an existing repository or a new one, the key that names it, and the project site that deploys its branch on every push.
+Create a project, in Laravel, Symfony, WordPress or any PHP, from an existing repository or a new one, the key that names it, and the project site that deploys its branch on every push.
 
 In motion. Home, a new project with its repository, stack and people, and the System page that keeps it all up to date.
 
@@ -3238,9 +3397,11 @@ New project. A name, the git account that deploys it (the team's service account
 
  RepositoryAn existing one, or Create it now (below). The HTTPS address of a repository on the host of the chosen account: https://github.com/owner/repo, https://gitlab.com/group/repo (or your GitLab), https://bitbucket.org/workspace/repo, https://dev.azure.com/org/project/_git/repo. Cloned with that account for the site, with each member's own account on that host for their workspace.
 
+ Made with, Public folderLaravel, Symfony, WordPress or PHP (another framework, or none), and the folder the web server answers from. Left on Automatic and empty, the server reads both from the repository; see What a project is made with.
+
  Deploy branchWhat the site runs and what workspaces start from. A push to it deploys the site.
 
- PHP, DatabaseA PHP version installed on the server: 8.6, which new projects start on, or 8.5, 8.4 and 8.3 where an administrator added them, and MariaDB or PostgreSQL, for the site and for every workspace of the project.
+ PHP, DatabaseA PHP version installed on the server: 8.6, which new projects start on, or 8.5, 8.4 and 8.3 where an administrator added them, and MariaDB or PostgreSQL (WordPress runs on MariaDB alone), for the site and for every workspace of the project.
 
  Members & rolesFor each person, Not on the project or their role on it: PM, developer or client. Administrators see every project without being members.
 
@@ -3249,22 +3410,90 @@ The rest is on the project's own Settings tab, for administrators (p/<key>/setti
  members and roles, server, access, agent and MCP servers are changed there; see
  Project settings.
 
+What a project is made with
+
+Laravel is where Studio comes from, and the framework it knows best. Symfony, WordPress and any other PHP
+ application get the same things around them: a site deployed on every push, a workspace, a database and a preview per
+ person, sandboxes, the agent, git, the terminal, the public address. What changes is how each one is built and run.
+
+ LaravelSymfonyWordPressPHP
+
+ Recognised byartisanbin/console with the framework bundlewp-content, WordPress itself, or Bedrockanything else
+
+ Served frompublicpublic, or web in an old appwhere WordPress is; web for Bedrockpublic, public_html, htdocs, web, www, or the repository itself
+
+ This copy's settings.env, from .env.example.env.local: DATABASE_URL, DEFAULT_URI, APP_ENV; the repository's .env is left alone.env, read by the wp-config.php Studio writes when the repository has none, or by Bedrock's.env, from the example the repository has; the pages also get it in the environment (getenv)
+
+ DatabasemigrationsDoctrine migrationsinstalled when empty, then wp core update-dbyours, with a command after each build
+
+ Beside the pagesscheduler, queues, Horizon, Reverb, Pulsea worker per Messenger transport, the schedulerWP-Cron from the server's cron, every minuteyour own commands: after each build, every minute, always running
+
+ Built withComposer, npm, storage:linkComposer, npm or AssetMapper and Tailwind, the cacheComposer and npm at the top of the repository; a theme's own build is a command
+
+ The agent knowsLarapilot's and Boost's skills, artisanbin/console, DoctrineWP-CLI (wp), and what to leave alonewhat the repository says
+
+Read wrong, or changed since? Settings → General corrects the framework and the folder, and the site and every
+ preview follow at once.
+
+WordPress
+
+ What the repository holds is up to you: the whole of WordPress, wp-content alone (the
+ server then downloads WordPress's current release beside it, out of git), or
+ Bedrock, which is also what Create it now starts from.
+
+ A new database is installed at once, with the user studio and a password in Settings →
+ General, for administrators: an empty WordPress would belong to the first person who opened it. Search engines are asked to stay
+ away until you say otherwise.
+
+ A workspace is a copy: the site's database, with every address moved to the preview's (serialized
+ data included), and its uploads, without any PHP found among them.
+
+ A wp-config.php you commit is yours: Studio does not touch it, so it has to read the
+ database from the environment (getenv('DB_NAME'), DB_USER, DB_PASSWORD,
+ DB_HOST, WP_HOME). With none in the repository Studio writes one, out of git.
+
+ Not covered: multisite in subfolders, whose rewrite rules Studio does not write.
+
+Any other PHP app
+
+A front controller, a handful of pages, a CodeIgniter, a Slim, a CakePHP, a Drupal: PHP answers from the public folder, an
+ address with no file goes to its index.php, and an index.html is served as it is. Two things to
+ know. .htaccess is Apache's, and the web server here is Caddy: rules beyond “send it to
+ index.php” do not apply. And when the public folder is the repository itself, dotfiles,
+ vendor, composer.json, SQL dumps, logs and the like answer 404, but a folder of its own is safer.
+
 Or let Studio create the repository
 
-Create it now. Pick where it goes, a name and whether it is private. Studio creates the empty repository on the git host with the account chosen; the server installs the latest Laravel, Laravel Boost and Larapilot, commits, pushes the deploy branch, then provisions the site as for any other project.
+Create it now. Pick where it goes, a name and whether it is private. Studio creates the empty repository on the git host with the account chosen; the server fills it with a new app, commits, pushes the deploy branch, then provisions the site as for any other project.
 Where a new repository can go depends on the host: the account or one of its organizations on GitHub, its
  namespace or a group on GitLab, a workspace or one of its projects on Bitbucket, a project of the organization on
  Azure DevOps. The chosen account's token needs the right to create repositories there; the scopes are in
- The git hosts. What lands in the new repository: composer create-project
+ The git hosts.
+
+Starts from says what lands in it, always as one commit on the deploy branch (plus main when the
+ deploy branch is another name):
+
+ Laravel, with Laravel Boost and Larapilot (below).
+
+ Symfony: the current skeleton with its webapp pack: Twig, Doctrine, Messenger,
+ AssetMapper and the tests.
+
+ WordPress: Bedrock, with WordPress, its plugins and its themes as Composer packages.
+
+ PHP: public/index.php, a class in src/, a PHPUnit test and
+ composer.json. Something to start from, with no framework.
+
+In a new Laravel repository: composer create-project
  laravel/laravel at its current release; laravel/boost and andreapollastri/larapilot
  as dev dependencies, with larapilot:install and boost:install run (Boost is always there:
  if its install fails, the project stops with the reason instead of going on without it), Larapilot listed in
  boost.json and boost:update run so its /larapilot-* skills and guidelines are
  published in .claude/skills and CLAUDE.md; Larapilot's integration for
- the host turned on in .larapilot/config.yaml; and one commit on the deploy branch (plus
- main when the deploy branch is another name).
+ the host turned on in .larapilot/config.yaml.
 
-What an existing repository must have
+What an existing repository should have
+
+Any PHP repository deploys as it is. For a Laravel one, two things make the difference:
 
  Larapilot installed and
  larapilot:install run, so the skills, the .larapilot/ workspace, the dashboard and the API
@@ -3287,7 +3516,7 @@ The project site
  Creation. When the project is saved, the helper creates a Linux user, clones the deploy branch
  with the account that deploys it (a service account or an administrator's token), creates the database, writes the .env with APP_ENV=staging
  and a fresh LARAPILOT_API_TOKEN, runs Composer (dev dependencies included: the site is a staging
- environment, and Larapilot and Boost are dev dependencies whose dashboard and API it serves), npm, migrations, a
+ environment, and Larapilot and Boost are dev dependencies whose dashboard and API it serves; a site that is not Laravel's gets none), npm, migrations, a
  PHP-FPM pool, a Caddy host and a queue worker. Studio registers a push webhook on the repository.
 
  Every push to the deploy branch reaches /api/git/webhook/<key> with the
@@ -3295,7 +3524,7 @@ The project site
  DevOps. Studio queues a deploy: fetch, reset to the branch, build, migrate, restart the worker.
  Deploy in Administration → Projects does the same by hand.
 
- The Larapilot dashboard is /larapilot on that host, behind the Studio login like
+ The Larapilot dashboard, on a Laravel project, is /larapilot on that host, behind the Studio login like
  every other address of the project. The PM's bookmark.
 
  New workspaces copy the site's database (a dump and a restore, MariaDB or PostgreSQL), so a
@@ -3357,8 +3586,8 @@ Sign in, turn on two-factor authentication, add your Claude account in Settings 
 Requires: Ubuntu 24.04 or 26.04 LTS (with sudo or Ubuntu
  26.04's sudo-rs), amd64 or arm64, 4 GB of
  memory or more · a domain with a wildcard record · a git account per person on the host of their projects · a Claude subscription or an
- Anthropic API key per person who chats, each person's own · Laravel projects with Larapilot (Studio installs it, with Laravel Boost, in
- the repositories it creates). Running Claude Code for a team on your server is covered by Anthropic's Commercial
+ Anthropic API key per person who chats, each person's own · a PHP project: Laravel, best with Larapilot (Studio installs it, with
+ Laravel Boost, in the repositories it creates), Symfony, WordPress or any other. Running Claude Code for a team on your server is covered by Anthropic's Commercial
  Terms, which the operator of the installation accepts: see Anthropic's terms.
 
 Watch it run
@@ -3397,7 +3626,7 @@ wget -qO- https://raw.githubusercontent.com/andreapollastri/studio/refs/heads/ma
 
  PHP 8.6From packages.sury.org, on Ubuntu 24.04 and 26.04 alike, with the usual extensions and PHP-FPM. It runs Studio, and new projects start on it; 8.5, 8.4 and 8.3 are added from Administration → System (see PHP versions). Each project picks among those installed; a pool per site and per workspace runs as its own user. The versions come from the release's installer/requirements.env (PHP_VERSIONS for every server, PHP_OPTIONAL on request), so a later release can add one. sury.org is Ondřej Surý's repository, the same maintainer and packages as ppa:ondrej/php, but it publishes first: on the security release of 21 October 2026 it had the fixed builds while the PPA was still building them, and it served Ubuntu 26.04 before the PPA did. A server that had the PPA or Ubuntu's own PHP moves to sury.org on its next update, and its PHP packages with it. Only where neither sury.org nor the PPA serves the Ubuntu release does PHP come from Ubuntu's archive, which carries one PHP alone. The same file names the first patch of each branch with the security fixes Studio asks for (PHP_FIXED): an update brings an older PHP to its newest package and restarts what runs on it.
 
- Composer, Node 22, Claude CodeWhat a Laravel project and the agent need. Claude Code is installed once, system-wide; each workspace runs it with its own login, and every update of Studio brings the newest one.
+ Composer, Node 22, Claude CodeWhat a PHP project and the agent need (and WP-CLI, for WordPress). Claude Code is installed once, system-wide; each workspace runs it with its own login, and every update of Studio brings the newest one.
 
  The git hosts' CLIsgh for GitHub, glab for GitLab, the Azure CLI with the azure-devops extension for Azure DevOps; nothing for Bitbucket, whose REST API Larapilot calls directly. The installer puts in the one of the first token's host; another is installed the first time a workspace on its host needs it. The agents open pull requests with it.
 
@@ -3458,7 +3687,7 @@ One wildcard record is enough: *.<domain> → the server. When a browser asks fo
 
  Studio runs without the server pieces: the local driver points every workspace at one bridge on
  your machine, driving the claude you already use. composer setup, an admin,
- composer run dev, then the bridge inside any Laravel project with Larapilot. The demo seeder gives
+ composer run dev, then the bridge inside any PHP project. The demo seeder gives
  you an agency with five projects (two of them called "API"), four people with a role on each, and a live
  conversation. See Local development.
 
@@ -3478,7 +3707,7 @@ The README of the repository as a page (GitHub's Markdown: tables, code, task li
  Raw HTML and javascript: links are left out, as in the chat.
 
  Preview
-The Laravel app of your workspace on your branch, served by the server at
+The app of your workspace on your branch, served by the server at
  <you>-<key>.<domain>. Open puts it in a tab, which always works; inside
  the pane the app must not forbid framing (X-Frame-Options). While the workspace is stopped, and for
  clients, the pane shows the project site.
@@ -3497,7 +3726,7 @@ The workspace's files in the browser, with the editor of VS Code; see Files.
 
  Db
 The database client of Databases, inside the pane. Local
- is your workspace's database (or the sandbox's), as its .env says; Develop is the database of
+ is your workspace's database (or the sandbox's), as its settings say (.env, .env.local on Symfony); Develop is the database of
  the project's own site, for who may open its shell; Remote lists the Databases connections tied to the
  project that your role may use. Develop and Remote ask for your password first, as Databases does; what each
  role may do (read or write, the production lock) is the same as there.
@@ -3616,12 +3845,13 @@ The session stays open while you look at the preview, the changes or the files; 
  Ctrl+D), New shell starts another. A phone gets the keys its keyboard lacks, and
  Paste, above the keyboard, as on the SSH page. At most BRIDGE_MAX_SHELLS (8) shells are open
  in a workspace at a time.
- The shortcuts come from config/studio.php. Clients have no terminal.
+ The shortcuts are those of the project's framework (frameworks in config/studio.php): the
+ backlog and artisan, Doctrine and bin/console, or wp. Clients have no terminal.
 
 Develop. For the project's administrators and developers, the switch at the top opens a shell
  on the project's own site, the deploy branch's at <key>.<domain>, not your workspace:
  as the site's user (prj-<key>), in its app, with the site's PHP version first in the path, so
- php artisan and Composer run as they do for the site. What changes there is live for whoever opens
+ php artisan, bin/console, wp and Composer run as they do for the site. What changes there is live for whoever opens
  the site. As for the SSH hosts, your password is asked again first; every shell opened is in the security log.
 
 Remote. The switch at the top turns the tab into a shell on the project's SSH hosts: each
@@ -3799,13 +4029,13 @@ studio-admin is a bash script with root, allowed to the studio user through sudo
 
  CommandDoes
 
- project-bootstrap <key>For a repository Studio just created: the latest Laravel, Laravel Boost and Larapilot, installed, committed and pushed.
+ project-bootstrap <key>For a repository Studio just created: a new app (Laravel with Laravel Boost and Larapilot, Symfony, Bedrock, or a small PHP app), installed, committed and pushed.
 
- project-create <key>Linux user, clone with the deploy token, database, .env, build with dev dependencies, migrations, PHP-FPM pool, Caddy host, the services of the project settings (cron, queue workers or Horizon, Reverb, Pulse) and the access check when the project has rules. Returns the Larapilot API token and the commit.
+ project-create <key>Linux user, clone with the deploy token, what the app is made with when the project does not say, database, its settings (.env, .env.local), build, migrations or WordPress's install, PHP-FPM pool, Caddy host, the services of the project settings (cron, workers, Horizon, Reverb, Pulse, the project's own commands) and the access check when the project has rules. Returns the framework and the folder served, the commit, the Larapilot API token or WordPress's administrator.
 
- project-deploy <key>Fetch, reset to the branch, build, migrate, restart the services. Returns the commit.
+ project-deploy <key>Fetch, reset to the branch, build, migrate, run the project's own command, restart the services. Returns the commit.
 
- project-configure, workspace-configureApply changed project settings to the site or to one preview: services, cron, Caddy host and access check.
+ project-configure, workspace-configureApply changed project settings to the site or to one preview: services, cron, PHP version and pool, Caddy host and access check.
 
  project-delete <key>Removes services, host, pool, database, user and files.
 
@@ -4268,6 +4498,31 @@ For whoever maintains Studio: set VERSION (2.1.0 today), add the release to CHAN
 URL: https://studio.web.ap.it/docs/whats-new/
 
 What Studio 2 brought: roles per project, the project as a hub, several Claude and git accounts, the agent’s browser, sandboxes, connectors, and the 2.4 releases.
+
+New in 2.7
+
+ Symfony, WordPress and any PHP app
+A project is no longer only Laravel. Studio reads what a repository is
+ made with and builds, serves and runs it that way, on the site and in every workspace; a new one starts from Laravel,
+ Symfony, Bedrock or a small PHP app; and any project has commands of its own. See
+ What a project is made with.
+
+ A chat that shows the work
+Edits as diffs, commands as terminals, plans to approve, the to-do list as a
+ board, the looking around folded in a line. See The chat.
+
+ An input like a terminal agent's
+@ for files, attachments by paste or drop, ⇧+Tab
+ for the mode, ↑ for what you wrote, Esc to stop, a message that reaches the turn already
+ running. See The input.
+
+ Stop without losing the thread, and undo
+Stopping keeps the agent's session; the files go back to before a
+ message in one click; a ring says how full the model's memory is.
+
+ Cipi, up to its current API
+Health, previews and copies, deploy steps, caches, PHP and nginx per app, security,
+ point-in-time recovery; metrics, packages, firewall, bans and scans of the server. See Cipi.
 
 New in 2.6
 

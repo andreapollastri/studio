@@ -51,8 +51,8 @@ TXT, 'text', 'Open the dashboard') ?>
 <p class="requirements"><strong>Requires:</strong> Ubuntu 24.04 or 26.04 LTS (with <code>sudo</code> or Ubuntu
   26.04's <code>sudo-rs</code>), amd64 or arm64, 4 GB of
   memory or more · a domain with a wildcard record · a git account per person on the host of their projects · a Claude subscription or an
-  Anthropic API key per person who chats, each person's own · Laravel projects with Larapilot (Studio installs it, with Laravel Boost, in
-  the repositories it creates). Running Claude Code for a team on your server is covered by Anthropic's Commercial
+  Anthropic API key per person who chats, each person's own · a PHP project: Laravel, best with Larapilot (Studio installs it, with
+  Laravel Boost, in the repositories it creates), Symfony, WordPress or any other. Running Claude Code for a team on your server is covered by Anthropic's Commercial
   Terms, which the operator of the installation accepts: see <a href="/docs/accounts/#setup-claude-terms">Anthropic's terms</a>.</p>
 
 <h3 id="watch-it-run">Watch it run</h3>
@@ -76,7 +76,7 @@ TXT, 'bash', 'Beta testers only') ?>
     <tbody>
       <tr><td>Caddy</td><td>HTTPS for every host under the domain, with certificates issued <em>on demand</em>: before issuing one, Caddy asks Studio whether the host is known. No DNS API token, no per-host certbot runs.</td></tr>
       <tr><td>PHP 8.6</td><td>From <code>packages.sury.org</code>, on Ubuntu 24.04 and 26.04 alike, with the usual extensions and PHP-FPM. It runs Studio, and new projects start on it; 8.5, 8.4 and 8.3 are added from <em>Administration → System</em> (see <a href="/docs/updates/#setup-php">PHP versions</a>). Each project picks among those installed; a pool per site and per workspace runs as its own user. The versions come from the release's <code>installer/requirements.env</code> (<code>PHP_VERSIONS</code> for every server, <code>PHP_OPTIONAL</code> on request), so a later release can add one. sury.org is Ondřej Surý's repository, the same maintainer and packages as <code>ppa:ondrej/php</code>, but it publishes first: on the security release of 21 October 2026 it had the fixed builds while the PPA was still building them, and it served Ubuntu 26.04 before the PPA did. A server that had the PPA or Ubuntu's own PHP moves to sury.org on its next update, and its PHP packages with it. Only where neither sury.org nor the PPA serves the Ubuntu release does PHP come from Ubuntu's archive, which carries one PHP alone. The same file names the first patch of each branch with the security fixes Studio asks for (<code>PHP_FIXED</code>): an update brings an older PHP to its newest package and restarts what runs on it.</td></tr>
-      <tr><td>Composer, Node 22, Claude Code</td><td>What a Laravel project and the agent need. Claude Code is installed once, system-wide; each workspace runs it with its own login, and every update of Studio brings the newest one.</td></tr>
+      <tr><td>Composer, Node 22, Claude Code</td><td>What a PHP project and the agent need (and WP-CLI, for WordPress). Claude Code is installed once, system-wide; each workspace runs it with its own login, and every update of Studio brings the newest one.</td></tr>
       <tr><td>The git hosts' CLIs</td><td><code>gh</code> for GitHub, <code>glab</code> for GitLab, the Azure CLI with the <code>azure-devops</code> extension for Azure DevOps; nothing for Bitbucket, whose REST API Larapilot calls directly. The installer puts in the one of the first token's host; another is installed the first time a workspace on its host needs it. The agents open pull requests with it.</td></tr>
       <tr><td>Playwright MCP, Chromium</td><td>The <a href="/docs/agent/#work-browser">agent's browser</a>: Playwright MCP at the version pinned in <code>installer/requirements.env</code>, its headless Chromium in <code>/usr/local/lib/studio/browsers</code>, and an AppArmor profile so Chromium keeps its own sandbox on Ubuntu 24.04 and later.</td></tr>
       <tr><td>MariaDB, PostgreSQL, redis</td><td>Each project picks an engine; every site and every workspace gets a database and a user of its own. Redis is shared with a prefix per site.</td></tr>
@@ -130,7 +130,7 @@ TREE) ?>
   <summary>Trying it on your Mac first?</summary>
   <p>Studio runs without the server pieces: the <code>local</code> driver points every workspace at one bridge on
     your machine, driving the <code>claude</code> you already use. <code>composer setup</code>, an admin,
-    <code>composer run dev</code>, then the bridge inside any Laravel project with Larapilot. The demo seeder gives
+    <code>composer run dev</code>, then the bridge inside any PHP project. The demo seeder gives
     you an agency with five projects (two of them called "API"), four people with a role on each, and a live
     conversation. See <a href="/docs/configuration/#deep-dive-local">Local development</a>.</p>
 </details>

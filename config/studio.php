@@ -352,7 +352,7 @@ return [
 
     /*
     | Adaptive reasoning for Claude Code (--effort). xhigh sits between high and
-    | max on Opus 5.5 / Sonnet 5.5 / Haiku 5.5 / Fable; older models fall back.
+    | max on the current models; older models fall back.
     */
     'efforts' => [
         '' => 'Default',

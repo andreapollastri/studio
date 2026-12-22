@@ -7,7 +7,8 @@ $faq = [
     ['Which git hosts does it work with?', 'All four, for everyone: GitHub, GitLab (gitlab.com or self-managed), Bitbucket Cloud and Azure DevOps. A project may live on any of them, and a workspace commits with your own account on the host of its repository.'],
     ['Can someone use Cursor instead of Claude?', 'Yes. Each conversation chooses its agent in <em>Model &amp; mode</em>: Claude Code, with its permission cards, or Cursor’s CLI on the person’s own subscription, signed in with Cursor’s own <code>agent login</code>. The conversation keeps its messages when you switch. See <a href="/docs/accounts/#setup-cursor-terms">Cursor’s terms</a>.'],
     ['Does a client see the code?', 'No. A client follows the project site, the deploy branch as it runs today, with its Larapilot dashboard behind the same login, and only what the team shares with the project’s clients: no chat, no workspace, no repository.'],
-    ['Do my projects need Larapilot?', 'Studio is built around Laravel projects with <a href="https://larapilot.web.ap.it/">Larapilot</a>: the agents read the PRD and the backlog through its skills, and the PM watches its dashboard on the project site. Studio installs it, with Laravel Boost, in the repositories it creates.'],
+    ['Do my projects need Larapilot?', 'No. Any PHP repository works. Studio gives the most to Laravel projects with <a href="https://larapilot.web.ap.it/">Larapilot</a>: the agents read the PRD and the backlog through its skills, and the PM watches its dashboard on the project site. Studio installs it, with Laravel Boost, in the repositories it creates.'],
+    ['Only Laravel?', 'No. Laravel, Symfony, WordPress (whole, <code>wp-content</code> alone, or Bedrock) and any other PHP application, each built, served and run the way it wants: its migrations, its workers, its cron, its settings’ file. Studio reads which one it is from the repository. See <a href="/docs/projects/#setup-frameworks">What a project is made with</a>.'],
     ['How does it stay up to date?', 'Every night Studio installs the newest release of its channel, stable or beta, with whatever the server needs for it, and the server’s own packages an hour before. Each update backs up the database first and goes back to the previous release if a step fails.'],
     ['Can I try it on my Mac first?', 'Yes. The local driver points every workspace at one bridge on your machine, driving the <code>claude</code> you already use. The demo seeder gives you an agency with five projects, four people with a role on each, and a live conversation. See <a href="/docs/configuration/#deep-dive-local">Local development</a>.'],
 ];
@@ -16,7 +17,7 @@ return [
     'path' => '/',
     'title' => 'Studio — Your whole studio on one server',
     'seo_title' => 'Studio — Your whole studio on one server, with your AI agent',
-    'description' => 'One server, one script, one DNS record. Each person’s own AI agent writes, plans and ships the code of your Laravel projects; administrators decide, project by project, who sees and approves what.',
+    'description' => 'One server, one script, one DNS record. Each person’s own AI agent writes, plans and ships the code of your Laravel, Symfony, WordPress and PHP projects; administrators decide, project by project, who sees and approves what.',
     'layout' => 'home',
     'og' => ['title' => 'Your AI agent does the work. {Your team decides.}', 'kicker' => 'Your whole studio on one server'],
     'faq' => $faq,
@@ -24,9 +25,9 @@ return [
 
 <section class="hero">
   <div class="wrap hero-in">
-    <a class="pill" href="/docs/whats-new/"><b>v<?= e(VERSION) ?></b><span>Single sign-on, passkeys and an audit log</span><?= icon('arrow') ?></a>
+    <a class="pill" href="/docs/whats-new/"><b>v<?= e(VERSION) ?></b><span>Symfony, WordPress and any PHP app; a chat that keeps up</span><?= icon('arrow') ?></a>
     <h1>Your whole studio<span class="line2"><span class="mark draw">on one server.</span></span></h1>
-    <p class="lede">One server, one script, one DNS record. Studio puts your team’s Laravel projects in one place: <strong>each person’s own AI agent</strong> writes, plans and ships the code, and administrators decide, <strong>project by project</strong>, who sees and approves what. Previews, repositories, infrastructure, passwords and backups are there too — all you need is a browser.</p>
+    <p class="lede">One server, one script, one DNS record. Studio puts your team’s Laravel, Symfony, WordPress and PHP projects in one place: <strong>each person’s own AI agent</strong> writes, plans and ships the code, and administrators decide, <strong>project by project</strong>, who sees and approves what. Previews, repositories, infrastructure, passwords and backups are there too — all you need is a browser.</p>
     <div class="hero-cta">
       <a class="btn btn-primary" href="#quickstart">Install Studio <?= icon('arrow') ?></a>
       <a class="btn btn-ghost" href="#tour" data-play-clips="tour"><?= icon('play') ?> Watch it work</a>

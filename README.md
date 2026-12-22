@@ -22,7 +22,7 @@
 </p>
 
 One Ubuntu server, one script, one wildcard DNS record. Studio is where an agency or a product team runs its
-Laravel projects. Administrators create them, put each person on them with a role *of that project* (the PM here,
+Laravel, Symfony, WordPress and PHP projects. Administrators create them, put each person on them with a role *of that project* (the PM here,
 a developer there, the client elsewhere) and decide what every role sees and does. Each project is a hub: the
 conversation with **the person's own AI agent** (Claude Code, Cursor or Codex on their own account, or an open model
 that runs on the server itself), running in their workspace with the Larapilot skills of the project, which writes the story, plans it, implements it and opens the pull request; the live preview of that
@@ -56,7 +56,7 @@ laptop but a browser.
 3. **Put people on it**, each with the role they have on that project, and attach the servers, zones and buckets it runs on.
 4. **Ask in plain words.** Each person signs in to Claude Code with their own account, in a terminal of their own; the agent works in their workspace, the preview follows the branch, and the team approves.
 
-**Version 2.4** · Laravel 13 · Livewire 4 · Flux · Fortify (2FA, passkeys) · Reverb · Caddy · PHP 8.6 (8.5, 8.4, 8.3 on request) · MariaDB and PostgreSQL.
+**Version 2.7** · Laravel 13 · Livewire 4 · Flux · Fortify (2FA, passkeys) · Reverb · Caddy · PHP 8.6 (8.5, 8.4, 8.3 on request) · MariaDB and PostgreSQL.
 
 **Documentation:** [studio.web.ap.it](https://studio.web.ap.it) — the static site in `docs/`, built from
 `tools/docs-site` (`php tools/docs-site/build.php`; see its README). Netlify publishes the `docs/` folder as it is,
@@ -101,8 +101,10 @@ both have an "API".
 
 **Any git host, everyone's own accounts.** Projects live on GitHub, GitLab (gitlab.com or self-managed),
 Bitbucket Cloud or Azure DevOps, the same remote forges Larapilot integrates with; all four are always there. A project
-is an existing repository, or one Studio creates on the spot with the latest Laravel, Laravel Boost and Larapilot,
-with Boost's skills, guidelines and MCP server published for Claude Code and for Cursor. A
+is an existing repository, or one Studio creates on the spot: the latest Laravel with Laravel Boost and Larapilot
+(Boost's skills, guidelines and MCP server published for Claude Code and for Cursor), Symfony, Bedrock for WordPress,
+or a small PHP app. What an existing one is made with is read from the repository, and each kind is built, served and
+run its own way. A
 *service account* of the team (*Administration → Connectors → Git hosting*: a bot's token) or an administrator's own
 account creates or reads it, registers the webhook and deploys the site; a service account keeps deploying when an
 administrator leaves. People sign in with email and password (plus two-factor), then bring their own accounts, as many
@@ -498,7 +500,7 @@ shows the result on her own branch.
 </tr>
 </table>
 
-## Status (2.4)
+## Status (2.7)
 
 What changed in each release: [CHANGELOG.md](CHANGELOG.md).
 
@@ -522,6 +524,7 @@ What changed in each release: [CHANGELOG.md](CHANGELOG.md).
 | MCP servers per project: remote servers added in the project settings, by role, header stored encrypted, connection test; each chat gets them from the next message | done, tested |
 | Project settings: scheduler and queues on every host by default, extra queues, Horizon, Reverb, Pulse; every project host behind the Studio login and the project assignment (a per-host pass) the site's public address on a client's domain public per project, or behind the browser's sign-in (basic authentication with a Studio account; the credentials never reach the app); previews never public, narrowed by address lists per site, previews and branch | done in Studio and the helper, tested with stand-ins; the helper's services block exercised in a sandbox with systemctl stubbed; units, cron and Caddy `forward_auth` not yet run on a live server |
 | New project from scratch: repository created on the git provider, latest Laravel + Laravel Boost + Larapilot (with its forge integration on, and Boost's skills, guidelines and MCP server for Claude Code and Cursor) pushed by the server | done, tested with stand-ins for the provider and the helper |
+| Symfony, WordPress (whole, `wp-content` alone, Bedrock) and any other PHP app beside Laravel: read from the repository, with its settings' file, migrations, workers, cron and previews, and the project's own commands | done, tested (the helper itself run as root on a test machine with real Caddy, PHP-FPM, MariaDB and PostgreSQL behind a stand-in for systemd); not yet run on a live server; a new repository from Bedrock and the download of WordPress for a repository that holds `wp-content` alone are not yet run for real |
 | Bridge (Node, `bridge/`): drives `claude -p` stream-json, permissions, resume, skills, git | done, tested with a fake CLI |
 | Updater (`installer/studio-update`): stable and beta channels, force, system step, upgrade scripts, dump, migrate, switch, health check, rollback, signatures; nightly server update (`studio-update system`) | done, tested end to end in a sandbox with a real git repository and stubbed system commands (`tests/installer/`, 24 checks); the server update's apt run not yet on a live server |
 | Installer (`installer/install.sh`), system steps (`installer/lib/system.sh`) and helper (`installer/studio-admin`) | written for Ubuntu 24.04/26.04 and shellchecked, **not yet run on a live server** |
@@ -568,7 +571,7 @@ The SSH page needs the gateway: `cd ssh-gateway && npm install`, then
 `APP_KEY=… SSH_GATEWAY_REDEEM_URL=http://127.0.0.1:8000/api/ssh/redeem SSH_GATEWAY_ORIGIN= node bin/gateway.js`
 (the `APP_KEY` of Studio's `.env`), and `STUDIO_SSH_URL=ws://127.0.0.1:8082/ssh/ws` in `.env`.
 
-Then run the bridge inside any Laravel project with Larapilot on this machine:
+Then run the bridge inside any PHP project on this machine (Laravel with Larapilot gives it the most to work with):
 
 ```bash
 BRIDGE_TOKEN=local-bridge-token WORKSPACE_DIR=/path/to/a-laravel-app node /path/to/studio/bridge/bin/bridge.js

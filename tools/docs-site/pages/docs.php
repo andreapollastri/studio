@@ -5,7 +5,7 @@ return [
     'title' => 'Documentation',
     'nav' => 'Overview',
     'description' => 'The Studio documentation: install it on one server, learn the five concepts and the four roles, set up git hosts, projects and people, work in the chat, and connect your infrastructure.',
-    'lead' => 'Studio is a self-hosted place for a team that builds Laravel apps with AI: each person’s own Claude Code in a workspace of their own, and everything around it — previews, git, servers, passwords and backups — with a say, project by project, on who sees and approves what.',
+    'lead' => 'Studio is a self-hosted place for a team that builds Laravel, Symfony, WordPress and other PHP apps with AI: each person’s own Claude Code in a workspace of their own, and everything around it — previews, git, servers, passwords and backups — with a say, project by project, on who sees and approves what.',
     'og' => ['title' => 'The Studio documentation', 'kicker' => 'Docs'],
     'body' => function () { ?>
 
