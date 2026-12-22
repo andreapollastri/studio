@@ -4,7 +4,9 @@
  * read here, in the browser: a text delta only grows the text on screen (it used
  * to cost a Livewire round trip that rendered the whole conversation, five times
  * a second), and the stored events ask Livewire for one refresh, folding those
- * that arrive while it runs into the next. Without a websocket, the page asks
+ * that arrive while it runs into the next. Nothing here dispatches an event of the
+ * window's for a delta: Livewire components listening to it would each ask the
+ * server. Without a websocket, the page asks
  * every few seconds while the agent works.
  *
  * It also calls the person back: the tab's title says when the agent asks or has
@@ -51,18 +53,17 @@ function chatStream(uuid) {
         if (kind === 'text_delta') {
             this.text += data.text ?? '';
             this.note = '';
+            this.writing = null;
             this.paint();
             return;
         }
         if (kind === 'thinking_delta') {
             this.thought += data.text ?? '';
             this.note = '';
-            this.$dispatch('chat-updated');
             return;
         }
         if (kind === 'tool_input') {
             this.writing = data;
-            this.$dispatch('chat-updated');
             return;
         }
         if (kind === 'status') {
@@ -166,7 +167,6 @@ function chatStream(uuid) {
                 this.html = this.text === '' ? '' : (render?.(this.text) ?? '');
                 this.$nextTick(() => {
                     if (this.$refs.live) dress(this.$refs.live);
-                    this.$dispatch('chat-updated');
                 });
             }, PAINT_MS);
         },
@@ -187,7 +187,8 @@ function chatStream(uuid) {
                     this.thought = this.thought.slice(thoughtCut);
                     this.thoughtCut = Math.max(0, this.thoughtCut - thoughtCut);
                     if (written !== undefined && this.writing?.id === written?.id) this.writing = null;
-                    this.written = undefined;
+                    // one stored while this refresh was on its way leaves with the next
+                    if (this.written === written) this.written = undefined;
                     if (this.text === '') this.html = '';
                     else this.paint();
                     this.call();

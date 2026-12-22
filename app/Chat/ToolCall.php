@@ -18,6 +18,9 @@ final class ToolCall
 {
     public const RUNNING = 'running';
 
+    /** It waits for the person: a permission, a question, a plan. */
+    public const ASKING = 'asking';
+
     public const DONE = 'done';
 
     public const FAILED = 'failed';
@@ -38,6 +41,9 @@ final class ToolCall
 
     /** Only looking: several in a row fold into one line. */
     private const LOOKING = ['Read', 'Grep', 'Glob', 'LS', 'ToolSearch', 'TaskList', 'TaskGet'];
+
+    /** The commands of a terminal that only look. */
+    private const LOOKING_COMMANDS = '/^(?:cd|ls|cat|head|tail|wc|grep|rg|egrep|fgrep|tree|pwd|file|stat|du|which|echo|sort|uniq|cut|nl|jq|sed -n|find(?!.*\s-(?:delete|exec|execdir|ok|fprint\w*)\b)|git(?: -C \S+)? (?:status|log|diff|show|blame|ls-files|rev-parse|branch(?: -[avr]+)?$))(?:\s|$)/';
 
     private const BODY_LINES = 400;
 
@@ -77,9 +83,27 @@ final class ToolCall
         return new self($name, $input, $root);
     }
 
-    public static function looks(string $name): bool
+    /** It only reads: a file, a search, or a command made of commands that read. */
+    public function looks(): bool
     {
-        return in_array(self::ALIASES[$name] ?? $name, self::LOOKING, true);
+        if ($this->tool !== 'Bash') {
+            return in_array($this->tool, self::LOOKING, true);
+        }
+
+        // errors thrown away or put with the rest write nothing; any other redirection, or a command inside another, may
+        $command = trim((string) preg_replace('~\s*2>\s*(?:/dev/null|&1)~', '', $this->text('command')));
+
+        if ($command === '' || preg_match('/[<>`]|\$\(/', $command)) {
+            return false;
+        }
+
+        foreach (preg_split('/\s*(?:&&|\|\||[;|\n])\s*/', $command, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $part) {
+            if (! preg_match(self::LOOKING_COMMANDS, $part)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public function state(): string
@@ -89,6 +113,7 @@ final class ToolCall
         if ($this->result === null) {
             return match (true) {
                 $denied => self::DECLINED,
+                $this->working && $this->decision?->status === PermissionStatus::Pending => self::ASKING,
                 $this->working => self::RUNNING,
                 default => self::STOPPED,
             };
@@ -214,7 +239,7 @@ final class ToolCall
     }
 
     /**
-     * The files an edit touched, as the repository knows them.
+     * The files of the repository an edit touched.
      *
      * @return list<string>
      */
@@ -237,7 +262,7 @@ final class ToolCall
             $files[] = $this->path();
         }
 
-        return $files;
+        return array_values(array_filter($files, fn (string $file) => ! str_starts_with($file, '/') && ! str_starts_with($file, '~')));
     }
 
     /**
@@ -248,6 +273,11 @@ final class ToolCall
     public function changedLines(): array
     {
         $lines = (array) ($this->result?->payload['lines'] ?? []);
+
+        // a file that was not there is all added: its lines come with the call
+        if ($lines === [] && $this->created()) {
+            $lines['added'] = substr_count(rtrim($this->text('content', 'contents', 'fileText'), "\n"), "\n") + 1;
+        }
 
         return ['added' => (int) ($lines['added'] ?? 0), 'removed' => (int) ($lines['removed'] ?? 0)];
     }
@@ -455,6 +485,8 @@ final class ToolCall
         return match (true) {
             $path === $root => '.',
             str_starts_with($path, $root.'/') => substr($path, strlen($root) + 1),
+            // the agent's own folder, wherever the server keeps the person's home: its plans, its skills
+            preg_match('~^/.+?(/\.(?:claude|codex|cursor)/.+)$~', $path, $m) === 1 => '~'.$m[1],
             default => $path,
         };
     }

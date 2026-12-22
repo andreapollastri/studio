@@ -236,6 +236,13 @@ select:focus[data-flux-control] {
     field-sizing: content;
 }
 
+/* One line, cut where the screen ends. */
+.chat-input::placeholder {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .chat-live *::after,
     .chat-live > *::after {
@@ -260,6 +267,11 @@ select:focus[data-flux-control] {
 @media (hover: none) {
     .touch-reveal {
         opacity: 1;
+    }
+
+    /* and there are no keys to tell about */
+    .chat-keys {
+        display: none;
     }
 }
 

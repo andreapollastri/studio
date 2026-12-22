@@ -11,6 +11,8 @@ function chatScroll() {
 
     return {
         stick: true,
+        /** The end is out of sight: the way back to it shows. */
+        away: false,
 
         init() {
             box = this.$root;
@@ -27,10 +29,12 @@ function chatScroll() {
 
         check() {
             this.stick = box.scrollHeight - box.scrollTop - box.clientHeight < NEAR;
+            this.away = !this.stick;
         },
 
         follow() {
             if (this.stick) this.end();
+            else this.check();
         },
 
         end() {
@@ -39,12 +43,13 @@ function chatScroll() {
 
         jump() {
             this.stick = true;
-            box.scrollTo({ top: box.scrollHeight, behavior: 'smooth' });
+            this.away = false;
+            this.end();
         },
 
         /** A click that opens or closes a row: its place on the screen stays. */
         reading(event) {
-            if (event.target.closest('button[aria-expanded], summary')) this.stick = false;
+            if (event.target.closest('button[aria-expanded], summary, [data-row-toggle]')) this.stick = false;
         },
 
         /** More of the past, above: what was on screen stays there. */

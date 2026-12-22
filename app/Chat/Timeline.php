@@ -9,10 +9,11 @@ use Closure;
  * The messages of a conversation as the rows the chat draws, in order. The
  * work of a subagent goes inside its card, and subagents started together sit
  * side by side; several looks in a row (files read, searches) fold into one
- * line; a turn that is over ends with what it took and what it changed.
+ * line; a turn that is over ends with what it took and what it changed, and
+ * the way to copy its answer.
  *
  * @phpstan-type Lines array{added: int, removed: int}
- * @phpstan-type Turn array{seconds: int, tools: int, files: array<string, Lines>}
+ * @phpstan-type Turn array{seconds: int, tools: int, files: array<string, Lines>, answer: ?int}
  * @phpstan-type Row array{agents: bool, kind: 'agents'|'looked'|'message'|'turn', messages: non-empty-list<Message>, turn?: Turn}
  */
 final class Timeline
@@ -31,6 +32,9 @@ final class Timeline
     private ?Message $latest = null;
 
     private int $tools = 0;
+
+    /** The agent's last words so far: what the turn answers. */
+    private ?int $answer = null;
 
     /** @var array<string, Lines> */
     private array $files = [];
@@ -77,19 +81,31 @@ final class Timeline
             $this->opened = $message;
         }
 
+        // files put back after the turn: a mark of its own, not something the turn did
+        if ($message->kind === Message::KIND_NOTICE && ($message->payload['level'] ?? null) === 'restored') {
+            $this->closeGroup();
+            $this->closeTurn();
+        }
+
         $this->latest = $message;
 
         if ($message->kind === Message::KIND_TOOL_RESULT || filled($message->payload['parent_tool_use_id'] ?? null)) {
             return;
         }
 
-        if ($message->kind === Message::KIND_TOOL_USE) {
+        $call = $message->kind === Message::KIND_TOOL_USE ? ($this->call)($message) : null;
+
+        if ($call !== null) {
             $this->tools++;
-            $this->count(($this->call)($message));
+            $this->count($call);
+        }
+
+        if ($message->kind === Message::KIND_TEXT && ! $message->isFromUser()) {
+            $this->answer = $message->id;
         }
 
         $agent = $message->isAgentCall();
-        $looks = $message->kind === Message::KIND_TOOL_USE && ToolCall::looks((string) $message->content);
+        $looks = $call !== null && $call->looks();
 
         if (! $agent && ! $looks) {
             $this->closeGroup();
@@ -126,19 +142,22 @@ final class Timeline
             return;
         }
 
-        $seconds = (int) $this->opened->created_at?->diffInSeconds($this->latest?->created_at);
-
-        // a quick answer needs no footer
-        if ($this->tools > 0 || $seconds >= 10) {
+        if ($this->tools > 0 || $this->answer !== null) {
             $this->rows[] = [
                 'agents' => false,
                 'kind' => 'turn',
                 'messages' => [$this->opened],
-                'turn' => ['seconds' => $seconds, 'tools' => $this->tools, 'files' => $this->files],
+                'turn' => [
+                    'seconds' => (int) $this->opened->created_at?->diffInSeconds($this->latest?->created_at),
+                    'tools' => $this->tools,
+                    'files' => $this->files,
+                    'answer' => $this->answer,
+                ],
             ];
         }
 
         $this->opened = null;
+        $this->answer = null;
         $this->tools = 0;
         $this->files = [];
     }

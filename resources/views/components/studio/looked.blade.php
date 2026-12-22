@@ -5,11 +5,13 @@
     $running = collect($calls)->contains(fn (array $entry) => $entry['call']->state() === \App\Chat\ToolCall::RUNNING);
     $reads = collect($calls)->filter(fn (array $entry) => $entry['call']->tool === 'Read');
     $files = $reads->map(fn (array $entry) => $entry['call']->subject())->unique()->count();
-    $searches = count($calls) - $reads->count();
+    $commands = collect($calls)->filter(fn (array $entry) => $entry['call']->tool === 'Bash')->count();
+    $searches = count($calls) - $reads->count() - $commands;
     $first = $calls[0]['id'];
     $said = implode(' · ', array_filter([
         $files > 0 ? trans_choice(':count file read|:count files read', $files) : null,
         $searches > 0 ? trans_choice(':count search|:count searches', $searches) : null,
+        $commands > 0 ? trans_choice(':count command|:count commands', $commands) : null,
     ]));
 @endphp
 

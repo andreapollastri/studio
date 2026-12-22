@@ -16,6 +16,7 @@
         <button type="button" @if ($body) x-on:click="toggle()" x-bind:aria-expanded="open" @else disabled @endif class="flex min-w-0 flex-1 items-center gap-2 px-1.5 py-1 text-start enabled:cursor-pointer">
             @switch($state)
                 @case(ToolCall::RUNNING) <flux:icon.loading class="size-3.5 shrink-0 text-sky-600" /> @break
+                @case(ToolCall::ASKING) <flux:icon.hand-raised variant="micro" class="size-3.5 shrink-0 text-amber-600" /> @break
                 @case(ToolCall::FAILED) <flux:icon.x-circle variant="micro" class="size-3.5 shrink-0 text-red-600" /> @break
                 @case(ToolCall::DECLINED) <flux:icon.no-symbol variant="micro" class="size-3.5 shrink-0 text-amber-600" /> @break
                 @case(ToolCall::STOPPED) <flux:icon.stop-circle variant="micro" class="size-3.5 shrink-0 text-zinc-400" /> @break
@@ -33,19 +34,22 @@
             <span class="ms-auto shrink-0 ps-2 tabular-nums text-zinc-400">
                 @switch($state)
                     @case(ToolCall::RUNNING)<span x-text="progress[@js($toolUseId)] ? `${progress[@js($toolUseId)]}s` : ''"></span>@break
+                    @case(ToolCall::ASKING)<span class="text-amber-600">{{ __('waits for you') }}</span>@break
                     @case(ToolCall::FAILED)<span class="text-red-600">{{ __('error') }}</span>@break
                     @case(ToolCall::DECLINED)<span class="text-amber-600">{{ __('declined') }}</span>@break
                     @case(ToolCall::STOPPED){{ __('stopped') }}@break
                     @default{{ $call->outcome() }}
                 @endswitch
             </span>
-            @if ($body)
-                <flux:icon.chevron-right variant="micro" class="size-3.5 shrink-0 text-zinc-400 transition-transform" x-bind:class="open && 'rotate-90'" />
-            @endif
         </button>
         @if ($call->file() !== null)
             <button type="button" class="touch-reveal shrink-0 rounded p-0.5 text-zinc-400 opacity-0 transition hover:text-zinc-700 focus-visible:opacity-100 group-hover/tool:opacity-100 dark:hover:text-zinc-200" x-on:click="$dispatch('studio-open-file', { path: @js($call->file()) })" title="{{ __('Open in Files') }}" aria-label="{{ __('Open :file in Files', ['file' => $call->file()]) }}">
                 <flux:icon.arrow-top-right-on-square variant="micro" class="size-3.5" />
+            </button>
+        @endif
+        @if ($body)
+            <button type="button" x-on:click="toggle()" class="shrink-0 cursor-pointer p-1 text-zinc-400" tabindex="-1" aria-hidden="true" data-row-toggle>
+                <flux:icon.chevron-right variant="micro" class="size-3.5 transition-transform" x-bind:class="open && 'rotate-90'" />
             </button>
         @endif
     </div>

@@ -154,7 +154,7 @@
 
         <button
             type="button"
-            x-show="! stick"
+            x-show="away"
             x-cloak
             x-on:click="jump()"
             class="sticky bottom-2 z-10 mx-auto mt-3 flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white px-3 py-1.5 text-xs font-medium text-zinc-700 shadow-sm hover:bg-zinc-50 dark:border-zinc-600 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"

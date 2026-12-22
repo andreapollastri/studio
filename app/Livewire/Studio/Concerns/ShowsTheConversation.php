@@ -106,7 +106,8 @@ trait ShowsTheConversation
     }
 
     /**
-     * What the person decided that a call has to show: the ones refused, and the questions answered.
+     * What the person decided, or has to, that a call shows: the ones refused, the questions
+     * answered, and what waits now.
      *
      * @return Collection<array-key, PermissionRequest>
      */
@@ -115,8 +116,7 @@ trait ShowsTheConversation
     {
         return $this->conversation->permissionRequests()
             ->whereNotNull('tool_use_id')
-            ->where(fn ($query) => $query->where('status', PermissionStatus::Denied->value)->orWhere('tool_name', 'AskUserQuestion'))
-            ->where('status', '!=', PermissionStatus::Pending->value)
+            ->where(fn ($query) => $query->whereIn('status', [PermissionStatus::Denied->value, PermissionStatus::Pending->value])->orWhere('tool_name', 'AskUserQuestion'))
             ->get()
             ->keyBy('tool_use_id');
     }

@@ -50,9 +50,6 @@
             <div class="flex flex-wrap items-center gap-1.5">
                 <span class="truncate text-sm font-medium">{{ $input['description'] ?? __('Subagent') }}</span>
                 <flux:badge size="sm" :color="($input['subagent_type'] ?? '') === 'browser-qa' ? 'sky' : 'zinc'" :icon="($input['subagent_type'] ?? '') === 'browser-qa' ? 'globe-alt' : 'cpu-chip'">{{ $input['subagent_type'] ?? 'general-purpose' }}</flux:badge>
-                @if ($background)
-                    <flux:badge size="sm" color="zinc">{{ __('background') }}</flux:badge>
-                @endif
             </div>
             <div class="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1 text-xs text-zinc-500">
                 <span>{{ trans_choice(':count step|:count steps', $count) }}</span>

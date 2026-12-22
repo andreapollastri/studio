@@ -23,7 +23,7 @@
                     <div class="ms-auto shrink-0 text-xs tabular-nums text-zinc-500">{{ __('1 of :count waiting', ['count' => $waiting]) }}</div>
                 @endif
             </div>
-            @if ($said !== '' && $said !== $command)
+            @if ($said !== '' && ! in_array($said, [$command, $asks->subject()], true))
                 <div class="mt-0.5 text-xs text-zinc-600 dark:text-zinc-300">{{ $said }}</div>
             @endif
         </div>

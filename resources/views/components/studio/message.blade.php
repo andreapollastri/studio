@@ -9,45 +9,40 @@
 @if ($message->kind === Message::KIND_TOOL_RESULT)
     {{-- folded under its tool call --}}
 @elseif ($message->isFromUser())
-    <div class="group/message flex flex-col items-end gap-1">
+    <div class="group/message flex flex-col items-end gap-1.5 pt-1">
         @if ($message->attachments() !== [])
-            <div class="flex max-w-[85%] flex-wrap justify-end gap-2">
+            <div class="flex max-w-[85%] flex-wrap items-end justify-end gap-2">
                 @foreach ($message->attachments() as $file)
                     <x-studio.attachment :file="$file" :conversation="$conversation" />
                 @endforeach
             </div>
         @endif
-        <div class="max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-sm bg-zinc-900 px-4 py-2 text-sm text-white dark:bg-zinc-100 dark:text-zinc-900" data-said>{{ $message->content }}</div>
-        <div class="-mt-0.5 flex items-center gap-0.5 text-[11px]">
-            @if ($message->payload['steered'] ?? false)
-                <span class="pe-1 text-zinc-400" title="{{ __('Sent while the agent was working: it read it at its next step') }}">{{ __('added to the turn') }}</span>
-            @endif
-            <button type="button" x-data="copyMessage({{ $message->id }})" x-on:click="copy()" class="{{ $action }}" title="{{ __('Copy') }}" aria-label="{{ __('Copy') }}">
-                <flux:icon.clipboard-document variant="micro" class="size-3.5" x-show="! copied" />
-                <flux:icon.check variant="micro" class="size-3.5 text-emerald-600" x-show="copied" x-cloak />
-            </button>
-            @if ($canChat)
-                <button type="button" x-on:click="$dispatch('chat-write', { text: $el.closest('.group\\/message').querySelector('[data-said]').textContent })" class="{{ $action }}" title="{{ __('Write it again') }}" aria-label="{{ __('Write it again') }}">
-                    <flux:icon.pencil variant="micro" class="size-3.5" />
-                </button>
-                @if (filled($message->agent_uuid) && $conversation?->runsOn() === \App\Agents\Agent::Claude && ! $conversation->isBusy())
+        <div class="relative max-w-[82%]">
+            {{-- beside the bubble, on its empty side --}}
+            <div class="absolute bottom-1.5 end-full me-1 flex items-center whitespace-nowrap">
+                @if ($canChat && filled($message->agent_uuid) && $conversation?->runsOn() === \App\Agents\Agent::Claude && ! $conversation->isBusy())
                     <button type="button" wire:click="askRewind({{ $message->id }})" class="{{ $action }}" title="{{ __('Restore the files to before this message') }}" aria-label="{{ __('Restore the files to before this message') }}">
                         <flux:icon.arrow-uturn-left variant="micro" class="size-3.5" />
                     </button>
                 @endif
-            @endif
+                @if ($canChat)
+                    <button type="button" x-on:click="$dispatch('chat-write', { text: $el.closest('.group\\/message').querySelector('[data-said]').textContent })" class="{{ $action }}" title="{{ __('Write it again') }}" aria-label="{{ __('Write it again') }}">
+                        <flux:icon.pencil variant="micro" class="size-3.5" />
+                    </button>
+                @endif
+                <button type="button" x-data="copyMessage({{ $message->id }})" x-on:click="copy()" class="{{ $action }}" title="{{ __('Copy') }}" aria-label="{{ __('Copy') }}">
+                    <flux:icon.clipboard-document variant="micro" class="size-3.5" x-show="! copied" />
+                    <flux:icon.check variant="micro" class="size-3.5 text-emerald-600" x-show="copied" x-cloak />
+                </button>
+                @if ($message->payload['steered'] ?? false)
+                    <span class="ps-1 text-[11px] text-zinc-400" title="{{ __('Sent while the agent was working: it read it at its next step') }}">{{ __('added to the turn') }}</span>
+                @endif
+            </div>
+            <div class="whitespace-pre-wrap break-words rounded-2xl rounded-br-sm bg-zinc-900 px-4 py-2 text-sm text-white dark:bg-zinc-100 dark:text-zinc-900" data-said title="{{ $message->created_at?->timezone(config('app.timezone'))->isoFormat('LLL') }}">{{ $message->content }}</div>
         </div>
     </div>
 @elseif ($message->kind === Message::KIND_TEXT)
-    <div class="group/message">
-        <x-studio.prose :text="$message->content" />
-        <div class="mt-0.5 -ms-1 flex">
-            <button type="button" x-data="copyMessage({{ $message->id }})" x-on:click="copy()" class="{{ $action }}" title="{{ __('Copy as Markdown') }}" aria-label="{{ __('Copy as Markdown') }}">
-                <flux:icon.clipboard-document variant="micro" class="size-3.5" x-show="! copied" />
-                <flux:icon.check variant="micro" class="size-3.5 text-emerald-600" x-show="copied" x-cloak />
-            </button>
-        </div>
-    </div>
+    <x-studio.prose :text="$message->content" />
 @elseif ($message->kind === Message::KIND_THINKING)
     @php($thought = (int) round(($message->payload['duration_ms'] ?? 0) / 1000))
     <details class="group/thought text-xs text-zinc-500" @if ($showTools) open @endif>

@@ -1,5 +1,7 @@
 <div class="flex h-full w-full min-h-0 flex-col"
     x-data="{ ask: {}, confirm() { this.$flux.modal('git-confirm').close(); this.$wire.call(this.ask.method, ...(this.ask.args ?? [])) } }"
+    {{-- the chat stored something: only the changes on screen care, and a burst of steps is one refresh --}}
+    x-on:chat-updated.window.debounce.700ms="if ($wire.tab === 'changes') $wire.onChatUpdated()"
     x-on:git-confirm="ask = $event.detail; $flux.modal('git-confirm').show()">
     <div class="flex items-center gap-0.5 overflow-x-auto border-b border-zinc-200 px-2 py-2 dark:border-zinc-700">
         @foreach (array_filter(['doc' => $hasWorkspace ? __('Doc') : null, 'preview' => __('Preview'), 'changes' => $hasWorkspace ? __('Git') : null, 'terminal' => $canUseTerminal ? __('Terminal') : null, 'files' => $canUseTerminal ? __('Files') : null, 'db' => $canUseTerminal ? __('Db') : null]) as $key => $label)

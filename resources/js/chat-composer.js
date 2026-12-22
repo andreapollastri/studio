@@ -1,6 +1,6 @@
 /**
  * The chat's input, as Claude Code's own: Enter sends (Shift+Enter is a new
- * line), focusing it starts the CLI for the next turn ahead of time. "/" at the
+ * line; on a touch screen Enter is, and the button sends), focusing it starts the CLI for the next turn ahead of time. "/" at the
  * start opens the skills and commands this conversation can start, read once
  * from the bridge through Livewire (Chat::skills): in the list, Enter or a click
  * starts the highlighted one at once, Tab writes it out so a request can follow,
@@ -14,6 +14,9 @@
  * what was typed and not sent is kept in this browser.
  */
 import { commandAt, fitted, mentionAt, putMention, rankSkills } from './chat-mention';
+
+/** Fingers only: no mouse, no keyboard of its own. */
+const TOUCH = window.matchMedia?.('(hover: none) and (pointer: coarse)');
 
 /** Over this a picture is made smaller before it goes: past 3.75 MB the model does not take it at all. */
 const HEAVY = 3 * 1024 * 1024;
@@ -215,7 +218,8 @@ function chatComposer() {
                 this.recall(event);
                 return;
             }
-            if (event.key === 'Enter' && !event.shiftKey && !event.altKey) {
+            // a phone's keyboard has no Shift+Enter: there Enter is a new line, and the button sends
+            if (event.key === 'Enter' && !event.shiftKey && !event.altKey && !(TOUCH?.matches && !event.metaKey && !event.ctrlKey)) {
                 event.preventDefault();
                 // ⌘/Ctrl+Enter on an empty input: what the agent asks to do is allowed
                 const { permission } = this.$root.dataset;

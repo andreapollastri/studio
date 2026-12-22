@@ -10,19 +10,25 @@
     $mode = $conversation->permission_mode;
     $chosen = \App\Claude\ModelName::label($conversation->model);
     $runs = \App\Claude\ModelName::label($conversation->runtime['model'] ?? null);
-    $keys = __('⏎ to send, ⇧⏎ new line, / for skills, @ for files');
     $name = $conversation->agentLabel();
+    // a question or a plan is answered on its card; anything else can be allowed from the keyboard
+    $allows = $pending && ! $pending->isQuestion() && $pending->tool_name !== 'ExitPlanMode' ? $pending->uuid : '';
     $placeholder = match (true) {
         ! $conversation->workspace->isRunning() => __('Start the workspace to write'),
         $conversation->sandboxStatus() === Conversation::SANDBOX_CREATING => __('The sandbox is being prepared…'),
         ! $conversation->acceptsMessages() => __('This conversation is history: its sandbox is gone'),
-        $busy => __(':Agent is working… Enter queues your next message · ⌘/Ctrl+Enter sends now', ['agent' => $name]),
-        $conversation->isSandboxed() => __('Write to :agent in the sandbox… (:keys)', ['agent' => $name, 'keys' => $keys]),
-        default => __('Write to :agent… (:keys)', ['agent' => $name, 'keys' => $keys]),
+        $pending !== null => __(':Agent waits for your answer above', ['agent' => $name]),
+        $busy => __(':Agent is working… write what comes next', ['agent' => $name]),
+        $conversation->isSandboxed() => __('Write to :agent in the sandbox…', ['agent' => $name]),
+        default => __('Write to :agent…', ['agent' => $name]),
+    };
+    // what the keys do now, under the input
+    $keys = match (true) {
+        $allows !== '' => __('⌘/Ctrl+⏎ allows it, ⏎ queues a message for after, Esc stops'),
+        $busy => __('⏎ queues it for the end of the turn, ⌘/Ctrl+⏎ sends it now, Esc stops'),
+        default => __('⏎ to send, ⇧⏎ new line, / for skills, @ for files'),
     };
     $tool = 'inline-flex h-7 cursor-pointer items-center gap-1 rounded-lg px-1.5 text-xs text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-800 disabled:cursor-default disabled:opacity-50 dark:hover:bg-zinc-800 dark:hover:text-zinc-200';
-    // a question or a plan is answered on its card; anything else can be allowed from the keyboard
-    $allows = $pending && ! $pending->isQuestion() && $pending->tool_name !== 'ExitPlanMode' ? $pending->uuid : '';
 @endphp
 <div class="px-4 pb-3 max-md:px-2 max-md:pb-2">
     <form
@@ -156,11 +162,11 @@
                         @elseif ($chosen)
                             {{ $chosen }}
                         @else
-                            {{ __('Default') }}@if ($runs)<span class="text-zinc-400"> · {{ $runs }}</span>@endif
+                            {{ __('Default') }}@if ($runs)<span class="opacity-70"> · {{ $runs }}</span>@endif
                         @endif
                     </span>
                     @if ($agent->hasEffort())
-                        <span class="shrink-0 text-zinc-400 max-sm:hidden">· {{ __('effort :level', ['level' => mb_strtolower(__((string) (config('studio.efforts')[(string) $conversation->effort] ?? $conversation->effort ?: 'Default')))]) }}</span>
+                        <span class="shrink-0 opacity-70 max-sm:hidden">· {{ __('effort :level', ['level' => mb_strtolower(__((string) (config('studio.efforts')[(string) $conversation->effort] ?? $conversation->effort ?: 'Default')))]) }}</span>
                     @endif
                 </button>
 
@@ -201,5 +207,8 @@
                 </div>
             </div>
         </div>
+        @if ($open)
+            <div class="chat-keys mt-1.5 truncate text-center text-[11px] text-zinc-400 max-md:hidden">{{ $keys }}</div>
+        @endif
     </form>
 </div>

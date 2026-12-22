@@ -237,8 +237,7 @@ class SidePane extends Component
         }
     }
 
-    /** After every stored chat update the diff may have moved: refresh it while that tab is open. */
-    #[On('chat-updated')]
+    /** After every stored chat update the diff may have moved: the browser asks while that tab is open (see the view). */
     public function onChatUpdated(): void
     {
         if ($this->tab === 'changes') {
