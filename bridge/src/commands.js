@@ -16,7 +16,7 @@ const RULES = {
     first: ['artisan', 'bin/console', 'bin/phpunit'],
     deny: [
       /^(artisan|bin\/console)$/, /^artisan\s+(tinker|serve|db:wipe|migrate:fresh\s.*--force|down)\b/,
-      /^bin\/console\s+(doctrine:(database:drop|schema:drop|query:sql)|dbal:run-sql|messenger:consume|server:)/,
+      /^bin\/console\s+(doctrine:(database:drop|schema:drop|query:sql)|dbal:run-sql|messenger:consume|server:|partitura:(mcp|agent-login|agent-run)(\s|$))/,
     ],
   },
   wp: {

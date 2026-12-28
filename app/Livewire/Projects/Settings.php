@@ -558,6 +558,7 @@ class Settings extends Component
 
         return view('livewire.projects.settings', [
             'title' => __(':project · Settings', ['project' => $this->project->name]),
+            'laravel' => $this->project->framework === Framework::Laravel,
             'admins' => User::query()->where('role', UserRole::Admin->value)->orderBy('name')->get(),
             'people' => User::query()->where('role', '!=', UserRole::Admin->value)->orderBy('name')->get(),
             'deployAccounts' => $accounts,

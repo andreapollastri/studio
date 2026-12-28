@@ -6,13 +6,14 @@ use App\Infrastructure\Git\Forges\AzureDevOps;
 use App\Infrastructure\Git\Forges\Bitbucket;
 use App\Infrastructure\Git\Forges\GitHub;
 use App\Infrastructure\Git\Forges\GitLab;
+use App\Infrastructure\Git\Forges\Hub;
 use RuntimeException;
 
 /**
  * The git hosts: described like infrastructure connectors and run by the same
  * page (Tools → Git), but every account is a person's own (their token, their
  * commit identity) or, for deploying project sites, a service account of the
- * team. All four are there; a project's repository may live on any of them.
+ * team. All of them are there; a project's repository may live on any of them.
  */
 final class Forges
 {
@@ -22,6 +23,7 @@ final class Forges
         'gitlab' => GitLab::class,
         'bitbucket' => Bitbucket::class,
         'azure' => AzureDevOps::class,
+        'hub' => Hub::class,
     ];
 
     /** @return array<string, Forge> */

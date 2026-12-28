@@ -134,9 +134,9 @@ return [
 
 <h3 id="setup-accounts-git">Git accounts</h3>
 <?= shot('accounts-git', 'Settings → Accounts, Git tab: git accounts with their host, login and commit identity', ['caption' => '<strong>Settings → Accounts → Git.</strong> Each account with its host, its login, the name and email its commits carry, and the state of its token.']) ?>
-<p><em>Add an account</em>: the host (GitHub, GitLab, Bitbucket Cloud or Azure DevOps), a name and the token, with
-  the scopes in <a href="/docs/git-hosts/">The git hosts</a> (and the address of a self-managed GitLab or of the Azure
-  DevOps organization). Checked, edited and removed there too; <em>Tools → Git</em> opens them all in one
+<p><em>Add an account</em>: the host (GitHub, GitLab, Bitbucket Cloud, Azure DevOps or Hub), a name and the token, with
+  the scopes in <a href="/docs/git-hosts/">The git hosts</a> (and the address of a self-managed GitLab, of the Azure
+  DevOps organization or of your Hub). Checked, edited and removed there too; <em>Tools → Git</em> opens them all in one
   <a href="/docs/git/">dashboard</a>. Add as many as you work with: a personal GitHub, the company's Azure DevOps
   organization, a client's self-managed GitLab, another GitHub for work. Each one keeps its token and the
   <strong>identity its commits carry</strong>: the name and email the provider gives (or the address it accepts for

@@ -33,6 +33,12 @@ class ProjectFactory extends Factory
         ];
     }
 
+    /** A Symfony project, with Partitura. */
+    public function symfony(): static
+    {
+        return $this->state(fn () => ['framework' => Framework::Symfony]);
+    }
+
     /** A project whose site is online and whose Larapilot API can be read. */
     public function online(): static
     {

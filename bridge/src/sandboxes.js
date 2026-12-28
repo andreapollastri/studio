@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { copyFile, mkdir, rm, stat } from 'node:fs/promises';
+import { copyFile, mkdir, readdir, rm, stat } from 'node:fs/promises';
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { GitError, gitState } from './git.js';
@@ -71,9 +71,9 @@ export class Sandboxes {
 
       // the workspace's settings (.env.local is Symfony's), so the console and the tests run here too; on a
       // server the helper rewrites them
-      for (const file of ['.env', '.env.local']) {
-        const env = join(this.workspaceDir, file);
-        if (existsSync(env) && !existsSync(join(dir, file))) await copyFile(env, join(dir, file));
+      const settings = (await readdir(this.workspaceDir)).filter((file) => /^\.env(\.[a-z]+)?\.local$|^\.env$/.test(file));
+      for (const file of settings) {
+        if (!existsSync(join(dir, file))) await copyFile(join(this.workspaceDir, file), join(dir, file));
       }
     }
 

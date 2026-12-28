@@ -387,6 +387,8 @@ return [
         ],
         'symfony' => [
             'terminal' => [
+                ['label' => 'Backlog', 'command' => 'php bin/console partitura:spec-list'],
+                ['label' => 'Quality', 'command' => 'php bin/console partitura:quality'],
                 ['label' => 'Tests', 'command' => 'php bin/phpunit'],
                 ['label' => 'Migrate', 'command' => 'php bin/console doctrine:migrations:migrate --no-interaction'],
                 ['label' => 'New migration', 'command' => 'php bin/console make:migration'],
@@ -396,6 +398,9 @@ return [
             ],
             'allowed_tools' => [
                 'Bash(php bin/phpunit:*)', 'Bash(bin/phpunit:*)',
+                'Bash(php bin/console partitura:spec-list:*)', 'Bash(bin/console partitura:spec-list:*)',
+                'Bash(php bin/console partitura:quality:*)', 'Bash(bin/console partitura:quality:*)',
+                'Bash(php bin/console partitura:custom-skill-list:*)', 'Bash(bin/console partitura:custom-skill-list:*)',
                 ...array_merge(...array_map(fn (string $command) => ["Bash(php bin/console {$command}:*)", "Bash(bin/console {$command}:*)"], [
                     'about', 'debug:router', 'debug:container', 'debug:config', 'debug:autowiring', 'debug:event-dispatcher', 'debug:twig',
                     'lint:container', 'lint:twig', 'lint:yaml', 'router:match', 'cache:clear', 'doctrine:schema:validate', 'doctrine:migrations:status',

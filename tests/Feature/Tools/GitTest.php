@@ -30,7 +30,7 @@ function gitAccount(User $user, string $forge, array $credentials = [], array $a
 }
 
 test('every git host describes itself consistently', function () {
-    expect(array_keys(Forges::all()))->toBe(['github', 'gitlab', 'bitbucket', 'azure']);
+    expect(array_keys(Forges::all()))->toBe(['github', 'gitlab', 'bitbucket', 'azure', 'hub']);
 
     foreach (Forges::all() as $key => $forge) {
         /** @var Forge $forge */
@@ -202,6 +202,7 @@ test('a remote finds the account of its host', function () {
     $github = gitAccount($user, 'github', [], ['host' => 'github.com']);
     $azure = gitAccount($user, 'azure', ['url' => 'https://dev.azure.com/Contoso'], ['host' => null]);
     $gitlab = gitAccount($user, 'gitlab', ['url' => 'gitlab.acme.test'], ['host' => null]);
+    $hub = gitAccount($user, 'hub', ['url' => 'https://Hub.acme.test/'], ['host' => null]);
 
     expect($github->matchesRemote('https://github.com/acme/shop.git'))->toBeTrue()
         ->and($github->matchesRemote('git@github.com:acme/shop.git'))->toBeTrue()
@@ -213,7 +214,11 @@ test('a remote finds the account of its host', function () {
         ->and($gitlab->gitCredentials()['host'])->toBe('gitlab.acme.test')
         ->and($gitlab->gitCredentials()['username'])->toBe('oauth2')
         ->and($gitlab->matchesRemote('ssh://git@gitlab.acme.test:2222/team/app.git'))->toBeTrue()
-        ->and(ConnectorAccount::query()->gitFor($user)->count())->toBe(3);
+        ->and($hub->gitCredentials()['host'])->toBe('hub.acme.test')
+        ->and($hub->matchesRemote('https://hub.acme.test/git/acme-shop/shop-api.git'))->toBeTrue()
+        ->and($hub->matchesRemote('git@hub.acme.test:acme-shop/shop-api.git'))->toBeTrue()
+        ->and($hub->matchesRemote('https://hub.other.test/git/acme-shop/shop-api.git'))->toBeFalse()
+        ->and(ConnectorAccount::query()->gitFor($user)->count())->toBe(4);
 });
 
 test('GitHub pull requests waiting for a review are approved and merged from Studio', function () {
@@ -370,6 +375,125 @@ test('Azure DevOps work items come from WIQL, pull requests get a vote', functio
         && $r->hasHeader('Authorization', 'Basic '.base64_encode(':tok-azure')));
 });
 
+test('a Hub account says where the Hub is, and its token opens the API', function () {
+    $user = User::factory()->create(['name' => 'Ada Dev', 'email' => 'ada@studio.test', 'handle' => null]);
+
+    Http::fake([
+        'hub.acme.test/api/v1/user' => fn (Request $r) => $r->hasHeader('Authorization', 'Bearer hub_pat_api')
+            ? Http::response(['data' => ['name' => 'Ada Lovelace', 'email' => 'ada@acme.test', 'pipelines' => true]])
+            : Http::response(['message' => 'This token opens Git and packages only. Create one for "Git and API" at https://hub.acme.test/settings/tokens'], 403),
+        'www.acme.test/*' => Http::response('<html>Welcome</html>'),
+        'old.acme.test/*' => Http::response(['message' => 'The route api/v1/user could not be found.'], 404),
+    ]);
+
+    Livewire::actingAs($user)->test(GitAccounts::class)
+        ->call('add', 'hub')
+        ->assertSee('How to create the token')->assertSee('hub_pat_')
+        ->set('name', 'Our Hub')
+        ->set('credentials.token', 'hub_pat_git')
+        ->call('save')
+        ->assertHasErrors('credentials.url')
+        ->set('credentials.url', 'www.acme.test')
+        ->call('save')
+        ->assertHasErrors('credentials')->assertSee('There is no Hub at https://www.acme.test')
+        ->set('credentials.url', 'old.acme.test')
+        ->call('save')
+        ->assertHasErrors('credentials')->assertSee('There is no Hub at https://old.acme.test, or it is older than its API')
+        ->set('credentials.url', 'hub.acme.test')
+        ->call('save')
+        ->assertHasErrors('credentials')->assertSee('This token opens Git and packages only')
+        ->set('credentials.token', 'hub_pat_api')
+        ->call('save')
+        ->assertHasNoErrors();
+
+    $account = ConnectorAccount::query()->gitFor($user)->sole();
+    expect($account->host)->toBe('hub.acme.test')
+        ->and($account->login)->toBe('ada@acme.test')
+        ->and($account->loginLabel())->toBe('ada@acme.test')
+        ->and((new ConnectorAccount)->forceFill(['login' => 'ada'])->loginLabel())->toBe('@ada')
+        ->and($account->gitCredentials())->toMatchArray(['username' => 'studio', 'name' => 'Ada Lovelace', 'email' => 'ada@acme.test'])
+        ->and($user->fresh()->handle)->toBe('ada');
+});
+
+test('Hub pipelines are read, run and repeated, and a failed step says why at once', function () {
+    $user = User::factory()->create();
+    gitAccount($user, 'hub', ['url' => 'https://hub.acme.test']);
+    $at = 'hub.acme.test/api/v1/repositories/acme-shop/shop-api';
+    $run = ['number' => 12, 'status' => 'failed', 'canceling' => false, 'trigger' => 'push', 'ref' => 'main', 'ref_type' => 'branch', 'commit' => str_repeat('a', 40), 'subject' => 'Add refunds', 'started_by' => null, 'error' => null, 'duration' => 83, 'html_url' => 'https://hub.acme.test/projects/acme-shop/shop-api/pipelines/12', 'created_at' => '2026-12-28T09:12:44Z'];
+
+    Http::fake([
+        'hub.acme.test/api/v1/repositories' => Http::response(['data' => [['full_name' => 'acme-shop/shop-api', 'project' => 'acme-shop', 'description' => 'Orders', 'default_branch' => 'main', 'role' => 'developer', 'can' => ['write' => true, 'manage' => false], 'html_url' => 'https://hub.acme.test/projects/acme-shop/shop-api', 'pushed_at' => '2026-12-28T09:12:44Z']]]),
+        $at.'/branches' => Http::response(['data' => [['name' => 'develop', 'default' => false], ['name' => 'main', 'default' => true]]]),
+        $at.'/pipelines/12/steps/31/log' => Http::response("Running 212 tests\n\nFAILED  Tests\\Feature\\RefundTest\n", 200, ['Content-Type' => 'text/plain']),
+        $at.'/pipelines/12/steps/30/log' => Http::response("Installing dependencies\n", 200, ['Content-Type' => 'text/plain']),
+        $at.'/pipelines/12/rerun' => Http::response(['data' => ['number' => 13]], 201),
+        $at.'/pipelines/12' => Http::response(['data' => [...$run, 'jobs' => [['stage' => 'test', 'php' => '8.4', 'status' => 'failed', 'steps' => [
+            ['id' => 30, 'name' => 'composer', 'status' => 'passed'], ['id' => 31, 'name' => 'pest', 'status' => 'failed'], ['id' => 32, 'name' => 'npm', 'status' => 'skipped'],
+        ]]]]]),
+        $at.'/pipelines*' => fn (Request $r) => $r->method() === 'POST' ? Http::response(['data' => ['number' => 13]], 201) : Http::response(['data' => [$run]]),
+    ]);
+
+    $page = Livewire::actingAs($user)->test(Git::class, ['connector' => 'hub', 'tab' => 'repositories'])
+        ->assertSee('acme-shop/shop-api')
+        ->call('start', 'pipelines', 'acme-shop/shop-api')
+        ->assertSet('tab', 'pipelines')
+        ->assertSee('#12')->assertSee('aaaaaaaa Add refunds')->assertSee('1m 23s')
+        ->call('start', 'jobs', '12');
+
+    expect($page->get('resultText'))->toBe("✗ test · PHP 8.4\n   ✓ composer\n   ✗ pest\n     │ Running 212 tests\n     │ \n     │ FAILED  Tests\\Feature\\RefundTest\n   – npm");
+
+    $page->call('start', 'logs', '12');
+    expect($page->get('resultText'))->toContain('━━━━ test · composer ✓', 'Installing dependencies', '━━━━ test · pest ✗')->not->toContain('npm');
+
+    $page->call('start', 'rerun', '12')
+        ->call('start', 'run')->assertSeeInOrder(['main', 'develop'])->set('form.branch', 'develop')->call('submit')->assertHasNoErrors()
+        ->set('filters.ref', 'develop')->assertOk();
+
+    Http::assertSent(fn (Request $r) => $r->method() === 'POST' && str_ends_with($r->url(), '/pipelines/12/rerun') && $r->hasHeader('Authorization', 'Bearer tok-hub'));
+    Http::assertSent(fn (Request $r) => $r->method() === 'POST' && str_ends_with($r->url(), '/pipelines') && $r['branch'] === 'develop');
+    Http::assertSent(fn (Request $r) => $r->method() === 'GET' && str_contains($r->url(), '/pipelines?ref=develop'));
+
+    // who only writes code does not see what is for who manages the project
+    $repositories = Forges::make('hub')->section('repositories');
+    expect($repositories->action('webhooks')->appliesTo(['can' => ['manage' => false]]))->toBeFalse()
+        ->and($repositories->action('webhooks')->appliesTo(['can' => ['manage' => true]]))->toBeTrue();
+});
+
+test('Hub webhooks are tested and deploy tokens shown once', function () {
+    $user = User::factory()->create();
+    gitAccount($user, 'hub', ['url' => 'https://hub.acme.test']);
+    $at = 'hub.acme.test/api/v1/repositories/acme-shop/shop-api';
+
+    Http::fake([
+        $at.'/webhooks/9/ping' => Http::sequence()
+            ->push(['data' => ['id' => 9, 'delivered' => false, 'status' => 500, 'error' => 'It answered 500.']])
+            ->push(['data' => ['id' => 9, 'delivered' => true, 'status' => 202, 'error' => null]]),
+        $at.'/webhooks' => fn (Request $r) => $r->method() === 'POST'
+            ? Http::response(['message' => 'The url…', 'errors' => ['url' => ['Hub does not call this address: it is not on the public internet.']]], 422)
+            : Http::response(['data' => [['id' => 9, 'url' => 'https://deploy.acme.test/hook', 'branch' => null, 'delivered' => false, 'delivered_at' => '2026-12-28T09:12:44Z', 'status' => 500, 'error' => 'It answered 500.']]]),
+        $at.'/deploy-tokens' => fn (Request $r) => $r->method() === 'POST'
+            ? Http::response(['data' => ['id' => 4, 'name' => 'web-1', 'token' => 'hub_dep_secret']], 201)
+            : Http::response(['data' => []]),
+    ]);
+
+    $scope = ['repository' => 'acme-shop/shop-api', 'repo_name' => 'acme-shop/shop-api', 'default_branch' => 'main'];
+
+    Livewire::actingAs($user)->test(Git::class, ['connector' => 'hub'])
+        ->set('tab', 'webhooks')->set('scope', $scope)
+        ->assertSee('https://deploy.acme.test/hook')->assertSee('every one')->assertSee('It answered 500.')
+        ->call('start', 'ping', '9')->assertDispatched('toast-show', fn (string $name, array $params) => str_contains($params['slots']['text'], 'It answered 500.'))
+        ->call('start', 'ping', '9')->assertDispatched('toast-show', fn (string $name, array $params) => $params['slots']['text'] === 'It answered 202.')
+        ->call('start', 'create')
+        ->set('form.url', 'http://10.0.0.4/hook')->set('form.secret', 'short')->call('submit')->assertHasErrors('form.secret')
+        ->set('form.secret', 'a-long-enough-secret')->call('submit')
+        ->assertDispatched('toast-show', fn (string $name, array $params) => str_contains($params['slots']['text'], 'it is not on the public internet'));
+
+    Livewire::actingAs($user)->test(Git::class, ['connector' => 'hub'])
+        ->set('tab', 'deploy-tokens')->set('scope', $scope)
+        ->call('start', 'create')->set('form.name', 'web-1')->call('submit')->assertHasNoErrors()
+        ->assertSet('resultText', 'hub_dep_secret');
+});
+
 test('every tab and every form of every git host renders, whatever the provider answers', function () {
     Http::fake(['*' => Http::response([])]);
     $user = User::factory()->create();
@@ -381,7 +505,7 @@ test('every tab and every form of every git host renders, whatever the provider 
         foreach ($forge->sections() as $section) {
             $page = Livewire::actingAs($user)->test(Git::class, ['connector' => $key])
                 ->set('tab', $section->key)
-                ->set('scope', $section->isChild() ? ['repo' => 'acme/x', 'repo_name' => 'acme/x', 'project' => 'p', 'default_branch' => 'main'] : [])
+                ->set('scope', $section->isChild() ? ['repo' => 'acme/x', 'repository' => 'acme/x', 'repo_name' => 'acme/x', 'project' => 'p', 'default_branch' => 'main'] : [])
                 ->assertOk()
                 ->assertSee($section->label);
 

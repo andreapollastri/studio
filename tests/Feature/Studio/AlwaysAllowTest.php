@@ -29,6 +29,10 @@ function askedToRun(Conversation $conversation, string $command, array $suggesti
 test('a rule for a command: its runner and command name, any arguments; nothing for shell syntax', function () {
     expect(AllowRules::forCommand('npm run build'))->toBe('Bash(npm run build:*)')
         ->and(AllowRules::forCommand('php artisan migrate:fresh --seed'))->toBe('Bash(php artisan migrate:fresh:*)')
+        ->and(AllowRules::forCommand('php bin/console doctrine:migrations:migrate -n'))->toBe('Bash(php bin/console doctrine:migrations:migrate:*)')
+        ->and(AllowRules::forCommand('bin/console make:entity Order'))->toBe('Bash(bin/console make:entity:*)')
+        ->and(AllowRules::forCommand('php bin/phpunit --filter Order'))->toBe('Bash(php bin/phpunit:*)')
+        ->and(AllowRules::forCommand('bin/phpunit tests/OrderTest.php'))->toBe('Bash(bin/phpunit:*)')
         ->and(AllowRules::forCommand('composer require spatie/laravel-data'))->toBe('Bash(composer require:*)')
         ->and(AllowRules::forCommand('vendor/bin/pest --filter=Orders'))->toBe('Bash(vendor/bin/pest:*)')
         ->and(AllowRules::forCommand('rm -rf storage/framework/cache'))->toBe('Bash(rm -rf storage/framework/cache:*)')

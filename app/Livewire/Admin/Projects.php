@@ -93,6 +93,7 @@ class Projects extends Component
     public function create(): void
     {
         $this->resetForm();
+        $this->framework = Framework::Laravel->value;
 
         // a service account first, else the administrator's oldest
         $this->git_account = (string) $this->gitAccounts()->first()?->uuid;

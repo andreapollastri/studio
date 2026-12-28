@@ -8,6 +8,8 @@ log=${FAKE_STUDIO_ADMIN_LOG:-}
 [ -n "$log" ] && printf '%s %s %s\n' "$cmd" "$*" "$input" >> "$log"
 # FAKE_STACK: what the real helper reads of a repository, as more JSON members: "framework":"symfony","public_dir":"public"
 stack=${FAKE_STACK:+,$FAKE_STACK}
+if [ -n "${FAKE_FRAMEWORK:-}" ]; then stack="$stack,\"framework\":\"$FAKE_FRAMEWORK\""; fi
+if [ -n "${FAKE_DASHBOARD:-}" ]; then stack="$stack,\"has_dashboard\":$FAKE_DASHBOARD"; fi
 case "$cmd" in
   workspace-create)
     handle=$1; slug=$2

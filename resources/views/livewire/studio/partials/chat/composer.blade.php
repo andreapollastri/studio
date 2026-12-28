@@ -55,9 +55,9 @@
                     <span x-show="menu === 'files'">{{ __('No file with this name.') }}</span>
                     <span x-show="menu === 'skills' && (found ?? []).length > 0" x-text="@js(__('Nothing matches')) + ' /' + query"></span>
                     <span x-show="menu === 'skills' && (found ?? []).length === 0">{{ match (true) {
-                        $agent === Agent::Cursor => __('No skills or commands found in the workspace (.cursor/skills, .claude/skills, .larapilot/skills) or in your agent folders.'),
-                        $agent->onCodex() => __('No skills found in the workspace (.agents/skills, .codex/skills, .claude/skills, .larapilot/skills).'),
-                        default => __('No skills or commands found in the workspace (.claude/skills, .larapilot/skills, .claude/commands) or in your Claude folder (~/.claude/skills, ~/.claude/commands).'),
+                        $agent === Agent::Cursor => __('No skills or commands found in the workspace (.cursor/skills, .claude/skills, .larapilot/skills, .partitura/skills) or in your agent folders.'),
+                        $agent->onCodex() => __('No skills found in the workspace (.agents/skills, .codex/skills, .claude/skills, .larapilot/skills, .partitura/skills).'),
+                        default => __('No skills or commands found in the workspace (.claude/skills, .larapilot/skills, .partitura/skills, .claude/commands) or in your Claude folder (~/.claude/skills, ~/.claude/commands).'),
                     } }}</span>
                 </div>
                 <template x-for="(item, i) in shown" :key="item.path ?? item.name">

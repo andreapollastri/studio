@@ -17,7 +17,7 @@ final class AllowRules
 {
     /** Runners whose first words name the command: php artisan migrate, npm run build, wp plugin list, composer install. */
     private const RUNNERS = [
-        'php artisan' => 3, 'php bin/console' => 3, 'bin/console' => 2, 'wp' => 3, 'npm run' => 3, 'pnpm run' => 3, 'yarn run' => 3, 'bun run' => 3,
+        'php artisan' => 3, 'php bin/console' => 3, 'bin/console' => 2, 'php bin/phpunit' => 2, 'wp' => 3, 'npm run' => 3, 'pnpm run' => 3, 'yarn run' => 3, 'bun run' => 3,
         'composer' => 2, 'npm' => 2, 'pnpm' => 2, 'yarn' => 2, 'bun' => 2, 'npx' => 2, 'git' => 2,
     ];
 

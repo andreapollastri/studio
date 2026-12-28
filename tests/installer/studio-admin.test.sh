@@ -418,7 +418,7 @@ ok "site_hosts: the site's host, then its aliases, each one checked"
 
 # the helper's `sed -i` is GNU's; BSD sed (macOS) wants a suffix after -i
 if ! sed --version >/dev/null 2>&1; then sed() { if [ "$1" = -i ]; then shift; command sed -i '' "$@"; else command sed "$@"; fi; }; fi
-for fn in env_file runtime_env has_env preview_env apply_preview_env preview_env_of_sandboxes; do
+for fn in env_file runtime_env symfony_site_env symfony_env_sync has_env preview_env apply_preview_env preview_env_of_sandboxes; do
     def=$(extract "$fn"); [ -n "$def" ] || fail "no function $fn in studio-admin"
     eval "$def"
 done

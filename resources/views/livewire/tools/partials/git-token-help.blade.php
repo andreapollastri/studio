@@ -26,6 +26,14 @@
                 <li>{{ __('Expiration: at most a year, or less if the organization says so. Replace the token here before it expires.') }}</li>
                 <li>{{ __('Copy the token here, with the address of the organization. Another organization is another account.') }}</li>
                 @break
+            @case('hub')
+                <li>{{ __('On your Hub: Settings → Access tokens → "A tool that uses the API too, like Studio or Cipi" (the level Git and API).') }}</li>
+                <li>{{ __('Name it after this Studio, and choose when it expires: replace the token here before then.') }}</li>
+                @if ($admin)
+                    <li>{{ __('Administrators need to be owners or maintainers of the project on Hub: they create repositories and register the push webhook.') }}</li>
+                @endif
+                <li>{{ __('Copy the token here, with the address of the Hub. It starts with hub_pat_. A deploy token (hub_dep_) only reads one repository: it is not enough.') }}</li>
+                @break
             @default
                 <li>{{ __('GitHub → Settings → Developer settings → Personal access tokens → Tokens (classic) → Generate new token.') }}</li>
                 <li>{{ __('Scopes: repo, workflow, read:org, user:email and notifications.') }}</li>

@@ -36,6 +36,7 @@ use Throwable;
  * @property string $default_branch
  * @property Framework|null $framework what it is made with; null = the server reads it from the repository
  * @property string|null $public_dir the folder served; null = the one that kind of app has
+ * @property bool $has_dashboard whether the project's toolkit dashboard is enabled on its site
  * @property string $php_version
  * @property string $db_engine
  * @property int|null $deploy_user_id
@@ -57,12 +58,15 @@ use Throwable;
  */
 #[Hidden(['larapilot_api_token', 'admin_password', 'webhook_secret'])]
 #[Fillable([
-    'name', 'slug', 'site_host', 'site_domain_id', 'repo_url', 'default_branch', 'framework', 'public_dir', 'php_version', 'db_engine', 'deploy_user_id', 'git_account_id',
+    'name', 'slug', 'site_host', 'site_domain_id', 'repo_url', 'default_branch', 'framework', 'public_dir', 'has_dashboard', 'php_version', 'db_engine', 'deploy_user_id', 'git_account_id',
     'site_status', 'larapilot_api_token', 'admin_password', 'webhook_secret', 'webhook_id', 'deployed_sha', 'deployed_at', 'last_error', 'settings',
 ])]
 class Project extends Model
 {
     use Audited;
+
+    /** @var array<string, mixed> */
+    protected $attributes = ['has_dashboard' => true];
 
     /**
      * What changes by itself (checks, runs, deploys) stays out of the audit log.
@@ -71,7 +75,7 @@ class Project extends Model
      */
     public function auditExcept(): array
     {
-        return ['deployed_sha', 'deployed_at', 'last_error', 'site_status', 'webhook_id', 'uuid'];
+        return ['deployed_sha', 'deployed_at', 'last_error', 'site_status', 'webhook_id', 'uuid', 'has_dashboard'];
     }
 
     /** @use HasFactory<ProjectFactory> */
@@ -87,6 +91,7 @@ class Project extends Model
         return [
             'settings' => 'array',
             'framework' => Framework::class,
+            'has_dashboard' => 'boolean',
             'admin_password' => 'encrypted',
             'site_status' => SiteStatus::class,
             'larapilot_api_token' => 'encrypted',
@@ -326,7 +331,7 @@ class Project extends Model
         $found = Framework::tryFrom((string) ($result['framework'] ?? ''));
         $root = (string) ($result['public_dir'] ?? '');
 
-        if ($found !== null && $this->framework === null) {
+        if ($found !== null) {
             $this->framework = $found;
         }
 
@@ -338,13 +343,19 @@ class Project extends Model
             $this->admin_password = (string) $result['admin_password'];
         }
 
+        if (array_key_exists('has_dashboard', $result)) {
+            $this->has_dashboard = (bool) $result['has_dashboard'];
+        }
+
         return $this;
     }
 
     /** The project's Larapilot dashboard, on its site; null when it has none, or is not online. */
     public function dashboardUrl(): ?string
     {
-        return $this->isOnline() && $this->stack()->hasLarapilot() ? rtrim($this->siteUrl(), '/').'/larapilot' : null;
+        $path = $this->stack()->dashboardPath();
+
+        return $this->isOnline() && $this->has_dashboard && $path !== null ? rtrim($this->siteUrl(), '/').$path : null;
     }
 
     /** `<handle>-<slug>--c<id>`: the preview of one sandboxed conversation, cut to fit a host label (63). */

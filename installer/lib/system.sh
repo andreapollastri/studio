@@ -726,6 +726,9 @@ ensure_git_cli() {
         bitbucket)
             : # Larapilot talks to the Bitbucket REST API with curl; nothing to install
             ;;
+        hub)
+            : # no pull requests on Hub, and no command-line tool; the agent has its API
+            ;;
     esac
 }
 

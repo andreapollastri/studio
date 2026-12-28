@@ -153,9 +153,9 @@ Nothing to add here. Where the administrators installed local inference, the
 Git accounts
 
 Settings → Accounts → Git. Each account with its host, its login, the name and email its commits carry, and the state of its token.
-Add an account: the host (GitHub, GitLab, Bitbucket Cloud or Azure DevOps), a name and the token, with
- the scopes in The git hosts (and the address of a self-managed GitLab or of the Azure
- DevOps organization). Checked, edited and removed there too; Tools → Git opens them all in one
+Add an account: the host (GitHub, GitLab, Bitbucket Cloud, Azure DevOps or Hub), a name and the token, with
+ the scopes in The git hosts (and the address of a self-managed GitLab, of the Azure
+ DevOps organization or of your Hub). Checked, edited and removed there too; Tools → Git opens them all in one
  dashboard. Add as many as you work with: a personal GitHub, the company's Azure DevOps
  organization, a client's self-managed GitLab, another GitHub for work. Each one keeps its token and the
  identity its commits carry: the name and email the provider gives (or the address it accepts for
@@ -996,13 +996,16 @@ Skills
 
 Type /larapilot-inception, /larapilot-triage, /larapilot-plan,
  /larapilot-implement, /larapilot-review or any other skill, with the request after it, as
- you would in the terminal. Larapilot projects keep their own skills in
- .larapilot/skills/<name>/SKILL.md, committed with the code, and skills in Claude Code's own
- .claude/skills/ count too: /acme-predeploy-gate works the same way. Add one from the chat
- with /larapilot-custom-skill; commit, and every workspace has it at the next start.
+ you would in the terminal. On a Symfony project they are Partitura's: /mate-partitura-inception,
+ /mate-partitura-plan, /mate-partitura-implement and the others. A project keeps its own
+ skills in .larapilot/skills/<name>/SKILL.md (.partitura/skills on Symfony), committed
+ with the code, and skills in Claude Code's own .claude/skills/ count too:
+ /acme-predeploy-gate works the same way. Add one from the chat with
+ /larapilot-custom-skill or /mate-partitura-custom-skill; commit, and every workspace has it
+ at the next start.
 
 "/" lists them. Typed at the start of the input, a slash opens what this conversation can start, filtered as you type: ⏎ or a click starts the highlighted one, Tab writes it so a request can follow, Esc closes the list.
-The list holds the repository's skills (.larapilot/skills, .claude/skills) and commands
+The list holds the repository's skills (.larapilot/skills, .partitura/skills, .claude/skills) and commands
  (.claude/commands/*.md, a folder giving folder:name), then your own in your Claude folder
  (~/.claude/skills, ~/.claude/commands) on the server, those Claude Code syncs from your
  account included (~/.claude/skills/synced); in a sandbox, the sandbox's. When none can be read, the
@@ -1012,7 +1015,7 @@ The list holds the repository's skills (.larapilot/skills, .claude/skills) and c
 
 Claude's questions
 
-When a skill needs a decision (the effort of a Larapilot setup, how fine the backlog is, the Git mode), Claude asks
+When a skill needs a decision (the effort of a Larapilot or Partitura setup, how fine the backlog is, the Git mode), Claude asks
  with its question tool and the chat shows a card: each question with its options and what they mean, one choice or
  several where the question allows it, and a field for an answer of your own. Answer sends the choices back to
  the same turn and Claude goes on; Skip lets it go on with its own judgement and say what it chose. The
@@ -1485,7 +1488,7 @@ The installer writes /opt/studio/shared/.env, which every release links. The key
 
  STUDIO_WORKSPACE_DRIVERnative on a server, local while developing Studio
 
- STUDIO_GIT_PROVIDER, STUDIO_GIT_URLOnly the installer's: the host of the first administrator's token (github, gitlab, bitbucket or azure, with the address of a self-managed GitLab or https://dev.azure.com/<organization>) and the CLI it preinstalls. Every host works whatever they say
+ STUDIO_GIT_PROVIDER, STUDIO_GIT_URLOnly the installer's: the host of the first administrator's token (github, gitlab, bitbucket, azure or hub, with the address of a self-managed GitLab, https://dev.azure.com/<organization> or the address of a Hub) and the CLI it preinstalls. Every host works whatever they say
 
  STUDIO_PHP_VERSIONSThe PHP versions a project can pick, kept by the installer, the updater and Administration → System → PHP in step with what is installed (8.6, or 8.5,8.6 once 8.5 is added)
 
@@ -1520,7 +1523,7 @@ Local development
 Terminal
 composer setup && php artisan studio:make-admin
 composer run dev # server, queue, logs, vite · add: php artisan reverb:start
-cd ~/code/some-laravel-app && BRIDGE_TOKEN=local-bridge-token WORKSPACE_DIR=$PWD node ~/code/studio/bridge/bin/bridge.js
+cd ~/code/some-laravel-or-symfony-app && BRIDGE_TOKEN=local-bridge-token WORKSPACE_DIR=$PWD node ~/code/studio/bridge/bin/bridge.js
 
 The bridge drives the claude on your machine with your login. Create a project in Administration, add
  yourself, open it: with the local driver the workspace is running at once and the chat talks to that
@@ -1892,7 +1895,7 @@ Log out, open Forgot your password?: once email is configured the form is there.
 
 URL: https://studio.web.ap.it/docs/git-hosts/
 
-GitHub, GitLab, Bitbucket Cloud and Azure DevOps on Studio: the tokens each person and each service account needs, and what Studio does with them.
+GitHub, GitLab, Bitbucket Cloud, Azure DevOps and Hub on Studio: the tokens each person and each service account needs, and what Studio does with them.
 
 ProviderRepositoriesA new one goes toThe agent's toolsPush webhook
 
@@ -1900,19 +1903,22 @@ ProviderRepositoriesA new one goes toThe agent's toolsPush webhook
 
  GitLabhttps://gitlab.com/group/sub/repo, or your own GitLabYour namespace or a group / subgroupglab, with GITLAB_TOKEN (and GITLAB_HOST when self-managed)Project hook on the deploy branch, secret token
 
- Bitbucket Cloudhttps://bitbucket.org/workspace/repoA workspace, or one of its projectsLarapilot's REST client, with BITBUCKET_ACCESS_TOKEN; no CLIRepository webhook on repo:push, HMAC signature
+ Bitbucket Cloudhttps://bitbucket.org/workspace/repoA workspace, or one of its projectsThe REST client of Larapilot or Partitura, with BITBUCKET_ACCESS_TOKEN; no CLIRepository webhook on repo:push, HMAC signature
 
  Azure DevOpshttps://dev.azure.com/org/project/_git/repoA project of the organizationaz repos (Azure CLI + azure-devops), with AZURE_DEVOPS_EXT_PATService hook on git.push, secret header
 
-The installer asks for the host of the first administrator's token, with the address of a self-managed GitLab or
- the Azure DevOps organization, checks the token there (it becomes their first account) and installs that host's
+ Hubhttps://hub.example.com/git/project/repo.git, on your own HubA project of the Hub you own or maintaingit, and Hub's API with HUB_TOKEN and HUB_URL; no CLIRepository webhook on the deploy branch, HMAC signature
+
+The installer asks for the host of the first administrator's token, with the address of a self-managed GitLab, the
+ Azure DevOps organization or the address of your Hub, checks the token there (it becomes their first account) and installs that host's
  CLI; the CLI of another host is installed the first time a workspace on it needs it. In every workspace the token of the person's
  account on the repository's host is in the
  environment three ways: for git, through the askpass helper and with the user name the provider expects
  (x-access-token, oauth2, x-bitbucket-api-token-auth); for the CLI; and for
- Larapilot's integration. A repository Studio creates gets that integration turned on in its first commit
- (larapilot:settings-set --gitlab=YES and so on); in an existing repository the team turns it on once and
- commits .larapilot/config.yaml.
+ the integration of Larapilot or Partitura (which have none for Hub: it has no pull requests to open). A repository Studio creates gets that integration turned on in its first
+ commit (larapilot:settings-set --gitlab=YES, partitura:settings-set --gitlab=YES and so on);
+ in an existing repository the team turns it on once and commits .larapilot/config.yaml or
+ .partitura/config.yaml.
 
 Service accounts
 
@@ -2011,18 +2017,45 @@ Organization and projects. An Azure DevOps account belongs to one organization, 
 The login on Azure DevOps is the account's e-mail address; the handle is its first part
  (maria.rossi@acme.com → maria-rossi).
 
+Hub
+
+Your own, always with its address. Hub keeps repositories, private
+ packages and pipelines on a server of yours: there is no public one, so an account says where it is
+ (https://hub.example.com; the installer's STUDIO_GIT_URL for the first administrator's).
+ Studio talks to its API, so the Hub must be at a release that has /api/v1: with an older one, or with
+ another site at that address, adding the account says so.
+
+Projects. A repository belongs to a project of the Hub, and follows its members. The form lists the
+ projects you own or maintain: a new repository goes to one of them, always private. Creating repositories and
+ registering the deploy webhook need the owner or the maintainer role there; writing code needs the developer role.
+
+ Where. On your Hub: Settings → Access tokens → A tool that uses the API too, like Studio or
+ Cipi, which is the level Git and API. A token of the other two levels clones and pushes, but opens
+ no API: Studio refuses it with the reason Hub gives.
+
+ Name and expiry. Name it after this Studio. When it has an expiry date, replace it in Studio
+ before then.
+
+ Copy it into Settings → Accounts → Git → Add an account → Hub, with the address. It
+ starts with hub_pat_. A deploy token (hub_dep_) reads one repository and nothing else: it
+ is not enough here.
+
+The login on Hub is the account's e-mail address. The Hub calls Studio's webhook from its own server: Studio's
+ address has to be on the public internet, or in a network that Hub allows
+ (Hub's webhooks).
+
 ---
 
 # Git
 
 URL: https://studio.web.ap.it/docs/git/
 
-Pull requests waiting for your review, issues, notifications, repositories, pipelines and releases across GitHub, GitLab, Bitbucket and Azure DevOps.
+Pull requests waiting for your review, issues, notifications, repositories, pipelines and releases across GitHub, GitLab, Bitbucket, Azure DevOps and Hub.
 
 Tools → Git. The account picker at the top moves between your accounts, on every host; Overview lists what waits for you there.
 
- Which hosts. GitHub, GitLab (gitlab.com or self-managed), Bitbucket Cloud and Azure DevOps: all
- four, always, for everyone.
+ Which hosts. GitHub, GitLab (gitlab.com or self-managed), Bitbucket Cloud, Azure DevOps and
+ Hub: all five, always, for everyone.
 
  Your accounts. In Settings → Accounts → Git (My accounts on the Git page leads
  there), Add an account: the host, a name
@@ -2114,6 +2147,32 @@ One organization per account: overview, pull requests and your votes, work items
 Votes are those of Azure DevOps (approve, approve with suggestions, wait for author, reject); Complete
  merges now or sets auto-complete for when the branch policies pass. Pull requests across the organization are
  read from its first 20 projects, or from the one picked in the filter.
+
+Hub
+
+Hub, the git platform on a server of yours: what moved last, projects, and for each repository its pipelines, branches, commits, tags, webhooks and deploy tokens. Hub has no pull requests, issues or releases: those tabs are not there.
+
+ On your Hub: Settings → Access tokens → A tool that uses the API too, like Studio or Cipi (the level
+ Git and API).
+
+ In Studio: the address of the Hub (https://hub.example.com) and the token. Another Hub is another
+ account.
+
+ Pipelines
+Every run with its commit, branch, state and duration. Jobs shows the steps and,
+ under one that failed, the last lines it printed; Logs the whole output. Run one on any branch, run one
+ again, cancel it.
+
+ Webhooks
+Where the Hub calls at every push, with the last answer of each. Test calls it now
+ and says what it answered. The one Studio registers to deploy the site is among them.
+
+ Deploy tokens
+For a server that only clones one repository. The token is shown once; deleting it
+ cuts that server off at once.
+
+Webhooks and deploy tokens are for the owners and the maintainers of the project on the Hub, pipelines are run by
+ whoever can push: what your role there does not allow is not offered.
 
 ---
 
@@ -2667,7 +2726,7 @@ Click the terminal to skip to the end of a step. These are the installer’s own
 Step 1 — Run the installer
 root@vps:~# wget -qO- https://raw.githubusercontent.com/andreapollastri/studio/refs/heads/main/installer/install.sh | sudo bash
 
- Studio — one server for a team of Laravel workspaces
+ Studio — one server for a team of Laravel and Symfony workspaces
  Ubuntu 26.04 · amd64
 ==> 1/6 · The domain
  Every host of Studio hangs under one domain:
@@ -2731,7 +2790,7 @@ Approve what matters. Implementation starts on a branch. Tests, linters and the 
 See the change. The Git tab reads the working tree of the workspace: branch, files, diff. Its History and Branches views show the commit graph; the Files tab opens the same files in an editor.
 
 When the story is reviewed and merged on the deploy branch, the git host calls Studio's webhook and the project site at
- shop-acme.<domain> pulls, builds and migrates. Its Larapilot dashboard at /larapilot
+ shop-acme.<domain> pulls, builds and migrates. Its Larapilot dashboard at /larapilot (Partitura's at /partitura)
  shows the backlog as it is now, to the people of the project once they are logged in to Studio.
 
 What happened underneath
@@ -3425,7 +3484,9 @@ Recognised by artisan, served from public. Its settings are in .env, from
 Recognised by bin/console with the framework bundle, served from public
  (web in an old app). This copy's settings (DATABASE_URL, DEFAULT_URI, APP_ENV) are in
  .env.local; the repository's .env is left alone. Built with Composer, npm or AssetMapper and
- Tailwind, migrated with Doctrine; a worker runs for each Messenger transport, and one for the scheduler.
+ Tailwind, migrated with Doctrine; a worker runs for each Messenger transport, and one for the scheduler. Partitura
+ brings the skills to the chat and its dashboard at /partitura to the site and previews; sites use
+ staging when the repository has that environment, otherwise prod.
 
  WordPress
 Recognised by wp-content, WordPress itself or Bedrock, served from where WordPress is
@@ -3485,8 +3546,8 @@ Starts from says what lands in it, always as one commit on the deploy branch (pl
 
  Laravel, with Laravel Boost and Larapilot (below).
 
- Symfony: the current skeleton with its webapp pack: Twig, Doctrine, Messenger,
- AssetMapper and the tests.
+ Symfony: the current skeleton with its webapp pack, Symfony AI Mate and Partitura:
+ Twig, Doctrine, Messenger, AssetMapper, the tests, the skills for the agents, and the dashboard.
 
  WordPress: Bedrock, with WordPress, its plugins and its themes as Composer packages.
 
@@ -3609,7 +3670,7 @@ Click the terminal to skip to the end of a step. These are the installer’s own
 Step 1 — Run the installer
 root@vps:~# wget -qO- https://raw.githubusercontent.com/andreapollastri/studio/refs/heads/main/installer/install.sh | sudo bash
 
- Studio — one server for a team of Laravel workspaces
+ Studio — one server for a team of Laravel and Symfony workspaces
  Ubuntu 26.04 · amd64
 ==> 1/6 · The domain
  Every host of Studio hangs under one domain:
@@ -4536,6 +4597,12 @@ Health, previews and copies, deploy steps, caches, PHP and nginx per app, securi
 
 New in 2.6
 
+ Symfony, with Partitura
+A project may be a Symfony app: Studio creates it or takes an existing one, recognises it from its files, and gives it what a Laravel project has, with Partitura's skills in the chat and its dashboard on the site. See Symfony projects.
+
+ Hub
+A fifth git host, on a server of yours: Hub. Projects live on it, deploy at every push and commit as you; Tools → Git and a project's Repository tab show its pipelines with what every step printed, branches, commits, webhooks and deploy tokens. See Hub in Tools → Git.
+
  Local inference
 Open models on the server itself, installed with Studio or from Administration → Local inference: an agent with no account anywhere, and nothing that leaves the machine. A list of coding models from a small VPS to a GPU server, each with the CPU, GPU and RAM it takes and how it would run on yours. See Local inference.
 
@@ -4713,7 +4780,7 @@ Your Claude, Git and SSH keys in one page, three tabs. Add, check and remove
  your git accounts there, as many as you work with. See Your accounts.
 
  Every git host, always
-GitHub, GitLab, Bitbucket Cloud and Azure DevOps are all there for everyone,
+GitHub, GitLab, Bitbucket Cloud, Azure DevOps and, from 2.6, Hub are all there for everyone,
  and a project may live on any of them. A workspace commits with your account on the host of its repository, with
  that account's name and email. See The git hosts.
 
@@ -4799,7 +4866,7 @@ First open. The header pill follows the workspace live: to create, creating, run
  dependencies, the Claude login in the person's home.
 
  What does not: work that is not pushed, if the workspace is deleted. Keep branches short and pull
- requests small; the Larapilot loop wants that anyway.
+ requests small; the loop of Larapilot and Partitura wants that anyway.
 
  Memory: PHP-FPM pools are on demand and a stopped workspace costs nothing; the Claude Code
  process is released after ten idle minutes and resumed on the next message.
@@ -4809,7 +4876,7 @@ First open. The header pill follows the workspace live: to create, creating, run
 
 Clients
 
-A client on a project sees it and its staging site as preview, with its Larapilot dashboard behind the same login, and what is shared with the project's clients in its Access and Infrastructure tabs: passwords, folders, servers. No chat, no workspace, no repository, terminal or files, no cost.
+A client on a project sees it and its staging site as preview, with its Larapilot or Partitura dashboard behind the same login, and what is shared with the project's clients in its Access and Infrastructure tabs: passwords, folders, servers. No chat, no workspace, no repository, terminal or files, no cost.
 
 It is the role for the person who pays: they follow what is in review and what shipped without opening another
  tool, and without an email thread. If a client should also talk to the project, give them the PM role on it in

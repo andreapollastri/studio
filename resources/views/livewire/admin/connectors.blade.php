@@ -49,7 +49,7 @@
     <section class="flex flex-col gap-3">
         <div>
             <flux:heading size="lg">{{ __('Git hosting') }}</flux:heading>
-            <flux:text class="mt-1 text-sm">{{ __('GitHub, GitLab (gitlab.com or self-managed), Bitbucket Cloud and Azure DevOps are there for everyone: each person adds their own accounts in Settings → Accounts and works as themselves. A project can live on any of them.') }}</flux:text>
+            <flux:text class="mt-1 text-sm">{{ __('GitHub, GitLab (gitlab.com or self-managed), Bitbucket Cloud, Azure DevOps and Hub are there for everyone: each person adds their own accounts in Settings → Accounts and works as themselves. A project can live on any of them.') }}</flux:text>
         </div>
         <div class="rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
             <livewire:settings.git-accounts :shared="true" />

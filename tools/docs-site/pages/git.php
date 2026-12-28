@@ -5,15 +5,15 @@ return [
     'title' => 'Git: one dashboard for every host',
     'nav' => 'Git',
     'h1' => 'Git',
-    'description' => 'Pull requests waiting for your review, issues, notifications, repositories, pipelines and releases across GitHub, GitLab, Bitbucket and Azure DevOps.',
+    'description' => 'Pull requests waiting for your review, issues, notifications, repositories, pipelines and releases across GitHub, GitLab, Bitbucket, Azure DevOps and Hub.',
     'lead' => '<em>Tools → Git</em>: what waits for you on the git hosts you work with, and the actions to clear it, with your own accounts on any of them, in one dashboard.',
     'og' => ['title' => 'Git', 'kicker' => 'Docs · Tools'],
     'body' => function () { ?>
 
 <?= shot('git', 'Tools → Git, Overview on GitHub: the account picker at the top, pull requests waiting for review, your own, issues assigned to you', ['caption' => '<strong>Tools → Git.</strong> The account picker at the top moves between your accounts, on every host; <em>Overview</em> lists what waits for you there.']) ?>
 <ol>
-  <li><strong>Which hosts.</strong> GitHub, GitLab (gitlab.com or self-managed), Bitbucket Cloud and Azure DevOps: all
-    four, always, for everyone.</li>
+  <li><strong>Which hosts.</strong> GitHub, GitLab (gitlab.com or self-managed), Bitbucket Cloud, Azure DevOps and
+    <a href="https://hub.web.ap.it">Hub</a>: all five, always, for everyone.</li>
   <li><strong>Your accounts.</strong> In <em>Settings → Accounts → Git</em> (<em>My accounts</em> on the Git page leads
     there), <em>Add an account</em>: the host, a name
     (<em>Personal</em>, <em>Work</em>, <em>Client X</em>), the token described below and, if you want, the name
@@ -88,5 +88,25 @@ return [
 <p>Votes are those of Azure DevOps (approve, approve with suggestions, wait for author, reject); <em>Complete</em>
   merges now or sets auto-complete for when the branch policies pass. Pull requests across the organization are
   read from its first 20 projects, or from the one picked in the filter.</p>
+
+<h2 id="git-hub">Hub</h2>
+<p><a href="https://hub.web.ap.it">Hub</a>, the git platform on a server of yours: what moved last, projects, and for each repository its pipelines, branches, commits, tags, webhooks and deploy tokens. Hub has no pull requests, issues or releases: those tabs are not there.</p>
+<ol>
+  <li>On your Hub: <em>Settings → Access tokens → A tool that uses the API too, like Studio or Cipi</em> (the level
+    <em>Git and API</em>).</li>
+  <li>In Studio: the address of the Hub (<code>https://hub.example.com</code>) and the token. Another Hub is another
+    account.</li>
+</ol>
+<div class="defs">
+  <dl><dt>Pipelines</dt><dd>Every run with its commit, branch, state and duration. <em>Jobs</em> shows the steps and,
+    under one that failed, the last lines it printed; <em>Logs</em> the whole output. Run one on any branch, run one
+    again, cancel it.</dd></dl>
+  <dl><dt>Webhooks</dt><dd>Where the Hub calls at every push, with the last answer of each. <em>Test</em> calls it now
+    and says what it answered. The one Studio registers to deploy the site is among them.</dd></dl>
+  <dl><dt>Deploy tokens</dt><dd>For a server that only clones one repository. The token is shown once; deleting it
+    cuts that server off at once.</dd></dl>
+</div>
+<p>Webhooks and deploy tokens are for the owners and the maintainers of the project on the Hub, pipelines are run by
+  whoever can push: what your role there does not allow is not offered.</p>
 <?php },
 ];

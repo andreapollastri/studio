@@ -22,7 +22,7 @@
 </p>
 
 One Ubuntu server, one script, one wildcard DNS record. Studio is where an agency or a product team runs its
-Laravel, Symfony, WordPress and PHP projects. Administrators create them, put each person on them with a role *of that project* (the PM here,
+Laravel projects with Larapilot, Symfony projects with Partitura, WordPress and PHP projects. Administrators create them, put each person on them with a role *of that project* (the PM here,
 a developer there, the client elsewhere) and decide what every role sees and does. Each project is a hub: the
 conversation with **the person's own AI agent** (Claude Code, Cursor or Codex on their own account, or an open model
 that runs on the server itself), running in their workspace with the Larapilot skills of the project, which writes the story, plans it, implements it and opens the pull request; the live preview of that
@@ -100,11 +100,12 @@ infrastructure connectors attached to it. Every project gets a key of its own (`
 both have an "API".
 
 **Any git host, everyone's own accounts.** Projects live on GitHub, GitLab (gitlab.com or self-managed),
-Bitbucket Cloud or Azure DevOps, the same remote forges Larapilot integrates with; all four are always there. A project
+Bitbucket Cloud or Azure DevOps, the same remote forges Larapilot and Partitura integrate with, or on a
+[Hub](https://hub.web.ap.it), the git platform of the same family on a server of yours; all five are always there. A project
 is an existing repository, or one Studio creates on the spot: the latest Laravel with Laravel Boost and Larapilot
-(Boost's skills, guidelines and MCP server published for Claude Code and for Cursor), Symfony, Bedrock for WordPress,
-or a small PHP app. What an existing one is made with is read from the repository, and each kind is built, served and
-run its own way. A
+(Boost's skills, guidelines and MCP server published for Claude Code and for Cursor), Symfony with Symfony AI Mate and
+Partitura, Bedrock for WordPress, or a small PHP app. What an existing one is made with is read from the repository,
+and each kind is built, served and run its own way. A
 *service account* of the team (*Administration → Connectors → Git hosting*: a bot's token) or an administrator's own
 account creates or reads it, registers the webhook and deploys the site; a service account keeps deploying when an
 administrator leaves. People sign in with email and password (plus two-factor), then bring their own accounts, as many
@@ -524,7 +525,7 @@ What changed in each release: [CHANGELOG.md](CHANGELOG.md).
 | MCP servers per project: remote servers added in the project settings, by role, header stored encrypted, connection test; each chat gets them from the next message | done, tested |
 | Project settings: scheduler and queues on every host by default, extra queues, Horizon, Reverb, Pulse; every project host behind the Studio login and the project assignment (a per-host pass) the site's public address on a client's domain public per project, or behind the browser's sign-in (basic authentication with a Studio account; the credentials never reach the app); previews never public, narrowed by address lists per site, previews and branch | done in Studio and the helper, tested with stand-ins; the helper's services block exercised in a sandbox with systemctl stubbed; units, cron and Caddy `forward_auth` not yet run on a live server |
 | New project from scratch: repository created on the git provider, latest Laravel + Laravel Boost + Larapilot (with its forge integration on, and Boost's skills, guidelines and MCP server for Claude Code and Cursor) pushed by the server | done, tested with stand-ins for the provider and the helper |
-| Symfony, WordPress (whole, `wp-content` alone, Bedrock) and any other PHP app beside Laravel: read from the repository, with its settings' file, migrations, workers, cron and previews, and the project's own commands | done, tested (the helper itself run as root on a test machine with real Caddy, PHP-FPM, MariaDB and PostgreSQL behind a stand-in for systemd, a new repository from Bedrock and the download of WordPress for a repository of `wp-content` alone included); not yet run on a live server |
+| Symfony with Partitura, WordPress (whole, `wp-content` alone, Bedrock) and any other PHP app beside Laravel: read from the repository, with its settings' file, migrations, workers, cron and previews, and the project's own commands | done, tested (the helper itself run as root on a test machine with real Caddy, PHP-FPM, MariaDB and PostgreSQL behind a stand-in for systemd, a new repository from Bedrock and the download of WordPress for a repository of `wp-content` alone included); not yet run on a live server |
 | Bridge (Node, `bridge/`): drives `claude -p` stream-json, permissions, resume, skills, git | done, tested with a fake CLI |
 | Updater (`installer/studio-update`): stable and beta channels, force, system step, upgrade scripts, dump, migrate, switch, health check, rollback, signatures; nightly server update (`studio-update system`) | done, tested end to end in a sandbox with a real git repository and stubbed system commands (`tests/installer/`, 24 checks); the server update's apt run not yet on a live server |
 | Installer (`installer/install.sh`), system steps (`installer/lib/system.sh`) and helper (`installer/studio-admin`) | written for Ubuntu 24.04/26.04 and shellchecked, **not yet run on a live server** |

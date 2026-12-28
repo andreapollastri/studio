@@ -123,13 +123,14 @@
                 </div>
                 <flux:radio.group wire:model.live="framework" :label="__('Starts from')" variant="segmented" size="sm">
                     @foreach ($frameworks as $kind)
-                        <flux:radio :value="$kind->value" :label="$kind->label()" />
+                        <flux:radio :value="$kind->value" :label="$kind->toolkit() ? __(':framework with :toolkit', ['framework' => $kind->label(), 'toolkit' => $kind->toolkit()]) : $kind->label()" />
                     @endforeach
                 </flux:radio.group>
                 <flux:text class="text-xs">{{ \App\Enums\Framework::tryFrom($framework)?->starter() }} {{ __('The repository is created empty on :provider, then the server fills it, commits and pushes the deploy branch. The token of the account chosen needs the right to create repositories there.', ['provider' => $providerLabel]) }}</flux:text>
             @endif
 
             @if ($source === 'existing')
+                <flux:text class="text-xs">{{ __('For an existing repository, the server recognises it from its files on every site create and deploy.') }}</flux:text>
                 <div class="grid items-start gap-x-4 gap-y-2 sm:grid-cols-2">
                     <flux:select wire:model.live="framework" :label="__('Made with')">
                         <flux:select.option value="">{{ __('Automatic') }}</flux:select.option>

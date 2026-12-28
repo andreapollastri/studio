@@ -10,8 +10,8 @@ use RuntimeException;
 
 /**
  * A git host as the server side of Studio needs it: GitHub, GitLab, Bitbucket
- * Cloud or Azure DevOps, the same four Larapilot integrates with, at an address
- * (github.com, a self-managed GitLab, an Azure DevOps organization). Made from
+ * Cloud or Azure DevOps, the four Larapilot integrates with, or a Hub, at an
+ * address (github.com, a self-managed GitLab, an Azure DevOps organization). Made from
  * an account (GitAccount::provider) or a project (Project::gitProvider); the
  * dashboards of the same hosts are App\Infrastructure\Git\Forges, by the same keys.
  *
@@ -21,12 +21,13 @@ use RuntimeException;
  */
 abstract class GitProvider
 {
-    /** Every host Studio supports, by key: the same ones Larapilot does, and the keys of Forges::ALL. */
+    /** Every host Studio supports, by key: the keys of Forges::ALL. */
     public const PROVIDERS = [
         'github' => GitHub::class,
         'gitlab' => GitLab::class,
         'bitbucket' => Bitbucket::class,
         'azure' => AzureDevOps::class,
+        'hub' => Hub::class,
     ];
 
     public function __construct(protected readonly string $baseUrl) {}
@@ -45,12 +46,12 @@ abstract class GitProvider
         return array_map(fn (string $class) => $class::name(), self::PROVIDERS);
     }
 
-    /** github, gitlab, bitbucket or azure: also the Larapilot setting that turns the integration on. */
+    /** github, gitlab, bitbucket, azure or hub: also the Larapilot setting that turns the integration on, where hasToolkitIntegration(). */
     abstract public function key(): string;
 
     abstract public static function name(): string;
 
-    /** The web address of the forge (or of the organisation, for Azure DevOps). */
+    /** The web address of the forge (or of the organisation, for Azure DevOps); empty for Hub, which is always somebody's own. */
     abstract public static function defaultUrl(): string;
 
     public function label(): string
@@ -76,6 +77,18 @@ abstract class GitProvider
 
     /** Whether a person can own repositories directly, outside any organisation. */
     abstract public function hasPersonalNamespace(): bool;
+
+    /** Whether a repository may be public here: where none is, nobody is asked. */
+    public function hasPublicRepositories(): bool
+    {
+        return true;
+    }
+
+    /** Whether Larapilot and Partitura work with this host (pull requests, issues): a new project gets the integration turned on. */
+    public function hasToolkitIntegration(): bool
+    {
+        return true;
+    }
 
     /**
      * The repository path (`owner/repo`, `group/sub/repo`, `org/project/repo`) of an
@@ -123,7 +136,7 @@ abstract class GitProvider
     abstract public function agentEnvironment(string $token): array;
 
     /** Every variable agentEnvironment() may set, on any provider: the helper clears the others. */
-    public const AGENT_VARIABLES = ['GITHUB_TOKEN', 'GH_TOKEN', 'GITLAB_TOKEN', 'GLAB_TOKEN', 'GITLAB_HOST', 'BITBUCKET_ACCESS_TOKEN', 'AZURE_DEVOPS_EXT_PAT'];
+    public const AGENT_VARIABLES = ['GITHUB_TOKEN', 'GH_TOKEN', 'GITLAB_TOKEN', 'GLAB_TOKEN', 'GITLAB_HOST', 'BITBUCKET_ACCESS_TOKEN', 'AZURE_DEVOPS_EXT_PAT', 'HUB_TOKEN', 'HUB_URL'];
 
     protected function host(): string
     {

@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { mkdtemp, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import {
   gitBranches,
   gitCheckout,
@@ -101,6 +101,28 @@ test('files are staged, unstaged and committed on their own, with a diff each', 
   assert.equal(state.last.pushed, false);
   assert.deepEqual(state.status, []);
   await assert.rejects(gitDiffFile(dir, '../x'), (e) => e.status === 400);
+});
+
+test('a merge says what its changes ask of the app: a Laravel one, a Symfony one', async () => {
+  const dir = await repo();
+  const merged = async (branch, files) => {
+    await gitCreateBranch(dir, branch);
+    for (const file of files) {
+      await mkdir(dirname(join(dir, file)), { recursive: true });
+      await writeFile(join(dir, file), `${branch}\n`);
+    }
+    await gitCommitAll(dir, branch);
+    await gitCheckout(dir, 'main');
+    return (await gitMerge(dir, branch)).after;
+  };
+
+  assert.deepEqual(await merged('laravel', ['composer.lock', 'resources/js/app.js', 'database/migrations/2026_01_01_000000_orders.php']), ['composer install', 'npm run build', 'php artisan migrate']);
+  assert.deepEqual(await merged('symfony', ['importmap.php', 'assets/app.js', 'migrations/Version20260101000000.php']), ['php bin/console importmap:install', 'php bin/console doctrine:migrations:migrate']);
+  assert.deepEqual(await merged('symfony-4', ['src/Migrations/Version20260102000000.php', 'src/Entity/Order.php']), ['php bin/console doctrine:migrations:migrate']);
+  // Webpack Encore: a package.json, and assets/ to build
+  assert.deepEqual(await merged('encore', ['package.json']), ['npm install', 'npm run build']);
+  assert.deepEqual(await merged('encore-assets', ['assets/checkout.js']), ['npm run build']);
+  assert.deepEqual(await merged('docs', ['docs/migrations/notes.md']), []);
 });
 
 test('a merge is previewed, made as asked, and a conflict left open elsewhere is resolved file by file', async () => {

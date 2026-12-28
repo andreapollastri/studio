@@ -377,10 +377,11 @@ async function afterChanges(workspaceDir, before) {
   const steps = [];
   if (touched(/^composer\.(json|lock)$/)) steps.push('composer install');
   if (touched(/^(package\.json|package-lock\.json)$/)) steps.push('npm install');
+  const bundled = touched(/^assets\//) && await readFile(join(workspaceDir, 'package.json')).then(() => true, () => false);
   if (touched(/^importmap\.php$/)) steps.push('php bin/console importmap:install');
-  if (touched(/^(package\.json|package-lock\.json|(vite|webpack)\.config\.[cm]?[jt]s)$/) || touched(/^resources\/(js|css)\//)) steps.push('npm run build');
+  if (touched(/^(package\.json|package-lock\.json|(vite|webpack)\.config\.[cm]?[jt]s)$/) || touched(/^resources\/(js|css)\//) || bundled) steps.push('npm run build');
   if (touched(/^database\/migrations\//)) steps.push('php artisan migrate');
-  if (touched(/^migrations\/.*\.php$/) && existsSync(join(workspaceDir, 'bin/console'))) steps.push('php bin/console doctrine:migrations:migrate');
+  if (touched(/^(src\/M|m)igrations\/.+\.php$/)) steps.push('php bin/console doctrine:migrations:migrate');
   return steps;
 }
 

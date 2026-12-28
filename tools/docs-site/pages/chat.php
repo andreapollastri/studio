@@ -167,12 +167,15 @@ return [
 <h3>Skills</h3>
 <p>Type <code>/larapilot-inception</code>, <code>/larapilot-triage</code>, <code>/larapilot-plan</code>,
   <code>/larapilot-implement</code>, <code>/larapilot-review</code> or any other skill, with the request after it, as
-  you would in the terminal. Larapilot projects keep their own skills in
-  <code>.larapilot/skills/&lt;name&gt;/SKILL.md</code>, committed with the code, and skills in Claude Code's own
-  <code>.claude/skills/</code> count too: <code>/acme-predeploy-gate</code> works the same way. Add one from the chat
-  with <code>/larapilot-custom-skill</code>; commit, and every workspace has it at the next start.</p>
+  you would in the terminal. On a Symfony project they are Partitura's: <code>/mate-partitura-inception</code>,
+  <code>/mate-partitura-plan</code>, <code>/mate-partitura-implement</code> and the others. A project keeps its own
+  skills in <code>.larapilot/skills/&lt;name&gt;/SKILL.md</code> (<code>.partitura/skills</code> on Symfony), committed
+  with the code, and skills in Claude Code's own <code>.claude/skills/</code> count too:
+  <code>/acme-predeploy-gate</code> works the same way. Add one from the chat with
+  <code>/larapilot-custom-skill</code> or <code>/mate-partitura-custom-skill</code>; commit, and every workspace has it
+  at the next start.</p>
 <?= shot('chat-skills', 'The chat input with /lara typed and the menu of the Larapilot skills above it, each with its description', ['caption' => '<strong>"/" lists them.</strong> Typed at the start of the input, a slash opens what this conversation can start, filtered as you type: <kbd>⏎</kbd> or a click starts the highlighted one, <kbd>Tab</kbd> writes it so a request can follow, <kbd>Esc</kbd> closes the list.']) ?>
-<p>The list holds the repository's skills (<code>.larapilot/skills</code>, <code>.claude/skills</code>) and commands
+<p>The list holds the repository's skills (<code>.larapilot/skills</code>, <code>.partitura/skills</code>, <code>.claude/skills</code>) and commands
   (<code>.claude/commands/*.md</code>, a folder giving <code>folder:name</code>), then your own in your Claude folder
   (<code>~/.claude/skills</code>, <code>~/.claude/commands</code>) on the server, those Claude Code syncs from your
   account included (<code>~/.claude/skills/synced</code>); in a sandbox, the sandbox's. When none can be read, the
@@ -181,7 +184,7 @@ return [
   <kbd>⏎</kbd> sends and <kbd>⇧</kbd>+<kbd>⏎</kbd> starts a new line.</p>
 
 <h3>Claude's questions</h3>
-<p>When a skill needs a decision (the effort of a Larapilot setup, how fine the backlog is, the Git mode), Claude asks
+<p>When a skill needs a decision (the effort of a Larapilot or Partitura setup, how fine the backlog is, the Git mode), Claude asks
   with its question tool and the chat shows a card: each question with its options and what they mean, one choice or
   several where the question allows it, and a field for an answer of your own. <em>Answer</em> sends the choices back to
   the same turn and Claude goes on; <em>Skip</em> lets it go on with its own judgement and say what it chose. The

@@ -66,12 +66,17 @@
         <livewire:studio.conversation-list :project="$project" :workspace="$workspace" :current="$conversation?->uuid" :key="'conversations-'.$workspace->uuid.'-'.$conversation?->uuid" />
         <div class="border-t border-zinc-200 p-3 text-xs text-zinc-500 dark:border-zinc-700">
             @if ($project->dashboardUrl())
-                {{-- The project's Larapilot dashboard, on its site: the backlog, the board, the releases. --}}
-                <a href="{{ $project->dashboardUrl() }}" target="_blank" rel="noopener" class="group/larapilot -m-1 flex items-center gap-2 rounded-md p-1 text-zinc-900 transition hover:bg-zinc-100 dark:text-white dark:hover:bg-zinc-800" title="{{ __('Larapilot dashboard on :host', ['host' => $project->siteHost()]) }}">
-                    <x-larapilot-logo class="size-6 shrink-0" />
-                    <span class="text-[15px] leading-none font-bold tracking-tight">larapilot</span>
-                    <flux:icon.arrow-up-right variant="micro" class="ms-auto size-3.5 text-zinc-400 transition group-hover/larapilot:text-zinc-700 dark:group-hover/larapilot:text-zinc-200" />
+                <a href="{{ $project->dashboardUrl() }}" target="_blank" rel="noopener" class="group/toolkit -m-1 flex items-center gap-2 rounded-md p-1 text-zinc-900 transition hover:bg-zinc-100 dark:text-white dark:hover:bg-zinc-800" title="{{ __(':toolkit dashboard on :host', ['toolkit' => $project->stack()->toolkit(), 'host' => $project->siteHost()]) }}">
+                    @if ($project->stack() === \App\Enums\Framework::Symfony)
+                        <x-partitura-logo class="size-6 shrink-0" />
+                    @else
+                        <x-larapilot-logo class="size-6 shrink-0" />
+                    @endif
+                    <span class="text-[15px] leading-none font-bold tracking-tight">{{ strtolower($project->stack()->toolkit()) }}</span>
+                    <flux:icon.arrow-up-right variant="micro" class="ms-auto size-3.5 text-zinc-400 transition group-hover/toolkit:text-zinc-700 dark:group-hover/toolkit:text-zinc-200" />
                 </a>
+            @elseif ($project->isOnline() && $project->stack() === \App\Enums\Framework::Symfony)
+                {{ __('The site has no Partitura dashboard: it needs a staging environment with Partitura enabled.') }}
             @elseif ($project->isOnline())
                 <a href="{{ $project->siteUrl() }}" target="_blank" rel="noopener" class="-m-1 flex items-center gap-2 rounded-md p-1 transition hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-white">
                     <flux:icon.globe-alt variant="micro" class="size-4 shrink-0" />
@@ -107,7 +112,7 @@
                 @can('chat', $project)
                     <flux:heading size="lg">{{ __('Talk to the project') }}</flux:heading>
                     <flux:text class="max-w-md">
-                        {{ __('Every conversation runs in your workspace on the agent you choose (Claude, Cursor, Codex, or this server\'s own model where it has one) with the Larapilot skills. Ask, approve, watch the preview next to it.') }}
+                        {{ __('Every conversation runs in your workspace on the agent you choose (Claude, Cursor, Codex, or this server\'s own model where it has one) with the :toolkit skills. Ask, approve, watch the preview next to it.', ['toolkit' => $project->stack()->toolkit() ?? __('project')]) }}
                     </flux:text>
                     <div class="flex flex-wrap justify-center gap-2">
                         <flux:button variant="primary" icon="chat-bubble-left-right" wire:click="newConversation">{{ __('New conversation') }}</flux:button>

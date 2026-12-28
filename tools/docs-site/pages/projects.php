@@ -44,10 +44,12 @@ return [
   <dl><dt>Laravel</dt><dd>Recognised by <code>artisan</code>, served from <code>public</code>. Its settings are in <code>.env</code>, from
     the <code>.env.example</code>. Built with Composer and npm, migrated with <code>artisan</code>; the scheduler, queues,
     Horizon, Reverb and Pulse run beside it. The agent has Larapilot's and Boost's skills.</dd></dl>
-  <dl><dt>Symfony</dt><dd>Recognised by <code>bin/console</code> with the framework bundle, served from <code>public</code>
+  <dl id="setup-symfony"><dt>Symfony</dt><dd>Recognised by <code>bin/console</code> with the framework bundle, served from <code>public</code>
     (<code>web</code> in an old app). This copy's settings (<code>DATABASE_URL</code>, <code>DEFAULT_URI</code>, <code>APP_ENV</code>) are in
     <code>.env.local</code>; the repository's <code>.env</code> is left alone. Built with Composer, npm or AssetMapper and
-    Tailwind, migrated with Doctrine; a worker runs for each Messenger transport, and one for the scheduler.</dd></dl>
+    Tailwind, migrated with Doctrine; a worker runs for each Messenger transport, and one for the scheduler. Partitura
+    brings the skills to the chat and its dashboard at <code>/partitura</code> to the site and previews; sites use
+    <code>staging</code> when the repository has that environment, otherwise <code>prod</code>.</dd></dl>
   <dl><dt>WordPress</dt><dd>Recognised by <code>wp-content</code>, WordPress itself or Bedrock, served from where WordPress is
     (<code>web</code> for Bedrock). Its settings are in <code>.env</code>, read by the <code>wp-config.php</code> Studio writes when the
     repository has none, or by Bedrock's. Installed when its database is empty, then kept current with
@@ -93,8 +95,8 @@ return [
   deploy branch is another name):</p>
 <ul>
   <li><strong>Laravel</strong>, with Laravel Boost and Larapilot (below).</li>
-  <li><strong>Symfony</strong>: the current skeleton with its <code>webapp</code> pack: Twig, Doctrine, Messenger,
-    AssetMapper and the tests.</li>
+  <li><strong>Symfony</strong>: the current skeleton with its <code>webapp</code> pack, Symfony AI Mate and Partitura:
+    Twig, Doctrine, Messenger, AssetMapper, the tests, the skills for the agents, and the dashboard.</li>
   <li><strong>WordPress</strong>: Bedrock, with WordPress, its plugins and its themes as Composer packages.</li>
   <li><strong>PHP</strong>: <code>public/index.php</code>, a class in <code>src/</code>, a PHPUnit test and
     <code>composer.json</code>. Something to start from, with no framework.</li>

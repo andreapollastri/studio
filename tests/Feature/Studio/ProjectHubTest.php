@@ -119,3 +119,38 @@ test('the Repository tab opens the project\'s repository with the person\'s own 
 
     Http::assertSent(fn (Request $r) => str_starts_with($r->url(), 'https://api.github.com/repos/acme/shop/pulls') && $r->hasHeader('Authorization', 'Bearer ghp_mine'));
 });
+
+test('the Repository tab of a project on a Hub opens its pipelines', function () {
+    $project = Project::factory()->create(['repo_url' => 'https://hub.acme.test/git/acme-shop/shop-api.git']);
+    $dev = User::factory()->create();
+    $project->members()->attach($dev->id, ['role' => 'dev']);
+
+    // the account is on that Hub, not on just any
+    ConnectorAccount::factory()->of('hub', ['token' => 'hub_pat_other', 'url' => 'https://hub.other.test'])->create(['user_id' => $dev->id, 'host' => 'hub.other.test']);
+    $this->actingAs($dev)->get(route('projects.repository', $project))->assertOk()->assertSee('Add a git account');
+    $mine = ConnectorAccount::factory()->of('hub', ['token' => 'hub_pat_mine', 'url' => 'https://hub.acme.test'])->create(['user_id' => $dev->id, 'host' => 'hub.acme.test', 'login' => 'luca@acme.test', 'git_name' => 'Luca', 'git_email' => 'luca@acme.test']);
+
+    Http::fake([
+        'hub.acme.test/api/v1/repositories/acme-shop/shop-api/pipelines*' => Http::response(['data' => [[
+            'number' => 12, 'status' => 'failed', 'trigger' => 'push', 'ref' => 'develop', 'ref_type' => 'branch', 'commit' => str_repeat('a', 40), 'subject' => 'Add refunds', 'duration' => 83, 'html_url' => 'https://hub.acme.test/projects/acme-shop/shop-api/pipelines/12', 'created_at' => '2026-12-28T09:12:44Z',
+        ]]]),
+        'hub.acme.test/api/v1/repositories/acme-shop/shop-api' => Http::response(['data' => ['full_name' => 'acme-shop/shop-api', 'project' => 'acme-shop', 'default_branch' => 'develop', 'role' => 'developer', 'can' => ['write' => true, 'manage' => false], 'html_url' => 'https://hub.acme.test/projects/acme-shop/shop-api']]),
+        'hub.acme.test/*' => Http::response(['data' => []]),
+    ]);
+
+    Livewire::actingAs($dev)->test(Repository::class, ['project' => $project])
+        ->assertSet('account', $mine->uuid)
+        ->assertSet('tab', 'pipelines')
+        ->assertSet('repoScope.repository', 'acme-shop/shop-api')
+        ->assertSee('Add refunds')
+        ->assertSee(['Pipelines', 'Branches', 'Commits', 'Tags'])
+        // who only writes code there is not offered what they may not do
+        ->assertDontSee('Deploy tokens')
+        ->call('select', 'deploy-tokens')
+        ->assertSet('tab', 'pipelines')
+        ->call('select', 'branches')
+        ->assertSet('tab', 'branches')
+        ->assertSet('scope.repository', 'acme-shop/shop-api');
+
+    Http::assertSent(fn (Request $r) => str_contains($r->url(), '/shop-api/pipelines') && $r->hasHeader('Authorization', 'Bearer hub_pat_mine'));
+});

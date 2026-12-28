@@ -114,7 +114,7 @@ class VaultFolder extends Model
 
             foreach ($folder->sharedWith as $user) {
                 $edit = (bool) ($edits[$user->id] ?? false);
-                if (! isset($people[$user->id]) || ($edit && ! $people[$user->id]['can_edit'] && $people[$user->id]['via'] !== 'owner')) {
+                if (! isset($people[$user->id]) || ($edit && ! $people[$user->id]['can_edit'])) {
                     $people[$user->id] = ['user' => $user, 'role' => null, 'via' => 'direct', 'from' => $from, 'can_edit' => $edit];
                 }
             }

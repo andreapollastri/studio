@@ -91,6 +91,12 @@ class ConnectorAccount extends Model
         $query->where('user_id', $user->id)->whereIn('connector', array_keys(Forges::ALL));
     }
 
+    /** The login as people read it: @ada, or the e-mail where that is what a host signs people in with. */
+    public function loginLabel(): ?string
+    {
+        return blank($this->login) || str_contains($this->login, '@') ? $this->login : '@'.$this->login;
+    }
+
     /**
      * What git needs to work as this account: the token and the user name it
      * goes with over HTTPS, the host its repositories live on, and the name and

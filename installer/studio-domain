@@ -91,10 +91,18 @@ rehost_site() {
     awk '$1 == "root" && $2 == "*" { sub(/\/public$/, "", $3); print $3; exit }' "$f"
 }
 
+# app_env_files APPDIR — where an app keeps what is this machine's, one per line: .env, or in a Symfony
+# app .env.local and .env.<environment>.local (its .env is committed). Never through a link.
+app_env_files() {
+    local f files=("$1/.env")
+    if [ -f "$1/bin/console" ] && [ ! -f "$1/artisan" ]; then files=("$1/.env.local" "$1"/.env.*.local); fi
+    for f in "${files[@]}"; do if [ -f "$f" ] && [ ! -L "$f" ]; then printf '%s\n' "$f"; fi; done
+}
+
 # rehost_env FILE OLD NEW — the keys of an app's .env that name its own host
 rehost_env() {
     local f=$1 old=$2 new=$3 key v nv
-    for key in APP_URL ASSET_URL REVERB_HOST SESSION_DOMAIN SANCTUM_STATEFUL_DOMAINS; do
+    for key in APP_URL DEFAULT_URI ASSET_URL REVERB_HOST SESSION_DOMAIN SANCTUM_STATEFUL_DOMAINS; do
         v=$(sed -n "s/^${key}=//p" "$f" | tail -n1)
         [ -n "$v" ] || continue
         nv=$(rehost "$v" "$old" "$new")
@@ -352,7 +360,7 @@ change_rollback() {
     cp -p "$CHANGE_BACKUP/.env" "$SHARED_ENV"
     cp -p "$CHANGE_BACKUP/Caddyfile" "$CADDYFILE"
     cp -p "$CHANGE_BACKUP/sites/"*.caddy "$SITES/" 2>/dev/null || true
-    while IFS= read -r f; do cp -p "$f" "${f#"$CHANGE_BACKUP/apps"}"; done < <(find "$CHANGE_BACKUP/apps" -name .env 2>/dev/null)
+    while IFS= read -r f; do cp -p "$f" "${f#"$CHANGE_BACKUP/apps"}"; done < <(find "$CHANGE_BACKUP/apps" -type f -name '.env*' 2>/dev/null)
     rm -f "$CADDYFILE.new"
     artisan optimize --quiet || true
     [ "$CHANGE_DB" = 1 ] && { artisan studio:move-domain "$CHANGE_NEW" "$CHANGE_OLD" || warn "the database's hosts could not be moved back"; }
@@ -383,7 +391,7 @@ set_dashboard() {
 }
 
 cmd_change() {
-    local new="" arg skip_dns=0 old=$DOMAIN dash_old=$DASH dash_new ip backup f app moved=0 reverb=()
+    local new="" arg skip_dns=0 old=$DOMAIN dash_old=$DASH dash_new ip backup f app env_file moved=0 reverb=()
     for arg in "$@"; do
         case "$arg" in
             --skip-dns) skip_dns=1 ;;
@@ -437,13 +445,15 @@ cmd_change() {
     for f in "$SITES"/*.caddy; do
         [ -f "$f" ] || continue
         app=$(rehost_site "$f" "$old" "$new")
-        [ -n "$app" ] && [ -f "$app/.env" ] || continue
+        [ -n "$app" ] && [ -n "$(app_env_files "$app")" ] || continue
         mkdir -p "$backup/apps$app"
-        cp -p "$app/.env" "$backup/apps$app/.env"
-        rehost_env "$app/.env" "$old" "$new"
+        while IFS= read -r env_file; do
+            cp -p "$env_file" "$backup/apps$app/"
+            rehost_env "$env_file" "$old" "$new"
+        done < <(app_env_files "$app")
         # a cached configuration keeps the old APP_URL: the app reads its .env again
         rm -f "$app/bootstrap/cache/config.php"
-        grep -qE '^REVERB_HOST=.+' "$app/.env" && reverb+=("$app")
+        grep -qsE '^REVERB_HOST=.+' "$app/.env" && reverb+=("$app")
         moved=$((moved + 1))
     done
     note "$moved app(s) on $new"

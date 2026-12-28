@@ -641,7 +641,7 @@ export function codexPrompt({ browser = null, sandbox = null, stack = null } = {
     'You are running inside Studio, a web app where the person follows this conversation, the preview of the app and its git changes.',
     'You cannot ask a question in the middle of a turn: when something is unclear, take the most reasonable reading, say what you assumed, and ask at the end of your answer if it matters.',
     ...stackLines(stack),
-    'The skills of this project are folders with a SKILL.md (`.larapilot/skills`, `.claude/skills`, `.agents/skills`). When the person names one, read its SKILL.md first and follow it.',
+    'The skills of this project are folders with a SKILL.md (`.larapilot/skills` on Laravel, `.partitura/skills` on Symfony, `.claude/skills`, `.agents/skills`). When the person names one, read its SKILL.md first and follow it.',
   ];
 
   if (sandbox) {
