@@ -308,6 +308,33 @@ clone_repo() {
     run_as "$user" "$dest" "$envfile" git remote set-url origin "$repo"
 }
 
+# fetch_branch USER DIR ENVFILE REPO BRANCH — origin/BRANCH of a clone as the repository has it now. Fetched
+# with the user in the URL (see git_https_with_user); origin keeps its plain address, which may be a new one
+fetch_branch() {
+    local err
+    err=$(run_as "$1" "$2" "$3" git fetch -q --prune "$(git_https_with_user "$4")" "+refs/heads/$5:refs/remotes/origin/$5" 2>&1) \
+        || fail "git fetch of $5 failed: $(printf '%s' "$err" | grep -m1 -E 'fatal|remote:|error' | cut -c1-160 || true)"
+    run_as "$1" "$2" "$3" git remote set-url origin "$4"
+}
+
+# site_checkout REPO BRANCH — the project's site on what the repository has now, whatever it had: a deploy, and
+# a creation that failed once and is tried again after a push that fixes it
+site_checkout() {
+    fetch_branch "$P_USER" "$P_APP" "$P_ENV" "$1" "$2"
+    run_as "$P_USER" "$P_APP" "$P_ENV" git reset -q --hard "origin/$2"
+}
+
+# workspace_checkout REPO BRANCH — the same for the clone of a workspace whose creation failed, forward only:
+# commits and changes of the person are never touched. 1 when there are some, and the clone stays as it is
+workspace_checkout() {
+    fetch_branch "$W_USER" "$W_DIR" "$W_ENV" "$1" "$2"
+    [ "$(run_as "$W_USER" "$W_DIR" "$W_ENV" git symbolic-ref -q --short HEAD)" = "$2" ] || return 1
+    run_as "$W_USER" "$W_DIR" "$W_ENV" git merge -q --ff-only "origin/$2" >/dev/null 2>&1
+}
+
+# remote_head USER DIR ENVFILE REPO BRANCH — the commit of a branch on the repository, empty when it has none
+remote_head() { run_as "$1" "$2" "$3" git ls-remote --heads "$(git_https_with_user "$4")" "refs/heads/$5" 2>/dev/null | cut -f1 || true; }
+
 # run_as USER DIR ENVFILE command... — a git/composer/artisan step as the owner, with the token
 # in the environment. env -i would drop it; the sourced .env may overwrite it: keep the value
 # Studio sent on stdin (that is the one that was just checked).
@@ -794,15 +821,29 @@ copy_uploads() {
 
 # ---- after the build
 
+# migrate_run COMMAND... — a framework's migrations; when they fail, the line that says why is in MIGRATE_WHY
+# and all of it in the helper's log. Never with --quiet: Laravel's then fails without a word
+MIGRATE_WHY=''
+migrate_run() {
+    local out
+    MIGRATE_WHY=''
+    if out=$("$@" 2>&1); then return 0; fi
+    printf '%s\n' "$out" >&2
+    out=$(printf '%s\n' "$out" | sed -E 's/\x1b\[[0-9;]*m//g; s/^[[:space:]]+//; s/[[:space:]]+$//' | grep -vE '^$|\.\.\. ' || true)
+    MIGRATE_WHY=$(grep -m1 SQLSTATE <<< "$out" || grep -m1 -E '[Ee]rror|not |cannot' <<< "$out" || head -n 1 <<< "$out")
+    MIGRATE_WHY=$(cut -c1-400 <<< "$MIGRATE_WHY")
+    return 1
+}
+
 # migrate_app USER APPDIR ENVFILE PHP URL — after app_stack and build: the database as the code wants it
 migrate_app() {
     local user=$1 app=$2 envfile=$3 php=$4 url=$5
     case "$STACK" in
-        laravel) run_as "$user" "$app" "$envfile" "php$php" artisan migrate --force --quiet ;;
+        laravel) migrate_run run_as "$user" "$app" "$envfile" "php$php" artisan migrate --force --no-ansi ;;
         symfony)
             # wherever the repository keeps them: migrations/, src/Migrations/, a folder for each part of the app
             if [ -d "$app/vendor/doctrine/doctrine-migrations-bundle" ] && grep -rqs --include='*.php' --exclude-dir=vendor --exclude-dir=node_modules --exclude-dir=var AbstractMigration "$app"; then
-                run_app "$user" "$app" "$envfile" "$php" php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration --quiet >&2
+                migrate_run run_app "$user" "$app" "$envfile" "$php" php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration --no-ansi
             fi ;;
         wordpress) wordpress_ready "$user" "$app" "$envfile" "$php" "$url" ;;
     esac
@@ -1177,6 +1218,9 @@ cmd_project_create() {
     if [ ! -d "$P_APP/.git" ]; then
         log "cloning $repo @ $branch"
         clone_repo "$P_USER" "$P_HOME" "$P_ENV" "$repo" "$branch" "$P_APP"
+    else
+        log "an earlier attempt left its clone: updating it to $repo @ $branch"
+        site_checkout "$repo" "$branch"
     fi
     chmod 751 "$P_APP"
 
@@ -1199,7 +1243,9 @@ cmd_project_create() {
     [ "$STACK" != wordpress ] || wordpress_prepare "$P_USER" "$P_APP" "$P_ENV" "$php"
     build "$P_USER" "$P_APP" "$P_ENV" "$php" "$(site_mode)"
     grant_web "$P_APP"
-    migrate_app "$P_USER" "$P_APP" "$P_ENV" "$php" "https://$host" || log "migrate failed"
+    # the site is served all the same, and Studio shows why its database is not what the code wants
+    local warning=''
+    migrate_app "$P_USER" "$P_APP" "$P_ENV" "$php" "https://$host" || { warning="migrations failed${MIGRATE_WHY:+: $MIGRATE_WHY}"; log "$warning"; }
     release_app "$P_USER" "$P_APP" "$P_ENV" "$php" staging
     if [ "$STACK" = laravel ]; then
         run_as "$P_USER" "$P_APP" "$P_ENV" "php$php" artisan larapilot:settings-set --api-auth=YES >/dev/null 2>&1 || true
@@ -1213,8 +1259,8 @@ cmd_project_create() {
     # git as the owner: run by root on a repository another user owns, git refuses ("dubious ownership")
     local sha; sha=$(run_as "$P_USER" "$P_APP" "$P_ENV" git rev-parse HEAD)
     local dashboard; dashboard=$(app_dashboard "$P_USER" "$P_APP" "$P_ENV" "$php")
-    jq -n --arg t "$api_token" --arg s "$sha" --arg u "https://$host" --arg f "$STACK" --arg w "$WEB" --arg p "$WP_PASSWORD" --argjson d "$dashboard" \
-        '{ok:true, sha:$s, site_url:$u, framework:$f, public_dir:$w, has_dashboard:$d} + (if $t == "" then {} else {larapilot_api_token:$t} end) + (if $p == "" then {} else {admin_user:"studio", admin_password:$p} end)'
+    jq -n --arg t "$api_token" --arg s "$sha" --arg u "https://$host" --arg f "$STACK" --arg w "$WEB" --arg p "$WP_PASSWORD" --arg m "$warning" --argjson d "$dashboard" \
+        '{ok:true, sha:$s, site_url:$u, framework:$f, public_dir:$w, has_dashboard:$d} + (if $m == "" then {} else {warning:$m} end) + (if $t == "" then {} else {larapilot_api_token:$t} end) + (if $p == "" then {} else {admin_user:"studio", admin_password:$p} end)'
 }
 
 # site_mode — how the site is built (see build): toolkit dashboards need dev dependencies on the site
@@ -1441,11 +1487,21 @@ cmd_project_bootstrap() {
     local repo branch php token name email
     repo=$(require_field repo_url); branch=$(require_field branch); php=$(require_field php_version); token=$(require_field git_token)
     name=$(field git_name); email=$(field git_email); valid_php "$php"; valid_branch "$branch"
-    local provider; provider=$(field git_provider)
+    local provider sha; provider=$(field git_provider)
 
     id "$P_USER" >/dev/null 2>&1 || useradd --system --create-home --home-dir "$P_HOME" --shell /usr/sbin/nologin "$P_USER"
     mkdir -p "$P_HOME"; chown "$P_USER:$P_USER" "$P_HOME"; chmod 751 "$P_HOME"
     : > "$P_ENV"; write_git_env "$P_ENV"; chown "root:$P_USER" "$P_ENV"; chmod 640 "$P_ENV"
+
+    # an earlier attempt pushed and was stopped before it answered, or somebody has pushed since: the repository
+    # has its code, and nothing is written over it
+    sha=$(remote_head "$P_USER" "$P_HOME" "$P_ENV" "$repo" "$branch")
+    if [ -n "$sha" ]; then
+        log "$repo already has the branch $branch: nothing to fill"
+        rm -rf "${P_HOME:?}/bootstrap"
+        jq -n --arg s "$sha" '{ok:true, sha:$s}'
+        return 0
+    fi
 
     local tmp="$P_HOME/bootstrap"
     rm -rf "${P_HOME:?}/bootstrap"; mkdir -p "$tmp"; chown "$P_USER:$P_USER" "$tmp"
@@ -1471,7 +1527,7 @@ cmd_project_bootstrap() {
         run_as "$P_USER" "$tmp/app" "$P_ENV" git push -q origin main 2>/dev/null || true
     fi
     run_as "$P_USER" "$tmp/app" "$P_ENV" git remote set-url origin "$repo"
-    local sha; sha=$(run_as "$P_USER" "$tmp/app" "$P_ENV" git rev-parse HEAD)
+    sha=$(run_as "$P_USER" "$tmp/app" "$P_ENV" git rev-parse HEAD)
     rm -rf "${P_HOME:?}/bootstrap"
 
     jq -n --arg s "$sha" '{ok:true, sha:$s}'
@@ -1485,13 +1541,8 @@ cmd_project_deploy() {
     write_git_env "$P_ENV"
 
     log "deploying $slug @ $branch"
-    # fetched with the user in the URL (see git_https_with_user); origin keeps its plain address
-    local origin err
-    origin=$(run_as "$P_USER" "$P_APP" "$P_ENV" git remote get-url origin | sed 's#^https://[^@/]*@#https://#')
-    err=$(run_as "$P_USER" "$P_APP" "$P_ENV" git fetch -q --prune "$(git_https_with_user "$origin")" "+refs/heads/$branch:refs/remotes/origin/$branch" 2>&1) \
-        || fail "git fetch of $branch failed: $(printf '%s' "$err" | grep -m1 -E 'fatal|remote:|error' | cut -c1-160 || true)"
-    run_as "$P_USER" "$P_APP" "$P_ENV" git remote set-url origin "$origin"
-    run_as "$P_USER" "$P_APP" "$P_ENV" git reset -q --hard "origin/$branch"
+    local origin; origin=$(run_as "$P_USER" "$P_APP" "$P_ENV" git remote get-url origin | sed 's#^https://[^@/]*@#https://#')
+    site_checkout "$origin" "$branch"
     app_stack "$P_APP"
     local host engine url; host=$(field site_host); engine=$(field db_engine)
     if [ -n "$host" ] && [ -n "$engine" ]; then valid_host "$host"; valid_engine "$engine"; settle_site_env "$host" "$engine"; fi
@@ -1505,7 +1556,7 @@ cmd_project_deploy() {
     fi
     build "$P_USER" "$P_APP" "$P_ENV" "$php" "$(site_mode)"
     grant_web "$P_APP"
-    migrate_app "$P_USER" "$P_APP" "$P_ENV" "$php" "$url" || fail "migrations failed: the previous release is still running"
+    migrate_app "$P_USER" "$P_APP" "$P_ENV" "$php" "$url" || fail "migrations failed, the previous release is still running${MIGRATE_WHY:+: $MIGRATE_WHY}"
     release_app "$P_USER" "$P_APP" "$P_ENV" "$php" staging
     [ "$STACK" != laravel ] || run_as "$P_USER" "$P_APP" "$P_ENV" "php$php" artisan optimize --quiet || true
     # a push may bring a Messenger transport or a schedule, or take one away: the workers follow the code
@@ -2255,6 +2306,10 @@ cmd_workspace_create() {
     if [ ! -d "$W_DIR/.git" ]; then
         log "cloning $repo @ $branch for $handle"
         clone_repo "$W_USER" "$WORKSPACES/$handle" "$W_ENV" "$repo" "$branch" "$W_DIR"
+    elif workspace_checkout "$repo" "$branch"; then
+        log "an earlier attempt left its clone: updated to $repo @ $branch"
+    else
+        log "the clone of an earlier attempt has changes of its own: left as it is"
     fi
     chmod 751 "$W_DIR"
     [ -n "$name" ] && run_as "$W_USER" "$W_DIR" "$W_ENV" git config user.name "$name"

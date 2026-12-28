@@ -194,7 +194,7 @@
                                 <flux:checkbox wire:model="reverb" :label="__('Reverb websockets')" :description="__('php artisan reverb:start on a loopback port, proxied under /app of the host. Needs laravel/reverb.')" />
                                 <flux:checkbox wire:model="pulse" :label="__('Pulse server metrics')" :description="__('php artisan pulse:check, so the Pulse dashboard shows CPU, memory and disk. Needs laravel/pulse.')" />
                             @elseif ($stack === \App\Enums\Framework::Symfony)
-                                <flux:checkbox wire:model="scheduler" :label="__('Scheduler')" :description="__('A messenger:consume worker for each schedule of the app (#[AsSchedule], symfony/scheduler; the first is scheduler_default). On by default; an app with no schedule has none.')" />
+                                <flux:checkbox wire:model="scheduler" :label="__('Scheduler')" :description="__('A messenger:consume worker for each schedule of the app (#[AsSchedule] of symfony/scheduler), such as scheduler_default. On by default; an app with no schedule has none.')" />
                                 <flux:input wire:model="queues" :label="__('Messenger transports')" :description="__('One messenger:consume worker per transport of config/packages/messenger.yaml, comma separated: default is the async one of Symfony\'s recipe. A transport the app does not have gets no worker.')" placeholder="async, mail" />
                             @elseif ($stack === \App\Enums\Framework::WordPress)
                                 <flux:checkbox wire:model="scheduler" :label="__('WP-Cron on time')" :description="__('wp cron event run --due-now every minute, from cron. Off, WordPress looks at each visit whether something is due.')" />

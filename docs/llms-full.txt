@@ -3644,13 +3644,16 @@ The project site
 <key>.<domain> is the deploy branch, running on the same server. It is the project's staging, its dashboard and the source of every workspace's data.
 
  Creation. When the project is saved, the helper creates a Linux user, clones the deploy branch
- with the account that deploys it (a service account or an administrator's token), creates the database, writes the .env with APP_ENV=staging
- and a fresh LARAPILOT_API_TOKEN, runs Composer (dev dependencies included: the site is a staging
- environment, and Larapilot and Boost are dev dependencies whose dashboard and API it serves; a site that is not Laravel's gets none), npm, migrations, a
- PHP-FPM pool, a Caddy host and a queue worker. Studio registers a push webhook on the repository.
+ with the account that deploys it (a service account or an administrator's token), creates the database, writes the settings (on Laravel the .env with APP_ENV=staging
+ and a fresh LARAPILOT_API_TOKEN), runs Composer (dev dependencies included: the site is a staging
+ environment, and Larapilot and Boost are dev dependencies whose dashboard and API it serves; a Symfony site gets them too, for Partitura; any other site gets none), npm, migrations, a
+ PHP-FPM pool, a Caddy host and a queue worker. Studio registers a push webhook on the repository. When something
+ fails, the reason is under the project in Administration → Projects: correct it, push, and
+ Deploy tries again on what the repository has now. Migrations alone do not stop it: the site is online,
+ with their error under the project.
 
  Every push to the deploy branch reaches /api/git/webhook/<key> with the
- project's secret: an HMAC signature from GitHub and Bitbucket, the secret token in a header from GitLab and Azure
+ project's secret: an HMAC signature from GitHub, Bitbucket and Hub, the secret token in a header from GitLab and Azure
  DevOps. Studio queues a deploy: fetch, reset to the branch, build, migrate, restart the worker.
  Deploy in Administration → Projects does the same by hand.
 

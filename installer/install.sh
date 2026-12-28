@@ -280,8 +280,8 @@ ADMIN_PASSWORD=$(generate_password)
 note "The password of this account is generated: the summary below shows it, save it."
 
 say "4/6 · The git provider"
-note "Studio works with ONE git provider, chosen now: every project is a repository there and"
-note "every person connects a token for it:"
+note "The host of your first token. It ties Studio to nothing: everyone adds accounts on any of them later,"
+note "and a project may live on any:"
 note "  1) GitHub      2) GitLab (gitlab.com or self-managed)      3) Bitbucket Cloud      4) Azure DevOps"
 # Hub came with 2.7.0: a build before it would not know what to do with the choice
 if release_has 2.7.0; then
@@ -313,7 +313,7 @@ if [ "$GIT_PROVIDER" = gitlab ]; then
     [ "$API_BASE" = "https://gitlab.com" ] || GIT_URL=$API_BASE
 fi
 if [ "$GIT_PROVIDER" = azure ]; then
-    note "One Studio works with one Azure DevOps organization: https://dev.azure.com/<organization>"
+    note "The organization this token belongs to: https://dev.azure.com/<organization>"
     while :; do
         ask GIT_ORG "Organization"
         GIT_ORG=${GIT_ORG#https://dev.azure.com/}; GIT_ORG=${GIT_ORG%%/*}
@@ -335,7 +335,7 @@ fi
 
 say "5/6 · Your $GIT_LABEL token"
 note "Studio clones and deploys project sites with the administrator's token, and creates"
-note "new repositories with it; every person later adds their own in Settings → Connections."
+note "new repositories with it; every person later adds their own in Settings → Accounts."
 token_help
 GIT_LOGIN=""
 while :; do

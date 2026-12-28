@@ -163,12 +163,15 @@ return [
 <p><code>&lt;key&gt;.&lt;domain&gt;</code> is the deploy branch, running on the same server. It is the project's staging, its dashboard and the source of every workspace's data.</p>
 <ol class="numbered">
   <li><strong>Creation.</strong> When the project is saved, the helper creates a Linux user, clones the deploy branch
-    with the account that deploys it (a service account or an administrator's token), creates the database, writes the <code>.env</code> with <code>APP_ENV=staging</code>
-    and a fresh <code>LARAPILOT_API_TOKEN</code>, runs Composer (dev dependencies included: the site is a staging
-    environment, and Larapilot and Boost are dev dependencies whose dashboard and API it serves; a site that is not Laravel's gets none), npm, migrations, a
-    PHP-FPM pool, a Caddy host and a queue worker. Studio registers a push webhook on the repository.</li>
+    with the account that deploys it (a service account or an administrator's token), creates the database, writes the settings (on Laravel the <code>.env</code> with <code>APP_ENV=staging</code>
+    and a fresh <code>LARAPILOT_API_TOKEN</code>), runs Composer (dev dependencies included: the site is a staging
+    environment, and Larapilot and Boost are dev dependencies whose dashboard and API it serves; a Symfony site gets them too, for Partitura; any other site gets none), npm, migrations, a
+    PHP-FPM pool, a Caddy host and a queue worker. Studio registers a push webhook on the repository. When something
+    fails, the reason is under the project in <em>Administration → Projects</em>: correct it, push, and
+    <em>Deploy</em> tries again on what the repository has now. Migrations alone do not stop it: the site is online,
+    with their error under the project.</li>
   <li><strong>Every push to the deploy branch</strong> reaches <code>/api/git/webhook/&lt;key&gt;</code> with the
-    project's secret: an HMAC signature from GitHub and Bitbucket, the secret token in a header from GitLab and Azure
+    project's secret: an HMAC signature from GitHub, Bitbucket and Hub, the secret token in a header from GitLab and Azure
     DevOps. Studio queues a deploy: fetch, reset to the branch, build, migrate, restart the worker.
     <em>Deploy</em> in <em>Administration → Projects</em> does the same by hand.</li>
   <li><strong>The dashboard</strong>, <code>/larapilot</code> on a Laravel project with Larapilot and <code>/partitura</code>

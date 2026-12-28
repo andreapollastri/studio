@@ -66,6 +66,8 @@ final class ProjectSites
                     'larapilot_api_token' => $result['larapilot_api_token'] ?? $project->larapilot_api_token,
                     'deployed_sha' => $result['sha'] ?? null,
                     'deployed_at' => now(),
+                    // online, but not as its code wants it: the migrations failed
+                    'last_error' => isset($result['warning']) ? Str::limit(__('The site is online, but :problem', ['problem' => (string) $result['warning']]), 1000) : null,
                 ])->save();
             }
 
