@@ -1139,7 +1139,7 @@ class SidePane extends Component
             'canUseRemoteDb' => $this->dbMounted && $this->canUseRemoteDb(),
             'dbOpen' => $this->dbMounted ? $this->openDatabase() : null,
             'hasWorkspace' => auth()->user()->can('chat', $this->workspace->project),
-            'shortcuts' => (array) config('studio.terminal', []),
+            'shortcuts' => $this->workspace->project->framework->terminalShortcuts(),
             // Without a running workspace the staging site is the next best thing to look at.
             'previewUrl' => $this->workspace->isRunning() ? null : ($this->workspace->project->isOnline() ? $this->workspace->project->siteUrl() : null),
             // a sandboxed conversation looks at its own preview

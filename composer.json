@@ -2,12 +2,14 @@
     "$schema": "https://getcomposer.org/schema.json",
     "name": "andreapollastri/studio",
     "type": "project",
-    "description": "One Ubuntu server, one script: a human interface over Laravel workspaces, each with the person's own Claude Code and the Larapilot skills of the project.",
+    "description": "One Ubuntu server, one script: a human interface over Laravel and Symfony workspaces, each with the person's own Claude Code and the Larapilot or Partitura skills of the project.",
     "keywords": [
         "laravel",
         "livewire",
         "claude-code",
-        "larapilot"
+        "larapilot",
+        "symfony",
+        "partitura"
     ],
     "license": "MIT",
     "require": {

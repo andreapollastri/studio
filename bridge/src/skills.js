@@ -4,7 +4,7 @@ import { join, relative } from 'node:path';
 /**
  * What a slash command in the chat can start, as Claude Code finds it: the
  * repository's skills (Larapilot keeps them in `.larapilot/skills/<name>/SKILL.md`,
- * Claude Code reads the mirror in `.claude/skills`) and commands
+ * Partitura in `.partitura/skills`, Claude Code reads the mirror in `.claude/skills`) and commands
  * (`.claude/commands/**.md`, a folder making `folder:name`), the mirrors the other
  * agents read (`.agents/skills`, `.codex/skills`), then the person's own in their
  * Claude folder. The repository's win on the same name.
@@ -41,6 +41,7 @@ export async function listSkills(workspaceDir, { claudeDir = null } = {}) {
 function repositoryRoots(workspaceDir) {
   return [
     { dir: join(workspaceDir, '.larapilot', 'skills'), source: '.larapilot/skills', kind: 'skill' },
+    { dir: join(workspaceDir, '.partitura', 'skills'), source: '.partitura/skills', kind: 'skill' },
     { dir: join(workspaceDir, '.claude', 'skills'), source: '.claude/skills', kind: 'skill' },
     { dir: join(workspaceDir, '.claude', 'commands'), source: '.claude/commands', kind: 'command' },
     { dir: join(workspaceDir, '.agents', 'skills'), source: '.agents/skills', kind: 'skill' },

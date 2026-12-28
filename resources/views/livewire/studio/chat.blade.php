@@ -457,9 +457,9 @@
                             <div x-show="! loading && problem === '' && shown.length === 0" class="px-3 py-2 text-xs text-zinc-500">
                                 <span x-show="(found ?? []).length > 0" x-text="@js(__('Nothing starts with')) + ' /' + query"></span>
                                 <span x-show="(found ?? []).length === 0">{{ match (true) {
-                                    $conversation->runsOn() === \App\Agents\Agent::Cursor => __('No skills or commands found in the workspace (.cursor/skills, .claude/skills, .larapilot/skills) or in your agent folders.'),
-                                    $conversation->runsOn()->onCodex() => __('No skills found in the workspace (.agents/skills, .codex/skills, .claude/skills, .larapilot/skills).'),
-                                    default => __('No skills or commands found in the workspace (.claude/skills, .larapilot/skills, .claude/commands) or in your Claude folder (~/.claude/skills, ~/.claude/commands).'),
+                                    $conversation->runsOn() === \App\Agents\Agent::Cursor => __('No skills or commands found in the workspace (.cursor/skills, .claude/skills, :toolkit) or in your agent folders.', ['toolkit' => $toolkitSkills]),
+                                    $conversation->runsOn()->onCodex() => __('No skills found in the workspace (.agents/skills, .codex/skills, .claude/skills, :toolkit).', ['toolkit' => $toolkitSkills]),
+                                    default => __('No skills or commands found in the workspace (.claude/skills, :toolkit, .claude/commands) or in your Claude folder (~/.claude/skills, ~/.claude/commands).', ['toolkit' => $toolkitSkills]),
                                 } }}</span>
                             </div>
                             <template x-for="(skill, i) in shown" :key="skill.name">

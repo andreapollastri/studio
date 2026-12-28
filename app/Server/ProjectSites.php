@@ -2,6 +2,7 @@
 
 namespace App\Server;
 
+use App\Enums\Framework;
 use App\Enums\SiteStatus;
 use App\Enums\WorkspaceStatus;
 use App\Git\GitAccount;
@@ -35,11 +36,13 @@ final class ProjectSites
             } else {
                 if ($project->needsBootstrap()) {
                     // A repository Studio just created on the git provider: fill it with the latest
-                    // Laravel, Laravel Boost and Larapilot, push, then provision it like any other.
+                    // Laravel, Laravel Boost and Larapilot, or Symfony, Symfony AI Mate and Partitura,
+                    // push, then provision it like any other.
                     $this->admin->run('project-bootstrap', [$project->slug], [
                         'repo_url' => $project->repo_url,
                         'branch' => $project->default_branch,
                         'php_version' => $project->php_version,
+                        'framework' => $project->framework->value,
                         ...$this->gitInput($git),
                         // the first commit carries the identity of the account the repository was created with
                         'git_name' => $git->name(),
@@ -65,6 +68,7 @@ final class ProjectSites
                     'larapilot_api_token' => $result['larapilot_api_token'] ?? $project->larapilot_api_token,
                     'deployed_sha' => $result['sha'] ?? null,
                     'deployed_at' => now(),
+                    ...$this->recognised($project, $result),
                 ])->save();
             }
 
@@ -100,16 +104,34 @@ final class ProjectSites
                 'branch' => $project->default_branch,
                 'php_version' => $project->php_version,
                 ...$this->gitInput($git),
+                // the workers of a Symfony site are the transports and the schedules of the code just deployed
+                ...$project->serviceInput(),
             ]);
 
             $project->forceFill([
                 'site_status' => SiteStatus::Ready,
                 'deployed_sha' => $result['sha'] ?? $project->deployed_sha,
                 'deployed_at' => now(),
+                ...$this->recognised($project, $result),
             ])->save();
         } catch (ServerException|RuntimeException $e) {
             $project->forceFill(['site_status' => SiteStatus::Failed, 'last_error' => Str::limit($this->explain($e), 1000)])->save();
         }
+    }
+
+    /**
+     * What the helper found in the repository: its framework, and whether the site serves the
+     * toolkit's dashboard.
+     *
+     * @param  array<string, mixed>  $result
+     * @return array{framework: Framework, has_dashboard: bool}
+     */
+    private function recognised(Project $project, array $result): array
+    {
+        return [
+            'framework' => Framework::tryFrom((string) ($result['framework'] ?? '')) ?? $project->framework,
+            'has_dashboard' => (bool) ($result['dashboard'] ?? $project->has_dashboard),
+        ];
     }
 
     /** Apply the project settings to the site and to every workspace of the project on the server. */
@@ -233,7 +255,7 @@ final class ProjectSites
 
     /**
      * How the helper reaches the repository: the token, the user name git sends
-     * with it, and the Larapilot setting that turns the forge integration on.
+     * with it, and the setting of Larapilot or Partitura that turns the forge integration on.
      *
      * @return array<string, string>
      */

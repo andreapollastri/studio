@@ -193,6 +193,10 @@ printf 'APP_URL=https://studio.dev.example.test\nSTUDIO_DOMAIN=dev.example.test\
 render_tpl "$S/etc/templates/Caddyfile.tpl" "$S/caddy/Caddyfile" DOMAIN=dev.example.test DASHBOARD_HOST=studio.dev.example.test ACME_EMAIL=ops@example.test STUDIO_DIR="$S/opt/current"
 printf '@prj_shop host shop.dev.example.test\nhandle @prj_shop {\n    root * %s/public\n}\n' "$S/site" > "$S/caddy/sites/prj-shop.caddy"
 printf 'APP_URL=https://shop.dev.example.test\n' > "$S/site/.env"
+# a Symfony site: .env is the repository's, the machine's settings are in .env.local and .env.<environment>.local
+mkdir -p "$S/sf/bin"; : > "$S/sf/bin/console"
+printf '@prj_sf host sf.dev.example.test\nhandle @prj_sf {\n    root * %s/public\n}\n' "$S/sf" > "$S/caddy/sites/prj-sf.caddy"
+printf 'DEFAULT_URI=https://sf.dev.example.test\n' | tee "$S/sf/.env" "$S/sf/.env.staging.local" > "$S/sf/.env.local"
 
 stand_in() { cat > "$BIN/$1"; chmod +x "$BIN/$1"; }
 stand_in id <<'SH'
@@ -272,7 +276,7 @@ studio_domain() {
         STUDIO_DOMAIN_BACKUPS="$S/backups" REAL_OPENSSL="$REAL_OPENSSL" CERT_PEM="$S/cert.pem" CERTIFIED="$S/certified" CERT_TRIES=2 CERT_RETRY_WAIT=0 \
         bash "$SCRIPT" "$@" 2>&1 < /dev/null) || RC=$?
 }
-snapshot() { cat "$S/etc/studio.env" "$S/opt/shared/.env" "$S/caddy/Caddyfile" "$S/caddy/sites/prj-shop.caddy" "$S/site/.env"; }
+snapshot() { cat "$S/etc/studio.env" "$S/opt/shared/.env" "$S/caddy/Caddyfile" "$S/caddy/sites/prj-shop.caddy" "$S/site/.env" "$S/caddy/sites/prj-sf.caddy" "$S/sf/.env" "$S/sf/.env.local" "$S/sf/.env.staging.local"; }
 asked() { grep -c -- "$1" "$CALLS" || true; }
 env_of() { env_get "$S/opt/shared/.env" "$1"; }
 order() { grep -n -m1 -- "$1" "$CALLS" | cut -d: -f1; }
@@ -320,6 +324,8 @@ studio_domain change agency.test --yes
 [ "$(env_of STUDIO_DOMAIN) $(env_of APP_URL) $(env_of STUDIO_DASHBOARD_HOST) $(env_of MAIL_FROM_ADDRESS)" = "agency.test https://panel.agency.test panel.agency.test studio@agency.test" ] || fail "Studio's .env after the change: $(cat "$S/opt/shared/.env")"
 [ "$(env_get "$S/etc/studio.env" DOMAIN)" = agency.test ] || fail "/etc/studio/studio.env after the change"
 grep -qx '@prj_shop host shop.agency.test' "$S/caddy/sites/prj-shop.caddy" && grep -qx 'APP_URL=https://shop.agency.test' "$S/site/.env" || fail "the site did not follow the domain"
+grep -qx '@prj_sf host sf.agency.test' "$S/caddy/sites/prj-sf.caddy" && grep -qx 'DEFAULT_URI=https://sf.agency.test' "$S/sf/.env.local" && grep -qx 'DEFAULT_URI=https://sf.agency.test' "$S/sf/.env.staging.local" || fail "the Symfony site did not follow the domain: $(head "$S"/sf/.env*)"
+grep -qx 'DEFAULT_URI=https://sf.dev.example.test' "$S/sf/.env" || fail "a Symfony app's .env is the repository's: it was written"
 grep -qx '    @studio host panel.agency.test' "$S/caddy/Caddyfile" || fail "the dashboard moved with a domain it is not under"
 grep -qx 'artisan studio:move-domain dev.example.test agency.test --no-interaction --no-ansi' "$CALLS" || fail "the database's hosts were not moved: $(grep move-domain "$CALLS")"
 [ "$(asked '--webhooks')" = 0 ] || fail "the webhooks were registered again for a dashboard that stayed: $(grep -- --webhooks "$CALLS")"

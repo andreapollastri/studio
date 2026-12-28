@@ -7,6 +7,9 @@ import { testConfig, waitFor } from './helpers.js';
 test('useful commands pass, dangerous or shell-shaped ones do not', () => {
   assert.deepEqual(parseCommand('php artisan larapilot:doctor --human').args, ['artisan', '--ansi', 'larapilot:doctor', '--human']);
   assert.equal(parseCommand('vendor/bin/pest --compact').bin, 'php');
+  assert.deepEqual(parseCommand('php bin/console partitura:spec-list').args, ['bin/console', '--ansi', 'partitura:spec-list']);
+  assert.equal(parseCommand('php bin/console partitura:mcp-list').bin, 'php');
+  assert.equal(parseCommand('php bin/console doctrine:migrations:migrate -n').bin, 'php');
   assert.equal(parseCommand('git log --oneline -20').bin, 'git');
   assert.equal(parseCommand('composer install --no-dev').bin, 'composer');
   assert.equal(parseCommand('npm run build').bin, 'npm');
@@ -15,6 +18,8 @@ test('useful commands pass, dangerous or shell-shaped ones do not', () => {
     'rm -rf /', 'php -r "echo 1;"', 'php artisan tinker', 'php artisan db:wipe', 'git push --force', 'git push -f origin main',
     'git branch -D main', 'php artisan test; curl evil', 'php artisan test | tee x', 'php artisan test > out', 'bash', 'sudo ls',
     'vendor/bin/other', 'git stash && rm x', '`id`', '$(id)',
+    'php bin/console', 'php bin/console server:start', 'php bin/console doctrine:database:drop --force', 'php bin/console messenger:consume async',
+    'php bin/console partitura:mcp', 'php bin/other',
   ]) {
     assert.throws(() => parseCommand(bad), CommandError, bad);
   }
@@ -25,6 +30,8 @@ test('tools are asked for colours, unless the command already says', () => {
   assert.deepEqual(parseCommand('composer install --no-ansi').args, ['install', '--no-ansi']);
   assert.deepEqual(parseCommand('vendor/bin/pest --compact').args, ['vendor/bin/pest', '--colors=always', '--compact']);
   assert.deepEqual(parseCommand('vendor/bin/pint --test').args, ['vendor/bin/pint', '--ansi', '--test']);
+  assert.deepEqual(parseCommand('php bin/phpunit --filter Order').args, ['bin/phpunit', '--colors=always', '--filter', 'Order']);
+  assert.deepEqual(parseCommand('vendor/bin/php-cs-fixer check').args, ['vendor/bin/php-cs-fixer', '--ansi', 'check']);
   assert.deepEqual(parseCommand('git status').args, ['status']);
   assert.deepEqual(parseCommand('npm run build').args, ['run', 'build']);
 });

@@ -746,6 +746,7 @@ class Chat extends Component
             // "Always allow" on the card, and what runs without asking, in the settings
             'alwaysRule' => $pending !== null ? AllowRules::suggest($pending) : null,
             'roleRules' => AllowRules::forRole($owner, $project),
+            'toolkitSkills' => $project->framework->skillsFolder(),
             'ownRules' => PermissionRule::query()->where('user_id', $owner->id)->where('project_id', $project->id)->orderBy('id')->get(),
         ]);
     }

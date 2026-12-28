@@ -61,10 +61,14 @@ case "$cmd" in
     printf '{"ok":true,"status":"%s"}\n' "${FAKE_STUDIO_ADMIN_STATUS:-running}" ;;
   project-bootstrap)
     printf '{"ok":true,"sha":"b00t5trap"}\n' ;;
-  project-create)
-    printf '{"ok":true,"larapilot_api_token":"lp-token-%s","sha":"abc1234"}\n' "$1" ;;
-  project-deploy)
-    printf '{"ok":true,"sha":"def5678"}\n' ;;
+  project-create|project-deploy)
+    # what the helper recognised in the repository: FAKE_FRAMEWORK laravel|symfony, FAKE_DASHBOARD true|false
+    facts=$(printf '"framework":"%s","environment":"%s","dashboard":%s' "${FAKE_FRAMEWORK:-laravel}" "$([ "${FAKE_DASHBOARD:-true}" = true ] && echo staging || echo prod)" "${FAKE_DASHBOARD:-true}")
+    if [ "$cmd" = project-create ]; then
+      printf '{"ok":true,"larapilot_api_token":"lp-token-%s","sha":"abc1234",%s}\n' "$1" "$facts"
+    else
+      printf '{"ok":true,"sha":"def5678",%s}\n' "$facts"
+    fi ;;
   project-delete)
     printf '{"ok":true}\n' ;;
   project-db)

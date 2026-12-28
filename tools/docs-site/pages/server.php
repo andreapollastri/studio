@@ -16,9 +16,9 @@ return [
   <table>
     <thead><tr><th>Command</th><th>Does</th></tr></thead>
     <tbody>
-      <tr><td><code>project-bootstrap &lt;key&gt;</code></td><td>For a repository Studio just created: the latest Laravel, Laravel Boost and Larapilot, installed, committed and pushed.</td></tr>
-      <tr><td><code>project-create &lt;key&gt;</code></td><td>Linux user, clone with the deploy token, database, <code>.env</code>, build with dev dependencies, migrations, PHP-FPM pool, Caddy host, the services of the project settings (cron, queue workers or Horizon, Reverb, Pulse) and the access check when the project has rules. Returns the Larapilot API token and the commit.</td></tr>
-      <tr><td><code>project-deploy &lt;key&gt;</code></td><td>Fetch, reset to the branch, build, migrate, restart the services. Returns the commit.</td></tr>
+      <tr><td><code>project-bootstrap &lt;key&gt;</code></td><td>For a repository Studio just created: the latest Laravel, Laravel Boost and Larapilot, or Symfony, Symfony AI Mate and Partitura, installed, committed and pushed.</td></tr>
+      <tr><td><code>project-create &lt;key&gt;</code></td><td>Linux user, clone with the deploy token, database, <code>.env</code>, build with dev dependencies, migrations, PHP-FPM pool, Caddy host, the services of the project settings (cron, queue workers or Horizon, Reverb, Pulse; Messenger workers on Symfony) and the access check when the project has rules. Returns the token of the Larapilot or Partitura API, the commit and what the repository is: Laravel or Symfony, the environment the site runs in, whether it serves the dashboard.</td></tr>
+      <tr><td><code>project-deploy &lt;key&gt;</code></td><td>Fetch, reset to the branch, build, migrate, restart the services. Returns the commit and, again, what the repository is.</td></tr>
       <tr><td><code>project-configure</code>, <code>workspace-configure</code></td><td>Apply changed project settings to the site or to one preview: services, cron, Caddy host and access check.</td></tr>
       <tr><td><code>project-delete &lt;key&gt;</code></td><td>Removes services, host, pool, database, user and files.</td></tr>
       <tr><td><code>workspace-create &lt;user&gt; &lt;key&gt;</code></td><td>Linux user <code>ws-&lt;user&gt;</code> if new, the env file with the person's tokens, clone with their token, database copied from the site, <code>.env</code>, build, custom skills registered, pool, Caddy host, the bridge as a systemd service.</td></tr>
@@ -50,7 +50,7 @@ return [
   <li><strong>Root</strong>: only <code>studio-admin</code>, through sudo, for named commands with validated arguments.
     Studio never runs shell commands of its own.</li>
   <li><strong>Secrets</strong>: git and Claude tokens, bridge and callback tokens, webhook secrets, MCP server headers
-    and the Larapilot API token are encrypted at rest with the app key. On the server, each person's tokens sit in a root-owned file
+    and the token of the Larapilot or Partitura API are encrypted at rest with the app key. On the server, each person's tokens sit in a root-owned file
     readable by their Linux user only, and git gets the token from the environment through an askpass helper, never
     from a file.</li>
   <li><strong>The agent</strong>: runs as <code>ws-&lt;user&gt;</code>; Unix permissions keep it out of other people's

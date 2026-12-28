@@ -10,7 +10,7 @@ Claude Code, Cursor, Codex, and Codex's harness on the server's own models (the 
   `error`, `raw`) and posts them to Studio in small batches.
 - Holds a permission question (`control_request` / `can_use_tool`) until Studio answers it.
 - Releases the process after an idle period; the next turn starts a new one with `--resume`.
-- Exposes the repository's custom skills (`.larapilot/skills`, `.claude/skills`) and the git state.
+- Exposes the repository's custom skills (`.larapilot/skills` or `.partitura/skills`, `.claude/skills`) and the git state.
 
 - **Codex and the Local model** (`src/codex.js`): one `codex exec --json` per turn, the prompt on its stdin,
   `resume <thread>` for the turns after the first. Its JSONL items become the same events (commands as `Bash`,

@@ -43,7 +43,7 @@ return [
 <?= code(<<<'TXT'
 composer setup && php artisan studio:make-admin
 composer run dev # server, queue, logs, vite · add: php artisan reverb:start
-cd ~/code/some-laravel-app && BRIDGE_TOKEN=local-bridge-token WORKSPACE_DIR=$PWD node ~/code/studio/bridge/bin/bridge.js
+cd ~/code/some-laravel-or-symfony-app && BRIDGE_TOKEN=local-bridge-token WORKSPACE_DIR=$PWD node ~/code/studio/bridge/bin/bridge.js
 TXT, 'bash', 'Terminal') ?>
 <p>The bridge drives the <code>claude</code> on your machine with your login. Create a project in Administration, add
   yourself, open it: with the <code>local</code> driver the workspace is running at once and the chat talks to that

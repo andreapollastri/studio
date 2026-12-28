@@ -208,6 +208,23 @@ test('a sandbox is a worktree on its own branch: create, change, commit, merge f
   await assert.rejects(sandboxes.state('c1'), /does not exist/);
 });
 
+test('a sandbox of a Symfony project gets the settings git does not have, and its committed .env from the branch', async () => {
+  const dir = await workspace();
+  await writeFile(join(dir, '.gitignore'), '.env.local\n.env.*.local\n');
+  await writeFile(join(dir, '.env'), 'APP_ENV=dev\n');
+  await git(dir, 'add', '-A');
+  await git(dir, 'commit', '-q', '-m', 'symfony');
+  await writeFile(join(dir, '.env'), 'APP_ENV=dev\nHALF=done\n');
+  await writeFile(join(dir, '.env.local'), 'DATABASE_URL=mine\n');
+  await writeFile(join(dir, '.env.test.local'), 'DATABASE_URL=tests\n');
+
+  const { path, files } = await new Sandboxes(dir).create('c2', { branch: 'studio/c2' });
+  assert.equal(files, 0);
+  assert.equal(readFileSync(join(path, '.env'), 'utf8'), 'APP_ENV=dev\n');
+  assert.equal(readFileSync(join(path, '.env.local'), 'utf8'), 'DATABASE_URL=mine\n');
+  assert.equal(readFileSync(join(path, '.env.test.local'), 'utf8'), 'DATABASE_URL=tests\n');
+});
+
 test('a sandboxed conversation runs Claude Code in its worktree and says so in its context', async () => {
   const dir = await workspace();
   const sandboxes = new Sandboxes(dir);

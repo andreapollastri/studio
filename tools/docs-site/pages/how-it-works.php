@@ -24,7 +24,7 @@ return [
 <?= shot('chat-changes', 'The Git tab showing the branch, modified files and the diff', ['caption' => '<strong>See the change.</strong> The <em>Git</em> tab reads the working tree of the workspace: branch, files, diff. Its <em>History</em> and <em>Branches</em> views show the commit graph; the <em>Files</em> tab opens the same files in an editor.']) ?>
 
 <p>When the story is reviewed and merged on the deploy branch, the git host calls Studio's webhook and the project site at
-  <code>shop-acme.&lt;domain&gt;</code> pulls, builds and migrates. Its Larapilot dashboard at <code>/larapilot</code>
+  <code>shop-acme.&lt;domain&gt;</code> pulls, builds and migrates. Its Larapilot dashboard at <code>/larapilot</code> (Partitura's at <code>/partitura</code>)
   shows the backlog as it is now, to the people of the project once they are logged in to Studio.</p>
 
 <h3>What happened underneath</h3>

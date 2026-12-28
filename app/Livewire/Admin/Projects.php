@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin;
 
+use App\Enums\Framework;
 use App\Enums\SiteStatus;
 use App\Enums\UserRole;
 use App\Git\GitAccount;
@@ -28,8 +29,8 @@ use RuntimeException;
 /**
  * Every project of the installation, for the administrators: create one (from a
  * repository on any git host, or a new repository with Laravel, Boost and
- * Larapilot in it), deploy its site, delete it. Its settings, members and roles
- * are on the project's own Settings page.
+ * Larapilot in it, or Symfony, AI Mate and Partitura), deploy its site, delete
+ * it. Its settings, members and roles are on the project's own Settings page.
  */
 #[Layout('layouts::app')]
 #[Title('Projects · Administration')]
@@ -57,8 +58,11 @@ class Projects extends Component
      */
     public string $git_account = '';
 
-    /** "existing" points at a repository; "new" creates one on the git host with Laravel, Boost and Larapilot in it. */
+    /** "existing" points at a repository; "new" creates one on the git host with the framework chosen and its toolkit in it. */
     public string $source = 'existing';
+
+    /** What a new repository is filled with: laravel (with Larapilot) or symfony (with Partitura). An existing one is recognised by the server. */
+    public string $framework = 'laravel';
 
     public string $new_owner = '';
 
@@ -174,6 +178,7 @@ class Projects extends Component
             'new_owner' => [Rule::requiredIf($creatingRepository && $git !== null && ! $git->hasPersonalNamespace()), 'nullable', 'string', 'max:200', Rule::in(['', ...array_column($this->owners, 'value')])],
             'new_name' => [Rule::requiredIf($creatingRepository), 'nullable', 'string', 'max:100', 'regex:/^[A-Za-z0-9_.-]+$/'],
             'default_branch' => ['required', 'string', 'max:200', 'regex:#^[A-Za-z0-9][A-Za-z0-9._/-]*$#', 'not_regex:#(\.\.|\.lock$)#'],
+            'framework' => [Rule::requiredIf($creatingRepository), Rule::enum(Framework::class)],
             'php_version' => ['required', Rule::in((array) config('studio.php_versions'))],
             'db_engine' => ['required', Rule::in(['mariadb', 'pgsql'])],
             'roles' => ['array'],
@@ -203,6 +208,7 @@ class Projects extends Component
             }
 
             $attributes['repo_url'] = $repo['clone_url'];
+            $attributes['framework'] = Framework::from($this->framework);
             $settings = ['bootstrap' => true, 'repository' => $repo['html_url']];
         }
 
@@ -221,7 +227,7 @@ class Projects extends Component
 
         Flux::modal('project-form')->close();
         Flux::toast(variant: 'success', text: $creatingRepository
-            ? __('Project :key created. Laravel, Boost and Larapilot are being installed and pushed; the site follows.', ['key' => $project->slug])
+            ? __('Project :key created. :stack are being installed and pushed; the site follows.', ['key' => $project->slug, 'stack' => $project->framework->stack()])
             : __('Project :key created. The site is being set up.', ['key' => $project->slug]));
 
         $this->resetForm();
@@ -272,7 +278,7 @@ class Projects extends Component
 
     private function resetForm(): void
     {
-        $this->reset(['name', 'repo_url', 'default_branch', 'db_engine', 'roles', 'source', 'new_owner', 'new_name', 'new_private', 'git_account', 'owners']);
+        $this->reset(['name', 'repo_url', 'default_branch', 'db_engine', 'roles', 'source', 'new_owner', 'new_name', 'new_private', 'framework', 'git_account', 'owners']);
         $this->php_version = self::defaultPhp();
         $this->resetValidation();
     }
@@ -288,6 +294,7 @@ class Projects extends Component
             'people' => User::query()->where('role', '!=', UserRole::Admin->value)->orderBy('name')->get(),
             'domain' => config('studio.domain'),
             'phpVersions' => (array) config('studio.php_versions'),
+            'newFramework' => Framework::tryFrom($this->framework) ?? Framework::Laravel,
             'gitAccounts' => $this->gitAccounts(),
             'git' => $git,
             'providerLabel' => $git?->label() ?? __('the git host'),

@@ -12,6 +12,7 @@ return [
 
 <h3>New in 2.6</h3>
 <div class="defs">
+  <dl><dt>Symfony, with Partitura</dt><dd>A project may be a Symfony app: Studio creates it or takes an existing one, recognises it from its files, and gives it what a Laravel project has, with <a href="https://partitura.web.ap.it/">Partitura</a>'s skills in the chat and its dashboard on the site. See <a href="/docs/projects/#setup-symfony">Symfony projects</a>.</dd></dl>
   <dl><dt>Local inference</dt><dd>Open models on the server itself, installed with Studio or from <em>Administration → Local inference</em>: an agent with no account anywhere, and nothing that leaves the machine. A list of coding models from a small VPS to a GPU server, each with the CPU, GPU and RAM it takes and how it would run on yours. See <a href="/docs/local-inference/">Local inference</a>.</dd></dl>
   <dl><dt>Local, directly</dt><dd>Not only for emergencies: with nothing connected the local model is simply your agent; with a provider connected it is one click away (<em>New → Conversation on the local model</em>, <em>Go local</em> under a chat), your default in <em>Settings → Accounts</em>, or the whole installation's with one switch.</dd></dl>
   <dl><dt>A model server elsewhere</dt><dd>The models on another machine: an address and a token in <em>Administration → Local inference</em>. A Studio on an ordinary VPS gets a GPU that way: the machine in the office, a rented server, a GPU by the hour. See <a href="/docs/local-inference/#local-remote">A model server elsewhere</a>.</dd></dl>

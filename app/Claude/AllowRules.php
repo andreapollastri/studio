@@ -15,9 +15,9 @@ use App\Models\User;
  */
 final class AllowRules
 {
-    /** Runners whose first words name the command: php artisan migrate, npm run build, composer install. */
+    /** Runners whose first words name the command: php artisan migrate, php bin/console debug:router, npm run build, composer install. */
     private const RUNNERS = [
-        'php artisan' => 3, 'npm run' => 3, 'pnpm run' => 3, 'yarn run' => 3, 'bun run' => 3,
+        'php artisan' => 3, 'php bin/console' => 3, 'bin/console' => 2, 'php bin/phpunit' => 2, 'npm run' => 3, 'pnpm run' => 3, 'yarn run' => 3, 'bun run' => 3,
         'composer' => 2, 'npm' => 2, 'pnpm' => 2, 'yarn' => 2, 'bun' => 2, 'npx' => 2, 'git' => 2,
     ];
 
@@ -72,7 +72,7 @@ final class AllowRules
 
         if ($take === null) {
             // a project's own binaries (vendor/bin/pest): the binary, any arguments; anything else exactly as asked
-            $take = preg_match('#^(\./)?(vendor/bin|node_modules/\.bin)/[\w.-]+$#', $words[0]) ? 1 : count($words);
+            $take = preg_match('#^(\./)?(vendor/bin|node_modules/\.bin)/[\w.-]+$|^(\./)?bin/phpunit$#', $words[0]) ? 1 : count($words);
         }
 
         return 'Bash('.implode(' ', array_slice($words, 0, $take)).':*)';

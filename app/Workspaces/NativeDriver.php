@@ -70,8 +70,10 @@ final class NativeDriver implements WorkspaceDriver
             return;
         }
 
-        // The helper rewrites the preview's Caddy host when it is missing: it needs Reverb's port.
+        // The helper rewrites the preview's Caddy host when it is missing: it needs Reverb's port;
+        // and the workers of a Symfony app, which follow its code: it needs their PHP.
         $this->transition($workspace, 'workspace-start', WorkspaceStatus::Running, [
+            'php_version' => $workspace->project->php_version,
             ...$workspace->serviceInput(),
         ]);
     }
@@ -201,7 +203,7 @@ final class NativeDriver implements WorkspaceDriver
         $git = Accounts::gitAccount($workspace->user, $workspace->project);
 
         return [
-            // the token, the user name git sends with it, what the agent's CLI and Larapilot read
+            // the token, the user name git sends with it, what the agent's CLI and Larapilot or Partitura read
             // (the helper clears the variables of any other host) and the identity commits carry
             ...($git?->workspaceInput() ?? ['git_token' => null, 'git_username' => 'x-access-token', 'git_env' => (object) []]),
             // Claude goes with every turn (the account of the project, see BridgeClient::sendTurn):

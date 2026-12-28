@@ -31,14 +31,19 @@ return [
     domain</a> that points here (<code>project-a.client.com</code>), <strong>public</strong> or <strong>not
     public</strong> for this project alone. Public, anybody opens it with no sign-in, from the addresses listed in
     <a href="#setup-settings-access">Who opens the hosts</a>; it runs with <code>APP_ENV=staging</code> and
-    <code>APP_DEBUG=false</code>, so <code>/larapilot</code> asks for a Larapilot user of its own. Not public, the
+    <code>APP_DEBUG=false</code>, so <code>/larapilot</code> asks for a Larapilot user of its own (<code>/partitura</code>
+    for a Partitura one). Not public, the
     browser asks for the email and password of a Studio account on the project (basic authentication): no Studio page
     on the client's domain.</dd></dl>
   <dl><dt>Scheduler</dt><dd>A cron line runs <code>php artisan schedule:run</code> every minute as the host's own
-    Linux user. On by default, for the site and for every preview.</dd></dl>
+    Linux user. On by default, for the site and for every preview. On Symfony there is no cron: each schedule of the app
+    (<code>#[AsSchedule]</code>) gets a <code>messenger:consume scheduler_&lt;name&gt;</code> worker.</dd></dl>
   <dl><dt>Queues</dt><dd>One <code>queue:work</code> worker per queue name, as a systemd unit that restarts on
     failure and on every deploy. <code>default</code> is on from the start; add <code>mail, exports</code> and
-    two more workers appear.</dd></dl>
+    two more workers appear. On Symfony each name is a Messenger transport of
+    <code>config/packages/messenger.yaml</code>, with a <code>messenger:consume</code> worker, and <code>default</code>
+    stands for <code>async</code>, the one of Symfony's recipe; a transport the app does not have gets no worker.
+    Horizon, Reverb and Pulse are Laravel's: a Symfony project does not show them.</dd></dl>
   <dl><dt>Horizon</dt><dd><code>php artisan horizon</code> in place of the plain workers: Horizon reads the
     queues from <code>config/horizon.php</code> and supervises them itself. The app must have
     <code>laravel/horizon</code>.</dd></dl>
@@ -52,13 +57,14 @@ return [
     the site and of every preview (the cached configuration is rebuilt), and <code>TZ</code> in the workspaces, so
     Claude and the terminal see the same clock from the next start of each workspace. Laravel reads it when
     <code>config/app.php</code> has <code>'timezone' =&gt; env('APP_TIMEZONE', 'UTC')</code>: projects Studio
-    creates have it, an existing repository needs that line.</dd></dl>
+    creates have it, an existing repository needs that line. For a Symfony project it is PHP's own
+    <code>date.timezone</code> on the site, the previews and their workers, with nothing to add to the app.</dd></dl>
   <dl><dt>HTTPS</dt><dd>Nothing to switch on: Caddy issues a certificate for every host the first time it is
     opened, the deploy site and each workspace preview alike (see <a href="/docs/server/">The server</a>).</dd></dl>
 </div>
 <h3 id="setup-settings-access">Who opens the hosts</h3>
 <?= shot('project-settings-access', 'The Who opens the hosts section: address lists for the site and for the previews, and branch overrides', ['caption' => '<strong>Settings → Who opens the hosts.</strong> The Studio login and the project, except the public address, open when public and behind the browser\'s sign-in when not; address lists narrow every one, per site, previews and branch.']) ?>
-<p>Every address of a project is behind the Studio login: the site, its <code>/larapilot</code> dashboard and API,
+<p>Every address of a project is behind the Studio login: the site, its <code>/larapilot</code> or <code>/partitura</code> dashboard and API,
   each workspace preview, any path. The visitor must be logged in to Studio and assigned to the project, in any
   role (developer, PM, client), or be an administrator; anyone else is sent to the Studio login page and comes back
   after it, and a logged-in person who is not on the project gets a 403. That is the default, and the right one: a
@@ -69,7 +75,8 @@ return [
 <ul>
   <li><strong>Public</strong>: the site opens there to anyone, with no sign-in, as a real public website, and never
     shows a debug page (<code>APP_ENV=staging</code>, <code>APP_DEBUG=false</code>). In staging Larapilot's
-    <code>/larapilot</code> asks for a Larapilot user of its own, so Studio adds nothing there.</li>
+    <code>/larapilot</code> asks for a Larapilot user of its own, and Partitura's <code>/partitura</code> for one of
+    Partitura's, so Studio adds nothing there.</li>
   <li><strong>Not public</strong>: the browser's own sign-in box (basic authentication) asks for the email and password
     of a Studio account that is on the project, or of an administrator: no Studio page ever shows on the client's
     domain. Five wrong tries a minute lock an account from an address, and every refusal goes to the security log,

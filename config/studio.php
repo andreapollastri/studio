@@ -242,7 +242,7 @@ return [
 
     /*
     | What runs without asking in every mode but "plan", per role, beyond Claude Code's own
-    | read-only commands (ls, cat, git status…): the everyday commands of a Laravel project
+    | read-only commands (ls, cat, git status…): the everyday commands of a Laravel or Symfony project
     | that change nothing outside the workspace. Each person adds their own with "Always
     | allow" on a permission card; Claude Code's rule syntax, Bash(prefix:*) for a prefix.
     */
@@ -251,6 +251,10 @@ return [
             'Bash(php artisan test:*)', 'Bash(php artisan dusk:*)', 'Bash(vendor/bin/pest:*)', 'Bash(vendor/bin/phpunit:*)',
             'Bash(vendor/bin/pint:*)', 'Bash(vendor/bin/phpstan:*)', 'Bash(vendor/bin/rector:*)',
             'Bash(php artisan route:list:*)', 'Bash(php artisan about:*)', 'Bash(php artisan optimize:clear:*)',
+            'Bash(php bin/phpunit:*)', 'Bash(bin/phpunit:*)', 'Bash(vendor/bin/php-cs-fixer:*)', 'Bash(vendor/bin/twig-cs-fixer:*)',
+            'Bash(php bin/console about:*)', 'Bash(php bin/console cache:clear:*)', 'Bash(php bin/console debug:router:*)',
+            'Bash(php bin/console debug:container:*)', 'Bash(php bin/console debug:autowiring:*)', 'Bash(php bin/console debug:config:*)',
+            'Bash(php bin/console lint:container:*)', 'Bash(php bin/console lint:twig:*)', 'Bash(php bin/console lint:yaml:*)',
             'Bash(composer install:*)', 'Bash(composer dump-autoload:*)', 'Bash(composer test:*)',
             'Bash(npm ci:*)', 'Bash(npm install:*)', 'Bash(npm run build:*)', 'Bash(npm run lint:*)', 'Bash(npm test:*)',
             'Bash(npm run test:*)', 'Bash(npx vitest:*)', 'Bash(npx playwright:*)', 'Bash(npx cypress:*)',
@@ -335,16 +339,26 @@ return [
     |--------------------------------------------------------------------------
     | Project terminal
     |--------------------------------------------------------------------------
-    | Shortcuts shown in the Terminal tab: each types its command into the
-    | workspace's shell and runs it, as if typed by hand.
+    | Shortcuts shown in the Terminal tab, by the framework of the project: each
+    | types its command into the workspace's shell and runs it, as if typed by hand.
     */
     'terminal' => [
-        ['label' => 'Backlog', 'command' => 'php artisan larapilot:spec-list'],
-        ['label' => 'Quality', 'command' => 'php artisan larapilot:quality'],
-        ['label' => 'Tests', 'command' => 'php artisan test --compact'],
-        ['label' => 'Migrate', 'command' => 'php artisan migrate --force'],
-        ['label' => 'Fresh + seed', 'command' => 'php artisan migrate:fresh --seed'],
-        ['label' => 'Optimize Clear', 'command' => 'php artisan optimize:clear'],
+        'laravel' => [
+            ['label' => 'Backlog', 'command' => 'php artisan larapilot:spec-list'],
+            ['label' => 'Quality', 'command' => 'php artisan larapilot:quality'],
+            ['label' => 'Tests', 'command' => 'php artisan test --compact'],
+            ['label' => 'Migrate', 'command' => 'php artisan migrate --force'],
+            ['label' => 'Fresh + seed', 'command' => 'php artisan migrate:fresh --seed'],
+            ['label' => 'Optimize Clear', 'command' => 'php artisan optimize:clear'],
+        ],
+        'symfony' => [
+            ['label' => 'Backlog', 'command' => 'php bin/console partitura:spec-list'],
+            ['label' => 'Quality', 'command' => 'php bin/console partitura:quality'],
+            ['label' => 'Tests', 'command' => 'php bin/phpunit'],
+            ['label' => 'Migrate', 'command' => 'php bin/console doctrine:migrations:migrate --no-interaction'],
+            ['label' => 'Routes', 'command' => 'php bin/console debug:router'],
+            ['label' => 'Cache Clear', 'command' => 'php bin/console cache:clear'],
+        ],
     ],
 
 ];

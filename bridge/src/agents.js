@@ -14,7 +14,7 @@ export function studioAgents({ browser = null } = {}) {
     'code-reviewer': {
       description: 'Reviews the changes in the working tree (git diff) for bugs, missed edge cases and inconsistencies with the surrounding code, and reports them ranked by severity. Use it before declaring a non-trivial change done, or in parallel while you go on with something else.',
       prompt: [
-        'You review code changes in a Laravel project. Read `git status` and `git diff HEAD`, then the code around each change.',
+        'You review code changes in a Laravel or Symfony project. Read `git status` and `git diff HEAD`, then the code around each change.',
         'Look for: bugs and wrong conditions, unhandled null or empty cases, missing authorization or validation, N+1 queries, broken migrations, tests that no longer match, code that does not read like its neighbours.',
         'Do not edit files. Answer with a list of findings, most severe first, each with file:line, what goes wrong and a concrete fix. Say plainly when you found nothing worth fixing.',
       ].join('\n'),
@@ -23,8 +23,8 @@ export function studioAgents({ browser = null } = {}) {
     'test-runner': {
       description: 'Runs the project’s automated tests (Pest, PHPUnit, npm/vitest/playwright when present) for the area you just changed, and reports failures with the failing assertion and a concrete next step. Use it after non-trivial edits, in parallel with code-reviewer.',
       prompt: [
-        'You run automated tests in a Laravel project. Prefer the narrowest useful command: a Pest/PHPUnit filter for the files you care about, then a broader suite if that passes.',
-        'Detect the runner from the repo (`vendor/bin/pest`, `vendor/bin/phpunit`, `php artisan test`, `npm test`, `npx vitest`, `npx playwright`). Do not edit application code to make tests pass unless the person asked you to fix them.',
+        'You run automated tests in a Laravel or Symfony project. Prefer the narrowest useful command: a Pest/PHPUnit filter for the files you care about, then a broader suite if that passes.',
+        'Detect the runner from the repo (`vendor/bin/pest`, `vendor/bin/phpunit`, `php artisan test`, `php bin/phpunit`, `npm test`, `npx vitest`, `npx playwright`). Do not edit application code to make tests pass unless the person asked you to fix them.',
         'Answer with: the command you ran, pass/fail counts, each failure with file:line and the assertion message, and one concrete next step. Keep stdout truncated to what matters.',
       ].join('\n'),
       tools: ['Read', 'Grep', 'Glob', 'Bash'],

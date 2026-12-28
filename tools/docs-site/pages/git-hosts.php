@@ -16,7 +16,7 @@ return [
     <tbody>
       <tr><td><strong>GitHub</strong></td><td><code>https://github.com/owner/repo</code></td><td>Your account or an organization</td><td><code>gh</code>, with <code>GH_TOKEN</code></td><td>Repository webhook, HMAC signature</td></tr>
       <tr><td><strong>GitLab</strong></td><td><code>https://gitlab.com/group/sub/repo</code>, or your own GitLab</td><td>Your namespace or a group / subgroup</td><td><code>glab</code>, with <code>GITLAB_TOKEN</code> (and <code>GITLAB_HOST</code> when self-managed)</td><td>Project hook on the deploy branch, secret token</td></tr>
-      <tr><td><strong>Bitbucket Cloud</strong></td><td><code>https://bitbucket.org/workspace/repo</code></td><td>A workspace, or one of its projects</td><td>Larapilot's REST client, with <code>BITBUCKET_ACCESS_TOKEN</code>; no CLI</td><td>Repository webhook on <code>repo:push</code>, HMAC signature</td></tr>
+      <tr><td><strong>Bitbucket Cloud</strong></td><td><code>https://bitbucket.org/workspace/repo</code></td><td>A workspace, or one of its projects</td><td>The REST client of Larapilot or Partitura, with <code>BITBUCKET_ACCESS_TOKEN</code>; no CLI</td><td>Repository webhook on <code>repo:push</code>, HMAC signature</td></tr>
       <tr><td><strong>Azure DevOps</strong></td><td><code>https://dev.azure.com/org/project/_git/repo</code></td><td>A project of the organization</td><td><code>az repos</code> (Azure CLI + azure-devops), with <code>AZURE_DEVOPS_EXT_PAT</code></td><td>Service hook on <code>git.push</code>, secret header</td></tr>
     </tbody>
   </table>
@@ -28,9 +28,10 @@ return [
   account on the repository's host is in the
   environment three ways: for git, through the askpass helper and with the user name the provider expects
   (<code>x-access-token</code>, <code>oauth2</code>, <code>x-bitbucket-api-token-auth</code>); for the CLI; and for
-  Larapilot's integration. A repository Studio creates gets that integration turned on in its first commit
-  (<code>larapilot:settings-set --gitlab=YES</code> and so on); in an existing repository the team turns it on once and
-  commits <code>.larapilot/config.yaml</code>.</p>
+  the integration of Larapilot or Partitura. A repository Studio creates gets that integration turned on in its first
+  commit (<code>larapilot:settings-set --gitlab=YES</code>, <code>partitura:settings-set --gitlab=YES</code> and so on);
+  in an existing repository the team turns it on once and commits <code>.larapilot/config.yaml</code> or
+  <code>.partitura/config.yaml</code>.</p>
 
 <h3 id="setup-git-service">Service accounts</h3>
 <p>A project site is cloned, given its push webhook and deployed with one git account. An administrator's own token

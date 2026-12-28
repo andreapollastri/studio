@@ -14,6 +14,9 @@
 #   - The bridges watch the local agent's model server while a turn waits for it: a model that
 #     does not get into memory is said in the chat, then ends the turn. New code in the bridges
 #     again, so this note changes the script again and they restart once more.
+#   - Symfony projects with Partitura: the bridges read the skills in .partitura/skills, know
+#     bin/console and bin/phpunit, and give a sandbox its .env.local. New code in the bridges
+#     again, so this note changes the script again and they restart once more.
 set -euo pipefail
 
 case "${1:-}" in

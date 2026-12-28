@@ -22,10 +22,10 @@
 </p>
 
 One Ubuntu server, one script, one wildcard DNS record. Studio is where an agency or a product team runs its
-Laravel projects. Administrators create them, put each person on them with a role *of that project* (the PM here,
+Laravel and Symfony projects. Administrators create them, put each person on them with a role *of that project* (the PM here,
 a developer there, the client elsewhere) and decide what every role sees and does. Each project is a hub: the
 conversation with **the person's own AI agent** (Claude Code, Cursor or Codex on their own account, or an open model
-that runs on the server itself), running in their workspace with the Larapilot skills of the project, which writes the story, plans it, implements it and opens the pull request; the live preview of that
+that runs on the server itself), running in their workspace with the skills of the project's toolkit ([Larapilot](https://larapilot.web.ap.it/) on Laravel, [Partitura](https://partitura.web.ap.it/) on Symfony), which writes the story, plans it, implements it and opens the pull request; the live preview of that
 branch, on the client's domain if they want; the repository on any git host; the servers, zones, apps and buckets attached
 to it; its passwords, files, SSH connections and backups. People read, decide and approve. Nothing to install on a
 laptop but a browser.
@@ -100,9 +100,10 @@ infrastructure connectors attached to it. Every project gets a key of its own (`
 both have an "API".
 
 **Any git host, everyone's own accounts.** Projects live on GitHub, GitLab (gitlab.com or self-managed),
-Bitbucket Cloud or Azure DevOps, the same remote forges Larapilot integrates with; all four are always there. A project
+Bitbucket Cloud or Azure DevOps, the same remote forges Larapilot and Partitura integrate with; all four are always there. A project
 is an existing repository, or one Studio creates on the spot with the latest Laravel, Laravel Boost and Larapilot,
-with Boost's skills, guidelines and MCP server published for Claude Code and for Cursor. A
+with Boost's skills, guidelines and MCP server published for Claude Code and for Cursor, or with the latest Symfony,
+Symfony AI Mate and Partitura. An existing repository is recognised from its files. A
 *service account* of the team (*Administration → Connectors → Git hosting*: a bot's token) or an administrator's own
 account creates or reads it, registers the webhook and deploys the site; a service account keeps deploying when an
 administrator leaves. People sign in with email and password (plus two-factor), then bring their own accounts, as many
@@ -522,6 +523,7 @@ What changed in each release: [CHANGELOG.md](CHANGELOG.md).
 | MCP servers per project: remote servers added in the project settings, by role, header stored encrypted, connection test; each chat gets them from the next message | done, tested |
 | Project settings: scheduler and queues on every host by default, extra queues, Horizon, Reverb, Pulse; every project host behind the Studio login and the project assignment (a per-host pass) the site's public address on a client's domain public per project, or behind the browser's sign-in (basic authentication with a Studio account; the credentials never reach the app); previews never public, narrowed by address lists per site, previews and branch | done in Studio and the helper, tested with stand-ins; the helper's services block exercised in a sandbox with systemctl stubbed; units, cron and Caddy `forward_auth` not yet run on a live server |
 | New project from scratch: repository created on the git provider, latest Laravel + Laravel Boost + Larapilot (with its forge integration on, and Boost's skills, guidelines and MCP server for Claude Code and Cursor) pushed by the server | done, tested with stand-ins for the provider and the helper |
+| Symfony projects with Partitura: recognised from the repository or created by Studio, `.env.local`, Doctrine migrations, AssetMapper, a Messenger worker per transport and per schedule, `staging` or `prod` for the site and `dev` for previews and sandboxes, Partitura's skills in the chat and its dashboard on the site | done, tested; the helper run end to end in a sandbox with real Symfony apps on MariaDB and PostgreSQL, systemctl stubbed; not yet run on a live server |
 | Bridge (Node, `bridge/`): drives `claude -p` stream-json, permissions, resume, skills, git | done, tested with a fake CLI |
 | Updater (`installer/studio-update`): stable and beta channels, force, system step, upgrade scripts, dump, migrate, switch, health check, rollback, signatures; nightly server update (`studio-update system`) | done, tested end to end in a sandbox with a real git repository and stubbed system commands (`tests/installer/`, 24 checks); the server update's apt run not yet on a live server |
 | Installer (`installer/install.sh`), system steps (`installer/lib/system.sh`) and helper (`installer/studio-admin`) | written for Ubuntu 24.04/26.04 and shellchecked, **not yet run on a live server** |
@@ -568,10 +570,10 @@ The SSH page needs the gateway: `cd ssh-gateway && npm install`, then
 `APP_KEY=… SSH_GATEWAY_REDEEM_URL=http://127.0.0.1:8000/api/ssh/redeem SSH_GATEWAY_ORIGIN= node bin/gateway.js`
 (the `APP_KEY` of Studio's `.env`), and `STUDIO_SSH_URL=ws://127.0.0.1:8082/ssh/ws` in `.env`.
 
-Then run the bridge inside any Laravel project with Larapilot on this machine:
+Then run the bridge inside any Laravel project with Larapilot, or Symfony project with Partitura, on this machine:
 
 ```bash
-BRIDGE_TOKEN=local-bridge-token WORKSPACE_DIR=/path/to/a-laravel-app node /path/to/studio/bridge/bin/bridge.js
+BRIDGE_TOKEN=local-bridge-token WORKSPACE_DIR=/path/to/the-app node /path/to/studio/bridge/bin/bridge.js
 ```
 
 `.env` carries `STUDIO_WORKSPACE_DRIVER=local` and the matching bridge address and token. Create a

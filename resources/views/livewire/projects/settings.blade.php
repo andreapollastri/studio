@@ -151,7 +151,9 @@
                                 @php($publicHost = (trim($site_label) !== '' ? strtolower(trim($site_label)).'.' : '').$siteChoice->name)
                                 <flux:switch wire:model.live="site_public" :label="$site_public ? __('Public at :host', ['host' => $publicHost]) : __('Not public at :host', ['host' => $publicHost])"
                                     :description="$site_public
-                                        ? __('Anybody opens :host, with no sign-in, only from the addresses listed in Who opens the hosts (empty: from anywhere). It runs with APP_ENV=staging and APP_DEBUG=false, so /larapilot asks for a Larapilot user of its own.', ['host' => $publicHost])
+                                        ? ($laravel
+                                            ? __('Anybody opens :host, with no sign-in, only from the addresses listed in Who opens the hosts (empty: from anywhere). It runs with APP_ENV=staging and APP_DEBUG=false, so /larapilot asks for a Larapilot user of its own.', ['host' => $publicHost])
+                                            : __('Anybody opens :host, with no sign-in, only from the addresses listed in Who opens the hosts (empty: from anywhere). It runs without debug, with APP_ENV=staging, so /partitura asks for a Partitura user of its own, or with APP_ENV=prod where the repository has no staging environment, with no /partitura at all.', ['host' => $publicHost]))
                                         : __('The browser asks for the email and password of a Studio account that is on the project, or of an administrator (basic authentication): no Studio page on the client domain, and the password never reaches the app.')" />
                                 @if ($site_public !== $project->isPublished() || $publicHost !== $project->site_host)
                                     <flux:callout :variant="$site_public ? 'warning' : 'secondary'" :icon="$site_public ? 'globe-alt' : 'lock-closed'" :heading="$site_public ? __(':host will open to anyone.', ['host' => $publicHost]) : __(':host will ask for a Studio email and password.', ['host' => $publicHost])" :text="__('Saving applies it to the server. :team stays with the team, behind the Studio login.', ['team' => $project->defaultSiteHost()])" />
@@ -162,13 +164,20 @@
                             @endif
                         </div>
                         <div class="space-y-3">
-                            <flux:checkbox wire:model="scheduler" :label="__('Scheduler')" :description="__('php artisan schedule:run every minute, from cron. On by default.')" />
-                            <flux:input wire:model="queues" :label="__('Queues')" :description="__('One queue:work worker per name, comma separated. The default queue is always on.')" placeholder="default, mail, exports" :disabled="$horizon" />
-                            <flux:checkbox wire:model.live="horizon" :label="__('Horizon')" :description="__('php artisan horizon in place of the queue workers; the queues come from config/horizon.php. Needs laravel/horizon.')" />
-                            <flux:checkbox wire:model="reverb" :label="__('Reverb websockets')" :description="__('php artisan reverb:start on a loopback port, proxied under /app of the host. Needs laravel/reverb.')" />
-                            <flux:checkbox wire:model="pulse" :label="__('Pulse server metrics')" :description="__('php artisan pulse:check, so the Pulse dashboard shows CPU, memory and disk. Needs laravel/pulse.')" />
+                            @if ($laravel)
+                                <flux:checkbox wire:model="scheduler" :label="__('Scheduler')" :description="__('php artisan schedule:run every minute, from cron. On by default.')" />
+                                <flux:input wire:model="queues" :label="__('Queues')" :description="__('One queue:work worker per name, comma separated. The default queue is always on.')" placeholder="default, mail, exports" :disabled="$horizon" />
+                                <flux:checkbox wire:model.live="horizon" :label="__('Horizon')" :description="__('php artisan horizon in place of the queue workers; the queues come from config/horizon.php. Needs laravel/horizon.')" />
+                                <flux:checkbox wire:model="reverb" :label="__('Reverb websockets')" :description="__('php artisan reverb:start on a loopback port, proxied under /app of the host. Needs laravel/reverb.')" />
+                                <flux:checkbox wire:model="pulse" :label="__('Pulse server metrics')" :description="__('php artisan pulse:check, so the Pulse dashboard shows CPU, memory and disk. Needs laravel/pulse.')" />
+                            @else
+                                <flux:checkbox wire:model="scheduler" :label="__('Scheduler')" :description="__('A Messenger worker for each schedule of the app (#[AsSchedule], symfony/scheduler). On by default; an app with no schedule has none.')" />
+                                <flux:input wire:model="queues" :label="__('Queues')" :description="__('One messenger:consume worker per transport of config/packages/messenger.yaml, comma separated: default is the async one of Symfony\'s recipe. A transport the app does not have gets no worker.')" placeholder="async, mail, exports" />
+                            @endif
                         </div>
-                        <flux:select wire:model="timezone" :label="__('Project timezone')" :description="__('APP_TIMEZONE in the .env of the site and of every preview, TZ in the workspaces where Claude and the terminal run. Laravel reads it when config/app.php has env(\'APP_TIMEZONE\'), as projects created by Studio do.')">
+                        <flux:select wire:model="timezone" :label="__('Project timezone')" :description="$laravel
+                            ? __('APP_TIMEZONE in the .env of the site and of every preview, TZ in the workspaces where Claude and the terminal run. Laravel reads it when config/app.php has env(\'APP_TIMEZONE\'), as projects created by Studio do.')
+                            : __('PHP\'s date.timezone for the site, every preview and their workers, APP_TIMEZONE in their .env.local, TZ in the workspaces where Claude and the terminal run.')">
                             @foreach ($timezones as $zone)
                                 <flux:select.option value="{{ $zone }}">{{ str_replace('_', ' ', $zone) }}</flux:select.option>
                             @endforeach
@@ -178,7 +187,7 @@
                     @if ($tab === 'access')
                         <div>
                             <flux:heading size="lg">{{ __('Who opens the hosts') }}</flux:heading>
-                            <flux:text class="mt-1">{{ __('Every address of the project (the site, its /larapilot dashboard, every workspace preview) asks for a person logged in to Studio who is on the project, in any role, or an administrator, and the public address of the site (Server → Addresses): public, nobody signs in there; not public, the browser asks for a Studio email and password. An address list narrows every one of them, public or not: one IP or CIDR per line, and from anywhere else nobody gets in. HTTPS is automatic on every host, previews included.') }}</flux:text>
+                            <flux:text class="mt-1">{{ __('Every address of the project (the site, its :dashboard dashboard, every workspace preview) asks for a person logged in to Studio who is on the project, in any role, or an administrator, and the public address of the site (Server → Addresses): public, nobody signs in there; not public, the browser asks for a Studio email and password. An address list narrows every one of them, public or not: one IP or CIDR per line, and from anywhere else nobody gets in. HTTPS is automatic on every host, previews included.', ['dashboard' => $project->framework->dashboardPath()]) }}</flux:text>
                         </div>
                         <div class="grid gap-4 sm:grid-cols-2">
                             <flux:textarea wire:model="site_ips" :label="__('Site (deploy branch): only from')" :description="__('At the team address and at the public address, public or not. Empty: from anywhere.')" rows="3" placeholder="203.0.113.0/24" class="font-mono text-xs" />

@@ -40,7 +40,7 @@ TREE, 'How the pieces talk') ?>
   <div class="layer"><strong>App\Git\Providers</strong><p><code>GitHub</code>, <code>GitLab</code>,
     <code>Bitbucket</code>, <code>AzureDevOps</code> behind one <code>GitProvider</code>: who a token belongs to, where it
     may create repositories, the repository itself, the push webhook and how its deliveries are verified, the git user
-    name and the variables the agent's CLI and Larapilot read.</p></div>
+    name and the variables the agent's CLI, Larapilot and Partitura read.</p></div>
   <div class="layer"><strong>App\Models\ProjectMember</strong>, <strong>ProjectResource</strong><p>A person's
     role on a project (<code>User::roleIn</code> reads it, and says administrator for an administrator everywhere);
     a connector's row attached to a project, with the roles that see it, the roles that act on it and the actions
@@ -105,7 +105,7 @@ TREE, 'How the pieces talk') ?>
       <tr><td>DELETE</td><td><code>/conversations/{key}</code></td><td>stops its Claude Code and forgets it (a deleted conversation)</td></tr>
       <tr><td>POST</td><td><code>/conversations/{key}/permissions/{request_id}</code></td><td><code>{behavior: allow|deny, message?}</code></td></tr>
       <tr><td>POST</td><td><code>/conversations/{key}/interrupt</code></td><td>—</td></tr>
-      <tr><td>GET</td><td><code>/skills</code></td><td>custom skills from <code>.larapilot/skills</code> and <code>.claude/skills</code></td></tr>
+      <tr><td>GET</td><td><code>/skills</code></td><td>custom skills from <code>.larapilot/skills</code>, <code>.partitura/skills</code> and <code>.claude/skills</code></td></tr>
       <tr><td>POST</td><td><code>/models</code></td><td><code>{agent: claude|cursor, cursor_dir?, api_key?, claude_dir?}</code> → models for the chat picker (Cursor: <code>agent models</code>; Claude: Models API, gateway cache, or aliases)</td></tr>
       <tr><td>POST</td><td><code>/sandboxes</code></td><td><code>{name, branch, base?}</code> → 201: a git worktree of the workspace on a new branch</td></tr>
       <tr><td>GET, DELETE</td><td><code>/sandboxes/{name}</code></td><td>its branch and state; remove it (its Claude Code stopped first, <code>?branch=1</code> deletes the branch too)</td></tr>

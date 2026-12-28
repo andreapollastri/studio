@@ -16,7 +16,7 @@ use InvalidArgumentException;
 /**
  * The databases of the project's Db tab, as connections of Tools → Databases so the same
  * client opens them: Local is the person's workspace database (or its sandbox's), read
- * from the workspace's .env through the bridge; Develop is the project site's, which
+ * from the workspace's .env (.env.local in a Symfony project) through the bridge; Develop is the project site's, which
  * only the server helper knows; both are managed connections of that person, refreshed
  * on every open. Remote are the Databases connections tied to the project they may use.
  */
@@ -24,19 +24,21 @@ class PaneDatabases
 {
     public function __construct(private readonly StudioAdmin $admin) {}
 
-    /** The database of a workspace, as its .env says; throws PaneDatabaseException when it cannot be opened from here. */
+    /** The database of a workspace, as its environment file says; throws PaneDatabaseException when it cannot be opened from here. */
     public function workspace(Workspace $workspace, User $user, ?string $sandbox = null): DatabaseConnection
     {
+        $envFile = $workspace->project->framework->envFile();
+
         try {
-            $file = (new BridgeClient($workspace, $sandbox))->readFile('.env');
+            $file = (new BridgeClient($workspace, $sandbox))->readFile($envFile);
         } catch (BridgeException $e) {
-            throw new PaneDatabaseException(__('The workspace\'s .env could not be read: :reason', ['reason' => $e->getMessage()]), previous: $e);
+            throw new PaneDatabaseException(__('The workspace\'s :file could not be read: :reason', ['file' => $envFile, 'reason' => $e->getMessage()]), previous: $e);
         }
 
         try {
             $config = ConnectionString::parse((string) ($file['content'] ?? ''));
         } catch (InvalidArgumentException $e) {
-            throw new PaneDatabaseException(__('The workspace\'s .env names no database: :reason', ['reason' => $e->getMessage()]), previous: $e);
+            throw new PaneDatabaseException(__('The workspace\'s :file names no database: :reason', ['file' => $envFile, 'reason' => $e->getMessage()]), previous: $e);
         }
 
         $driver = Driver::from($config['driver']);

@@ -17,7 +17,7 @@ return [
   <li><strong>What persists</strong>: everything, it is a directory and a database on the server: the clone, the
     dependencies, the Claude login in the person's home.</li>
   <li><strong>What does not</strong>: work that is not pushed, if the workspace is deleted. Keep branches short and pull
-    requests small; the Larapilot loop wants that anyway.</li>
+    requests small; the loop of Larapilot and Partitura wants that anyway.</li>
   <li><strong>Memory</strong>: PHP-FPM pools are on demand and a stopped workspace costs nothing; the Claude Code
     process is released after ten idle minutes and resumed on the next message.</li>
   <li><strong>Sandboxes</strong> live next to the workspace, one per conversation that asked for one (see
@@ -25,7 +25,7 @@ return [
 </ul>
 
 <h2 id="work-clients">Clients</h2>
-<p>A client on a project sees it and its staging site as preview, with its Larapilot dashboard behind the same login, and what is shared with the project's clients in its <em>Access</em> and <em>Infrastructure</em> tabs: passwords, folders, servers. No chat, no workspace, no repository, terminal or files, no cost.</p>
+<p>A client on a project sees it and its staging site as preview, with its Larapilot or Partitura dashboard behind the same login, and what is shared with the project's clients in its <em>Access</em> and <em>Infrastructure</em> tabs: passwords, folders, servers. No chat, no workspace, no repository, terminal or files, no cost.</p>
 <p>It is the role for the person who pays: they follow what is in review and what shipped without opening another
   tool, and without an email thread. If a client should also talk to the project, give them the PM role on it in
   <a href="/docs/project-settings/#setup-members">Settings → Members &amp; roles</a>; from then on they have a workspace there and need a

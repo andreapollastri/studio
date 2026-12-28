@@ -137,7 +137,7 @@ foreach ($pages as $path => $page) {
 file_put_contents($out.'/sitemap.xml', "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n{$urls}</urlset>\n");
 file_put_contents($out.'/robots.txt', "User-agent: *\nAllow: /\n\nSitemap: ".SITE."/sitemap.xml\n");
 
-$llms = "# Studio\n\n> Studio is an open-source (MIT), self-hosted platform for teams that build Laravel apps with AI (andreapollastri/studio). One Ubuntu server, one install script, one wildcard DNS record: each person works in a workspace of their own with their own Claude Code (or Cursor), signed in with their own subscription or API key, and the Larapilot skills; administrators decide, project by project, who is PM, developer or client. Around the chat: live previews of every branch, a git client, a terminal, the repository on GitHub, GitLab, Bitbucket or Azure DevOps, connectors for AWS, DigitalOcean, Hetzner, Cloudflare, Cipi, Boogle, Hackly and Johnny, a database client, SSH, a password manager, a drive and backups. Version ".VERSION.".\n\n"
+$llms = "# Studio\n\n> Studio is an open-source (MIT), self-hosted platform for teams that build Laravel and Symfony apps with AI (andreapollastri/studio). One Ubuntu server, one install script, one wildcard DNS record: each person works in a workspace of their own with their own Claude Code (or Cursor), signed in with their own subscription or API key, and the skills of Larapilot (Laravel) or Partitura (Symfony); administrators decide, project by project, who is PM, developer or client. Around the chat: live previews of every branch, a git client, a terminal, the repository on GitHub, GitLab, Bitbucket or Azure DevOps, connectors for AWS, DigitalOcean, Hetzner, Cloudflare, Cipi, Boogle, Hackly and Johnny, a database client, SSH, a password manager, a drive and backups. Version ".VERSION.".\n\n"
     .'Install: `'.INSTALL.'` on a fresh Ubuntu 24.04 or 26.04 VPS. The whole documentation as one text file: '.SITE."/llms-full.txt\n";
 foreach (nav_sections() as $section => $paths) {
     $llms .= "\n## {$section}\n\n";
@@ -147,7 +147,7 @@ foreach (nav_sections() as $section => $paths) {
         }
     }
 }
-$llms .= "\n## Elsewhere\n\n- [Source and README](".REPO."): Studio on GitHub\n- [Changelog](".REPO."/blob/main/CHANGELOG.md)\n- [Larapilot](https://larapilot.web.ap.it/): the spec-driven workflow the agents follow\n- [Cipi](https://cipi.sh/): the servers Studio drives through the Cipi API\n";
+$llms .= "\n## Elsewhere\n\n- [Source and README](".REPO."): Studio on GitHub\n- [Changelog](".REPO."/blob/main/CHANGELOG.md)\n- [Larapilot](https://larapilot.web.ap.it/): the spec-driven workflow the agents follow on Laravel projects\n- [Partitura](https://partitura.web.ap.it/): the same workflow on Symfony projects\n- [Cipi](https://cipi.sh/): the servers Studio drives through the Cipi API\n";
 file_put_contents($out.'/llms.txt', $llms);
 file_put_contents($out.'/llms-full.txt', preg_replace('/[ \t]+$/m', '', '# Studio '.VERSION." — the documentation\n\nSource: ".SITE."/\n\n".implode("\n\n---\n\n", $full)."\n"));
 

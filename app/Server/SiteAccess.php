@@ -80,8 +80,8 @@ final class SiteAccess
      * team's addresses they come through Studio's login; on the public address ($basic) through
      * the browser's own sign-in, with the email and password of their Studio account, so the
      * client's domain never shows Studio. A public address the project made public ($public)
-     * lets anybody in: it runs with APP_ENV=staging, where Larapilot's /larapilot dashboard asks
-     * for a sign-in of its own. An address list narrows all of it: from anywhere else, nobody gets in.
+     * lets anybody in: it runs with APP_ENV=staging, where Larapilot's and Partitura's dashboards ask
+     * for a sign-in of their own (or as prod, where there is none). An address list narrows all of it: from anywhere else, nobody gets in.
      *
      * @param  'site'|'preview'  $kind
      * @return self::ALLOW|self::LOGIN|self::BASIC|self::FORBIDDEN

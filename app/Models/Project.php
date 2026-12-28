@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Audit\Audited;
+use App\Enums\Framework;
 use App\Enums\SiteStatus;
 use App\Enums\UserRole;
 use App\Git\GitAccount;
@@ -33,6 +34,8 @@ use Throwable;
  * @property string $repo_url
  * @property string $default_branch
  * @property string $php_version
+ * @property Framework $framework recognised from the repository by the server helper; chosen for a new one
+ * @property bool $has_dashboard the site serves the toolkit's dashboard (not a Symfony site that runs as prod)
  * @property string $db_engine
  * @property int|null $deploy_user_id
  * @property int|null $git_account_id the administrator's git account the repository was created or imported with
@@ -51,7 +54,7 @@ use Throwable;
  * @property-read ProjectMember|null $membership the person's membership, when read through User::projects()
  */
 #[Fillable([
-    'name', 'slug', 'site_host', 'site_domain_id', 'repo_url', 'default_branch', 'php_version', 'db_engine', 'deploy_user_id', 'git_account_id',
+    'name', 'slug', 'site_host', 'site_domain_id', 'repo_url', 'default_branch', 'php_version', 'framework', 'has_dashboard', 'db_engine', 'deploy_user_id', 'git_account_id',
     'site_status', 'larapilot_api_token', 'webhook_secret', 'webhook_id', 'deployed_sha', 'deployed_at', 'last_error', 'settings',
 ])]
 class Project extends Model
@@ -65,11 +68,14 @@ class Project extends Model
      */
     public function auditExcept(): array
     {
-        return ['deployed_sha', 'deployed_at', 'last_error', 'site_status', 'webhook_id', 'uuid'];
+        return ['deployed_sha', 'deployed_at', 'last_error', 'site_status', 'webhook_id', 'uuid', 'framework', 'has_dashboard'];
     }
 
     /** @use HasFactory<ProjectFactory> */
     use HasFactory;
+
+    /** @var array<string, mixed> as the columns' defaults: a project just created is read before it is loaded again */
+    protected $attributes = ['framework' => 'laravel', 'has_dashboard' => true];
 
     use HasPublicUuid;
 
@@ -81,6 +87,8 @@ class Project extends Model
         return [
             'settings' => 'array',
             'site_status' => SiteStatus::class,
+            'framework' => Framework::class,
+            'has_dashboard' => 'boolean',
             'larapilot_api_token' => 'encrypted',
             'webhook_secret' => 'encrypted',
             'deployed_at' => 'datetime',
@@ -294,9 +302,10 @@ class Project extends Model
         return $this->site_status === SiteStatus::Ready || $this->site_status === SiteStatus::Deploying;
     }
 
+    /** Larapilot's or Partitura's pages on the project's site; null while there is none to open. */
     public function dashboardUrl(): ?string
     {
-        return $this->isOnline() ? rtrim($this->siteUrl(), '/').'/larapilot' : null;
+        return $this->isOnline() && $this->has_dashboard ? rtrim($this->siteUrl(), '/').$this->framework->dashboardPath() : null;
     }
 
     /** `<handle>-<slug>--c<id>`: the preview of one sandboxed conversation, cut to fit a host label (63). */
@@ -339,6 +348,8 @@ class Project extends Model
      * Server features of this project's hosts: the scheduler (cron every
      * minute), one queue worker per queue (or Horizon in their place), Reverb,
      * Pulse. Each is applied to the project site and to every workspace preview.
+     * A Symfony project has the first two, as Messenger workers: its schedules, and
+     * its transports by name ("default" is `async`); the other three are Laravel's.
      *
      * @return array{scheduler: bool, queues: list<string>, reverb: bool, horizon: bool, pulse: bool}
      */
@@ -347,12 +358,14 @@ class Project extends Model
         $stored = (array) ($this->settings['features'] ?? []);
         $queues = array_values(array_unique(array_filter(array_map(fn ($q) => trim((string) $q), (array) ($stored['queues'] ?? self::FEATURE_DEFAULTS['queues'])), fn (string $q) => $q !== '')));
 
+        $laravel = $this->framework === Framework::Laravel;
+
         return [
             'scheduler' => (bool) ($stored['scheduler'] ?? self::FEATURE_DEFAULTS['scheduler']),
             'queues' => $queues === [] ? ['default'] : $queues,
-            'reverb' => (bool) ($stored['reverb'] ?? self::FEATURE_DEFAULTS['reverb']),
-            'horizon' => (bool) ($stored['horizon'] ?? self::FEATURE_DEFAULTS['horizon']),
-            'pulse' => (bool) ($stored['pulse'] ?? self::FEATURE_DEFAULTS['pulse']),
+            'reverb' => $laravel && ($stored['reverb'] ?? self::FEATURE_DEFAULTS['reverb']),
+            'horizon' => $laravel && ($stored['horizon'] ?? self::FEATURE_DEFAULTS['horizon']),
+            'pulse' => $laravel && ($stored['pulse'] ?? self::FEATURE_DEFAULTS['pulse']),
         ];
     }
 

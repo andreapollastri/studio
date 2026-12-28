@@ -2,7 +2,7 @@
     <div class="flex items-start justify-between gap-4 max-sm:flex-col max-sm:gap-3">
         <div>
             <flux:heading size="xl">{{ __('Projects') }}</flux:heading>
-            <flux:text class="mt-1">{{ __('A project is a repository with Larapilot, on any git host. Its deploy branch runs at :host; every member gets a workspace and a preview of their own, and works with their own accounts. Who is on it, with which role, and what they see of the infrastructure is set in its Settings.', ['host' => '<key>.'.$domain]) }}</flux:text>
+            <flux:text class="mt-1">{{ __('A project is a repository, Laravel with Larapilot or Symfony with Partitura, on any git host. Its deploy branch runs at :host; every member gets a workspace and a preview of their own, and works with their own accounts. Who is on it, with which role, and what they see of the infrastructure is set in its Settings.', ['host' => '<key>.'.$domain]) }}</flux:text>
         </div>
         <flux:button icon="plus" variant="primary" wire:click="create">{{ __('New project') }}</flux:button>
     </div>
@@ -40,7 +40,7 @@
                         <td class="max-w-xs px-4 py-2 text-xs" data-cell="wide">
                             <div class="truncate font-mono">{{ $project->repositoryPath() ?? $project->repo_url }} <span class="text-zinc-500">@ {{ $project->default_branch }}</span></div>
                             <div class="mt-1 flex flex-wrap items-center gap-1 text-zinc-500">
-                                <span>PHP {{ $project->php_version }} · {{ $project->db_engine === 'pgsql' ? 'PostgreSQL' : 'MariaDB' }}</span>
+                                <span>{{ $project->framework->label() }} · PHP {{ $project->php_version }} · {{ $project->db_engine === 'pgsql' ? 'PostgreSQL' : 'MariaDB' }}</span>
                                 @if ($deployer)
                                     <flux:badge size="sm" :color="$deployer->user_id === null ? 'green' : 'amber'" :title="__('Deployed with this account')">{{ $deployer->user_id === null ? __('service · :name', ['name' => $deployer->name]) : __(':person\'s token', ['person' => $deployer->user?->name ?? '?']) }}</flux:badge>
                                 @else
@@ -103,8 +103,13 @@
             </flux:radio.group>
 
             @if ($source === 'existing')
-                <flux:input wire:model.blur="repo_url" :label="__(':provider repository (HTTPS)', ['provider' => $providerLabel])" :placeholder="$git?->repositoryExample()" required />
+                <flux:input wire:model.blur="repo_url" :label="__(':provider repository (HTTPS)', ['provider' => $providerLabel])" :placeholder="$git?->repositoryExample()" :description:trailing="__('Laravel with Larapilot or Symfony with Partitura: the server recognises it from its files.')" required />
             @else
+                <flux:radio.group wire:model.live="framework" :label="__('Framework')" variant="segmented">
+                    @foreach (\App\Enums\Framework::cases() as $case)
+                        <flux:radio value="{{ $case->value }}" :label="__(':framework with :toolkit', ['framework' => $case->label(), 'toolkit' => $case->toolkit()])" />
+                    @endforeach
+                </flux:radio.group>
                 <div class="grid gap-4 sm:grid-cols-[14rem_1fr_auto]">
                     <flux:select wire:model="new_owner" :label="$git?->ownerLabel() ?? __('Owner')">
                         @if ($git?->hasPersonalNamespace())
@@ -121,7 +126,7 @@
                         <flux:checkbox wire:model="new_private" :label="__('Private')" />
                     </flux:field>
                 </div>
-                <flux:text class="text-xs">{{ __('The repository is created empty on :provider, then the server installs the latest Laravel, Laravel Boost and Larapilot, turns on Larapilot\'s :provider integration, commits and pushes the deploy branch. The token of the account chosen needs the right to create repositories there.', ['provider' => $providerLabel]) }}</flux:text>
+                <flux:text class="text-xs">{{ __('The repository is created empty on :provider, then the server installs the latest :stack, turns on :toolkit\'s :provider integration, commits and pushes the deploy branch. The token of the account chosen needs the right to create repositories there.', ['provider' => $providerLabel, 'stack' => $newFramework->stack(), 'toolkit' => $newFramework->toolkit()]) }}</flux:text>
             @endif
             <div class="grid gap-4 sm:grid-cols-3">
                 <flux:input wire:model="default_branch" :label="__('Deploy branch')" />

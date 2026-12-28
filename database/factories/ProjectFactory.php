@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\Framework;
 use App\Enums\SiteStatus;
 use App\Models\Project;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -29,6 +30,12 @@ class ProjectFactory extends Factory
             'site_status' => SiteStatus::New,
             'larapilot_api_token' => null,
         ];
+    }
+
+    /** A Symfony project, with Partitura. */
+    public function symfony(): static
+    {
+        return $this->state(fn () => ['framework' => Framework::Symfony]);
     }
 
     /** A project whose site is online and whose Larapilot API can be read. */

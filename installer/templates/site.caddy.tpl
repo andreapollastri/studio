@@ -4,6 +4,7 @@ handle @__MATCHER__ {
 __WS__
     php_fastcgi unix//run/php/__POOL__.sock {
         env APP_ENV __APP_ENV__
+__PHP_INI__
     }
     file_server
     @static___MATCHER__ path *.css *.js *.mjs *.map *.woff2 *.woff *.ttf *.svg *.png *.jpg *.jpeg *.gif *.webp *.avif *.ico

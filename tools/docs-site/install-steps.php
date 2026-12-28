@@ -22,7 +22,7 @@ return [
         'script' => [
             ['c' => INSTALL],
             ['o' => '', 'd' => 500],
-            ['o' => [['  Studio', 'hl'], [' — one server for a team of Laravel workspaces', '']]],
+            ['o' => [['  Studio', 'hl'], [' — one server for a team of Laravel and Symfony workspaces', '']]],
             ['o' => [['  Ubuntu 26.04 · amd64', 'dim']]],
             $say('1/6 · The domain', 500),
             $note('Every host of Studio hangs under one domain:'),

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { listSkills, parseFrontMatter } from '../src/skills.js';
+import { expandSkillCommand, listSkills, parseFrontMatter } from '../src/skills.js';
 
 test('skills are read from .larapilot/skills and the .claude mirror without duplicates', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'studio-skills-'));
@@ -19,6 +19,22 @@ test('skills are read from .larapilot/skills and the .claude mirror without dupl
     { name: 'acme-gate', description: 'GO or NO-GO before a release', source: '.larapilot/skills' },
     { name: 'only-here', description: 'no name line', source: '.claude/skills' },
   ]);
+});
+
+test('a Symfony project keeps its own in .partitura/skills, beside those AI Mate publishes', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'studio-skills-'));
+  await mkdir(join(dir, '.partitura/skills/acme-gate'), { recursive: true });
+  await writeFile(join(dir, '.partitura/skills/acme-gate/SKILL.md'), '---\nname: acme-gate\ndescription: GO or NO-GO\n---');
+  for (const mirror of ['.claude', '.agents']) {
+    await mkdir(join(dir, mirror, 'skills/mate-partitura-inception'), { recursive: true });
+    await writeFile(join(dir, mirror, 'skills/mate-partitura-inception/SKILL.md'), '---\nname: mate-partitura-inception\ndescription: Runs product inception\n---');
+  }
+
+  assert.deepEqual(await listSkills(dir), [
+    { name: 'acme-gate', description: 'GO or NO-GO', source: '.partitura/skills' },
+    { name: 'mate-partitura-inception', description: 'Runs product inception', source: '.claude/skills' },
+  ]);
+  assert.match(await expandSkillCommand('/acme-gate 2.1', dir), /read `\.partitura\/skills\/acme-gate\/SKILL\.md` now/);
 });
 
 test('a workspace without skills yields an empty list', async () => {

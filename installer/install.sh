@@ -197,7 +197,7 @@ fi
 apt_run update
 apt_run install curl git jq openssl dnsutils ca-certificates
 
-printf '\n\033[1m  Studio\033[0m — one server for a team of Laravel workspaces\n'
+printf '\n\033[1m  Studio\033[0m — one server for a team of Laravel and Symfony workspaces\n'
 printf '  Ubuntu %s · %s\n' "$VERSION_ID" "$(dpkg --print-architecture)"
 
 # The build: always the newest published release (the highest vX.Y.Z tag); the head of

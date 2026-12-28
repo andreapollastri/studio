@@ -48,8 +48,11 @@ return [
   published in <code>.claude/skills</code> and <code>CLAUDE.md</code>; Larapilot's integration for
   the host turned on in <code>.larapilot/config.yaml</code>; and one commit on the deploy branch (plus
   <code>main</code> when the deploy branch is another name).</p>
+<p><strong>Framework</strong>, under <em>Create it now</em>, chooses between <em>Laravel with Larapilot</em> and
+  <em>Symfony with Partitura</em>; see <a href="#setup-symfony">Symfony projects</a> for what the second one brings.</p>
 
 <h3>What an existing repository must have</h3>
+<p>A Laravel one (for Symfony, see <a href="#setup-symfony">below</a>):</p>
 <ul>
   <li><a href="https://larapilot.web.ap.it/docs/getting-started/">Larapilot</a> installed and
     <code>larapilot:install</code> run, so the skills, the <code>.larapilot/</code> workspace, the dashboard and the API
@@ -64,6 +67,41 @@ return [
     <code>${ENV}</code> references, and custom skills under <code>.larapilot/skills/</code>.</li>
 </ul>
 
+<h2 id="setup-symfony">Symfony projects</h2>
+<p>A project may be a Symfony app with <a href="https://partitura.web.ap.it/">Partitura</a>, which is to Symfony what
+  Larapilot is to Laravel. Nobody declares it for an existing repository: the server recognises it from its files
+  (<code>bin/console</code> and no <code>artisan</code>) at every deploy. Sites, previews, sandboxes, the chat, the
+  terminal, git and backups work the same; this is what changes.</p>
+<div class="defs">
+  <dl><dt>A new repository</dt><dd><em>Create it now</em> → <em>Symfony with Partitura</em> pushes the latest Symfony
+    with its web app pack, Symfony AI Mate and Partitura, the <code>/mate-partitura-*</code> skills in
+    <code>.claude/skills</code> and <code>.agents/skills</code>, Partitura's MCP server for Claude Code and Cursor, its
+    integration for the git host turned on, and a <code>staging</code> environment.</dd></dl>
+  <dl><dt>An existing one</dt><dd>Needs a <code>composer.json</code>, a committed <code>.env</code> and, for the skills and
+    the dashboard, <a href="https://partitura.web.ap.it/">Partitura</a> installed (<code>partitura:install</code>) with
+    its skills committed. Without it the site still deploys, and the chat has no skills to call.</dd></dl>
+  <dl><dt>Settings of the machine</dt><dd>Symfony commits its <code>.env</code>, so Studio never touches it: the
+    environment, the address, the database, Redis, <code>APP_SECRET</code> and the API token go in
+    <code>.env.local</code>, out of git. Where the repository
+    commits a <code>.env.staging</code>, <code>.env.dev</code> or <code>.env.prod</code> that would win over it, the same keys
+    are repeated in <code>.env.&lt;env&gt;.local</code>.</dd></dl>
+  <dl><dt>The environment of the site</dt><dd><code>APP_ENV=staging</code> when the repository has that environment (a
+    <code>when@staging</code> block, <code>config/packages/staging</code>, <code>.env.staging</code> or a bundle enabled
+    for it), otherwise <code>prod</code>. Previews and sandboxes run in <code>dev</code>, with the profiler.</dd></dl>
+  <dl><dt>The dashboard</dt><dd><code>/partitura</code>, on the site and on every preview. Partitura does not serve it in
+    <code>prod</code>: such a site has no link to it in Studio, which says why, until the repository has a
+    <code>staging</code> environment with the bundle on. In <code>staging</code> it asks for a Partitura user of its own
+    and answers <em>503</em> until there is one: open the <a href="/docs/right-pane/#work-terminal">Terminal</a>'s
+    <em>Develop</em> shell and run <code>php bin/console partitura:dashboard-user add &lt;name&gt; --role=admin</code>.</dd></dl>
+  <dl><dt>Migrations and assets</dt><dd>Doctrine migrations where the app has them, npm's build where there is a
+    <code>package.json</code>, and AssetMapper compiled on the site (<code>asset-map:compile</code>, after
+    <code>tailwind:build</code> or <code>sass:build</code> if the app has them).</dd></dl>
+  <dl><dt>Workers</dt><dd>Messenger's, one per transport and one per schedule: see
+    <a href="/docs/project-settings/#setup-settings-server">Settings → Server</a>.</dd></dl>
+  <dl><dt>Tests</dt><dd>In a workspace <code>php bin/phpunit</code> runs on a database of its own
+    (<code>.env.test.local</code>), never on the preview's.</dd></dl>
+</div>
+
 <h2 id="setup-site">The project site</h2>
 <p><code>&lt;key&gt;.&lt;domain&gt;</code> is the deploy branch, running on the same server. It is the project's staging, its dashboard and the source of every workspace's data.</p>
 <ol class="numbered">
@@ -76,8 +114,8 @@ return [
     project's secret: an HMAC signature from GitHub and Bitbucket, the secret token in a header from GitLab and Azure
     DevOps. Studio queues a deploy: fetch, reset to the branch, build, migrate, restart the worker.
     <em>Deploy</em> in <em>Administration → Projects</em> does the same by hand.</li>
-  <li><strong>The Larapilot dashboard</strong> is <code>/larapilot</code> on that host, behind the Studio login like
-    every other address of the project. The PM's bookmark.</li>
+  <li><strong>The Larapilot dashboard</strong> is <code>/larapilot</code> on that host (Partitura's is
+    <code>/partitura</code>), behind the Studio login like every other address of the project. The PM's bookmark.</li>
   <li><strong>New workspaces</strong> copy the site's database (a dump and a restore, MariaDB or PostgreSQL), so a
     person starts from realistic data. Without a site database, migrations run instead.</li>
 </ol>
