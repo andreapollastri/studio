@@ -8,7 +8,7 @@
 # answer is one JSON object on stdout ({"ok":true,...} or {"ok":false,"error":"…"}).
 #
 # Git travels as git_token + git_username (what git sends over HTTPS to the
-# installation's provider: GitHub, GitLab, Bitbucket or Azure DevOps); a
+# installation's provider: GitHub, GitLab, Bitbucket, Azure DevOps or Hub); a
 # workspace also gets git_env, the variables the agent's CLI, Larapilot and Partitura read.
 #
 # A project is a Laravel app (with Larapilot) or a Symfony one (with Partitura): which, the
@@ -89,7 +89,7 @@
 #                                      of its own (studio-domain-task) that runs studio-domain and writes
 #                                      /var/lib/studio-domain/state.json and task.log
 #   (domain-run <action> <target>      what the unit runs; not for Studio to call)
-#   git-cli          <provider>        github|gitlab|bitbucket|azure: the agents' CLI for that forge, installed
+#   git-cli          <provider>        github|gitlab|bitbucket|azure|hub: the agents' CLI for that forge, installed
 #                                      when missing (ensure_git_cli of the release's installer/lib/system.sh)
 #   php-install      <version>         one of the release's optional PHP versions (8.3, 8.4), with its
 #                                      extensions and PHP-FPM (add_php of the release's installer/lib/system.sh);
@@ -171,7 +171,7 @@ project_timezone() {
 reload_all_fpm() { local d; for d in /etc/php/*/fpm; do [ -d "$d" ] && systemctl reload "php$(basename "$(dirname "$d")")-fpm" 2>/dev/null || true; done; }
 
 # The variables a workspace may get for the agent's CLI, Larapilot and Partitura, on any provider.
-GIT_AGENT_VARS=(GITHUB_TOKEN GH_TOKEN GITLAB_TOKEN GLAB_TOKEN GITLAB_HOST BITBUCKET_ACCESS_TOKEN AZURE_DEVOPS_EXT_PAT)
+GIT_AGENT_VARS=(GITHUB_TOKEN GH_TOKEN GITLAB_TOKEN GLAB_TOKEN GITLAB_HOST BITBUCKET_ACCESS_TOKEN AZURE_DEVOPS_EXT_PAT HUB_TOKEN HUB_URL)
 
 # write_git_env FILE — GIT_TOKEN and GIT_USERNAME for the askpass helper, from the input
 write_git_env() {
@@ -848,7 +848,8 @@ bootstrap_laravel() {
     [ -f "$tmp/app/.claude/skills/larapilot-inception/SKILL.md" ] || fail "Larapilot's skills were not published to .claude/skills"
     [ -f "$tmp/app/.cursor/skills/larapilot-inception/SKILL.md" ] || fail "Larapilot's skills were not published to .cursor/skills"
     grep -q 'boost:mcp' "$tmp/app/.cursor/mcp.json" || fail "Cursor's MCP server was not published to .cursor/mcp.json"
-    # Larapilot's remote forge integration: the same provider as this Studio, committed in .larapilot/config.yaml
+    # Larapilot's remote forge integration: the git host of the repository, committed in .larapilot/config.yaml.
+    # Hub has none: no pull requests there yet
     case "$provider" in
         github|gitlab|bitbucket|azure)
             run_as "$P_USER" "$tmp/app" "$P_ENV" "php$php" artisan larapilot:settings-set "--$provider=YES" >/dev/null 2>&1 \
@@ -881,7 +882,7 @@ bootstrap_symfony() {
         [ -f "$app/$dir/skills/mate-partitura-inception/SKILL.md" ] || fail "Partitura's skills were not published to $dir/skills: $(tail -n 5 "$tmp/partitura.log" | tr '\n' ' ')"
     done
     run_as "$P_USER" "$app" "$P_ENV" "php$php" bin/console partitura:mcp-add --preset=partitura --agent=claude --agent=cursor >/dev/null 2>&1 || log "partitura:mcp-add reported a problem; continuing"
-    # Partitura's remote forge integration: the same provider as this Studio, committed in .partitura/config.yaml
+    # Partitura's remote forge integration: the git host of the repository, committed in .partitura/config.yaml; none for Hub
     case "$provider" in
         github|gitlab|bitbucket|azure)
             run_as "$P_USER" "$app" "$P_ENV" "php$php" bin/console partitura:settings-set "--$provider=YES" >/dev/null 2>&1 \
@@ -1610,7 +1611,7 @@ cmd_inference_run() { # install [model…] | pull <model>
 # installer/lib/system.sh does it; what it says goes to stderr, the answer stays alone on stdout.
 cmd_git_cli() { # provider
     local provider=$1 lib="${STUDIO_DIR:-/opt/studio/current}/installer/lib/system.sh"
-    [[ "$provider" =~ ^(github|gitlab|bitbucket|azure)$ ]] || fail "usage: git-cli github|gitlab|bitbucket|azure"
+    [[ "$provider" =~ ^(github|gitlab|bitbucket|azure|hub)$ ]] || fail "usage: git-cli github|gitlab|bitbucket|azure|hub"
     [ -f "$lib" ] || fail "the system library of this release is missing ($lib)"
     # shellcheck disable=SC1090
     ( . "$lib"; declare -F ensure_git_cli >/dev/null || exit 3; ensure_git_cli "$provider" ) >&2 \

@@ -9,8 +9,8 @@
 #   2. checks that the wildcard resolves here
 #   3. asks for the first administrator (name, email); the password is generated and
 #      shown in the summary, before anything is installed, and again at the end
-#   4. asks for the git provider of this Studio (GitHub, GitLab, Bitbucket or Azure
-#      DevOps: the same ones Larapilot integrates with) and its address
+#   4. asks for the git provider of this Studio (GitHub, GitLab, Bitbucket, Azure DevOps
+#      or, from 2.6.0 on, a Hub of one's own) and its address
 #   5. asks for that administrator's token there, with instructions, and verifies it
 #   6. asks whether to install local inference too: open models that run on this server
 #      (Ollama), for an AI agent that needs no account anywhere. Off unless answered yes;
@@ -128,6 +128,7 @@ who_is() {
         gitlab) curl -fsS --max-time 10 -H "PRIVATE-TOKEN: $t" "$API_BASE/api/v4/user" | jq -r '.username // empty' ;;
         bitbucket) curl -fsS --max-time 10 -H "Authorization: Bearer $t" https://api.bitbucket.org/2.0/user | jq -r '.username // .nickname // empty' ;;
         azure) curl -fsS --max-time 10 -u ":$t" "$API_BASE/_apis/connectionData" | jq -r '.authenticatedUser.properties.Account["$value"] // empty' ;;
+        hub) curl -fsS --max-time 10 -H "Authorization: Bearer $t" -H 'Accept: application/json' "$API_BASE/api/v1/user" | jq -r '.data.email // empty' ;;
     esac 2>/dev/null || true
 }
 
@@ -155,6 +156,10 @@ token_help() {
             note "  $API_BASE → User settings → Personal access tokens → New Token"
             note "  Scopes (Custom defined): Code → Read, write & manage · Project and Team → Read"
             note "  Registering the push service hooks also needs the Project Administrator role." ;;
+        hub)
+            note "Create an access token on $API_BASE:"
+            note "  Settings → Access tokens → \"A tool that uses the API too\" (the level Git and API)"
+            note "  Its owner must own or maintain the projects on Hub whose sites Studio deploys" ;;
     esac
 }
 
@@ -276,8 +281,15 @@ note "The password of this account is generated: the summary below shows it, sav
 
 say "4/6 · The git provider"
 note "Studio works with ONE git provider, chosen now: every project is a repository there and"
-note "every person connects a token for it. The same forges Larapilot integrates with:"
+note "every person connects a token for it:"
 note "  1) GitHub      2) GitLab (gitlab.com or self-managed)      3) Bitbucket Cloud      4) Azure DevOps"
+# Hub came with 2.6.0: a build before it would not know what to do with the choice
+if release_has 2.6.0; then
+    note "  5) Hub, your own git platform (https://hub.web.ap.it)"
+    GIT_CHOICES="1, 2, 3, 4 or 5"
+else
+    GIT_CHOICES="1, 2, 3 or 4"
+fi
 # GIT_URL goes into Studio's .env (empty = the provider's default); API_BASE is where the token is checked
 GIT_URL=""; API_BASE=""; GIT_ORG=""
 while :; do
@@ -287,7 +299,8 @@ while :; do
         2|gitlab) GIT_PROVIDER=gitlab; GIT_LABEL=GitLab; break ;;
         3|bitbucket) GIT_PROVIDER=bitbucket; GIT_LABEL=Bitbucket; break ;;
         4|azure) GIT_PROVIDER=azure; GIT_LABEL="Azure DevOps"; break ;;
-        *) warn "1, 2, 3 or 4" ;;
+        5|hub) if release_has 2.6.0; then GIT_PROVIDER=hub; GIT_LABEL=Hub; break; fi; warn "$GIT_CHOICES" ;;
+        *) warn "$GIT_CHOICES" ;;
     esac
 done
 if [ "$GIT_PROVIDER" = gitlab ]; then
@@ -308,6 +321,15 @@ if [ "$GIT_PROVIDER" = azure ]; then
         warn "the organization name, as in https://dev.azure.com/<organization>"
     done
     API_BASE="https://dev.azure.com/$GIT_ORG"
+    GIT_URL=$API_BASE
+fi
+if [ "$GIT_PROVIDER" = hub ]; then
+    while :; do
+        ask API_BASE "Address of your Hub"
+        API_BASE=${API_BASE%/}
+        [[ "$API_BASE" =~ ^https://[A-Za-z0-9.-]+(/[^[:space:]]*)?$ ]] && break
+        warn "an https:// address, like https://hub.example.com"
+    done
     GIT_URL=$API_BASE
 fi
 

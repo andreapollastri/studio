@@ -27,6 +27,7 @@ part() {
 }
 HELPERS=$(part '# ---------------------------------------------------------------- helpers ---' '# ---------------------------------------------------------------- preflight --')
 BUILD=$(part '# The build: always the newest published release' '# ---------------------------------------------------------------- wizard -----')
+HOST=$(part 'say "4/6 · The git provider"' 'say "6/6 · Local inference')
 WIZARD=$(part 'say "6/6 · Local inference' 'credentials_banner')
 FINISH=$(part '# Local inference, when the wizard was answered yes' '')
 
@@ -60,6 +61,41 @@ installer() {
     ) 2>&1
 }
 has() { grep -qF -- "$2" <<<"$1"; }
+
+# git_host ANSWER... -> what the fourth and the fifth question print and leave, answered in order.
+# KNOWN is the token the git host accepts; the release is in TAGS as above.
+# shellcheck disable=SC2034,SC2329
+git_host() {
+    (
+        set -Eeuo pipefail
+        STUDIO_REPO=stand-in; STUDIO_REF=""; STUDIO_CHANNEL=stable; STUDIO_INFERENCE=no
+        eval "$HELPERS"
+        git() { [ "$1" = ls-remote ] || return 1; for t in ${TAGS:-}; do printf 'abc1234def\trefs/tags/%s\n' "$t"; done; }
+        answers=("$@")
+        next() { [ ${#answers[@]} -gt 0 ] || { echo "NO MORE ANSWERS"; exit 9; }; printf -v "$1" '%s' "${answers[0]}"; answers=("${answers[@]:1}"); }
+        ask() { echo "ASKED: $2"; next "$1"; }
+        ask_secret() { echo "ASKED: $2"; next "$1"; }
+        curl() { echo "CURL: ${!#}" >&2; [[ "$*" == *"Bearer ${KNOWN:-none}"* ]] && printf '%s' '{"data":{"name":"Ada","email":"ada@example.com"}}' || return 22; }
+        eval "$BUILD"
+        eval "$HOST"
+        echo "LEFT: provider=$GIT_PROVIDER url=$GIT_URL login=$GIT_LOGIN"
+    ) 2>&1
+}
+
+# Hub is a choice from 2.6.0 on, always with an address, and its token is tried on its API
+out=$(TAGS="v2.6.0" KNOWN=hub_pat_good git_host 5 hub.example.com https://hub.example.com/ hub_pat_bad hub_pat_good)
+has "$out" "5) Hub" || fail "the fourth question does not offer Hub: $out"
+has "$out" "an https:// address, like https://hub.example.com" || fail "an address without https:// was taken: $out"
+has "$out" "the level Git and API" || fail "the fifth question does not say which token Hub wants: $out"
+has "$out" "Hub did not accept that token" || fail "a token Hub refuses was taken: $out"
+has "$out" "LEFT: provider=hub url=https://hub.example.com login=ada@example.com" || fail "the answers for Hub are not what Studio's .env needs: $out"
+ok "Hub is offered from 2.6.0 on, with its address and a token tried there"
+
+out=$(TAGS="v2.5.0" git_host 5 1 "")
+has "$out" "5) Hub" && fail "a release that does not know Hub offers it: $out"
+has "$out" "1, 2, 3 or 4" || fail "5 was taken on a release that does not know Hub: $out"
+has "$out" "LEFT: provider=github url= login=" || fail "GitHub after a wrong choice: $out"
+ok "a release older than 2.6.0 does not offer Hub"
 
 # The newest release is older than local inference: the case of 2.5.0 with the installer of 2.6.0,
 # which asked, then ran a command the release did not have.

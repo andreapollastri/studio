@@ -380,7 +380,7 @@
                                 <div class="min-w-0 flex-1">
                                     <div class="font-medium">{{ $item->name }}</div>
                                     @if ($personal && ($item->login || $item->git_email))
-                                        <div class="truncate text-xs text-zinc-500">{{ collect([$item->login ? '@'.$item->login : null, $item->host, $item->git_email ? ($item->git_name ?: '').' <'.$item->git_email.'>' : null])->filter()->implode(' · ') }}</div>
+                                        <div class="truncate text-xs text-zinc-500">{{ collect([$item->loginLabel(), $item->host, $item->git_email ? ($item->git_name ?: '').' <'.$item->git_email.'>' : null])->filter()->implode(' · ') }}</div>
                                     @endif
                                     <div class="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
                                         <flux:badge size="sm" :color="$item->isHealthy() ? 'green' : 'red'">{{ $item->isHealthy() ? __('working') : __('failing') }}</flux:badge>

@@ -15,7 +15,7 @@
         @if ($shared)
             {{ __('The team\'s own tokens (a bot user, a project access token): they create repositories, register the push webhooks and deploy the project sites, and keep doing it when an administrator leaves. Choose one in a project\'s settings. Nobody commits with them: people work with their own accounts.') }}
         @else
-            {{ __('As many as you work with: your personal GitHub, the company’s Azure DevOps, a client’s GitLab. Each one keeps its token and the name and email its commits carry; a project uses the account on the host of its repository, the one of its group, or the one you choose for it. Only you see them.') }}
+            {{ __('As many as you work with: your personal GitHub, the company’s Azure DevOps, a client’s GitLab, your team’s Hub. Each one keeps its token and the name and email its commits carry; a project uses the account on the host of its repository, the one of its group, or the one you choose for it. Only you see them.') }}
         @endif
     </flux:text>
 
@@ -43,7 +43,7 @@
                             @endif
                         </div>
                         <div class="truncate font-mono text-xs text-zinc-500">
-                            @if ($account->login)<span class="font-sans">{{ '@'.$account->login }}</span>@endif
+                            @if ($account->login)<span class="font-sans">{{ $account->loginLabel() }}</span>@endif
                             @unless ($shared) · {{ $account->gitCredentials()['name'] }} &lt;{{ $account->gitCredentials()['email'] }}&gt;@endunless
                         </div>
                         @if ($used)

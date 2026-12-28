@@ -50,8 +50,8 @@ STUDIO_HELPER_SUDO=true
 STUDIO_CALLBACK_URL=http://127.0.0.1:8081/api/bridge/events
 STUDIO_PHP_VERSIONS=__PHP_VERSIONS__
 
-# The one git provider of this Studio: github, gitlab, bitbucket or azure.
-# STUDIO_GIT_URL: a self-managed GitLab, or https://dev.azure.com/<organization>.
+# The one git provider of this Studio: github, gitlab, bitbucket, azure or hub.
+# STUDIO_GIT_URL: a self-managed GitLab, https://dev.azure.com/<organization>, or the address of a Hub.
 STUDIO_GIT_PROVIDER=__GIT_PROVIDER__
 STUDIO_GIT_URL=__GIT_URL__
 
