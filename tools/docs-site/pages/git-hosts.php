@@ -5,8 +5,8 @@ return [
     'title' => 'The git hosts',
     'nav' => 'The git hosts',
     'h1' => 'The git hosts',
-    'description' => 'GitHub, GitLab, Bitbucket Cloud and Azure DevOps on Studio: the tokens each person and each service account needs, and what Studio does with them.',
-    'lead' => 'Projects live on GitHub, GitLab, Bitbucket Cloud or Azure DevOps, the same remote forges <a href="https://larapilot.web.ap.it/docs/integrations/#forges-and-notifications">Larapilot integrates with</a>. All four are always there: a project\'s repository may live on any of them, and a team on several at once. Every person adds their own accounts in <em>Settings → Accounts → Git</em>, as many as they work with (see <a href="/docs/accounts/#setup-accounts-git">Git accounts</a>); administrators add the team\'s <a href="#setup-git-service">service accounts</a>.',
+    'description' => 'GitHub, GitLab, Bitbucket Cloud, Azure DevOps and Hub on Studio: the tokens each person and each service account needs, and what Studio does with them.',
+    'lead' => 'Projects live on GitHub, GitLab, Bitbucket Cloud or Azure DevOps, the same remote forges <a href="https://larapilot.web.ap.it/docs/integrations/#forges-and-notifications">Larapilot integrates with</a>, or on <a href="https://hub.web.ap.it">Hub</a>, the git platform of the same family on a server of yours. All five are always there: a project\'s repository may live on any of them, and a team on several at once. Every person adds their own accounts in <em>Settings → Accounts → Git</em>, as many as they work with (see <a href="/docs/accounts/#setup-accounts-git">Git accounts</a>); administrators add the team\'s <a href="#setup-git-service">service accounts</a>.',
     'og' => ['title' => 'The git hosts', 'kicker' => 'Docs · Set up'],
     'body' => function () { ?>
 
@@ -18,17 +18,18 @@ return [
       <tr><td><strong>GitLab</strong></td><td><code>https://gitlab.com/group/sub/repo</code>, or your own GitLab</td><td>Your namespace or a group / subgroup</td><td><code>glab</code>, with <code>GITLAB_TOKEN</code> (and <code>GITLAB_HOST</code> when self-managed)</td><td>Project hook on the deploy branch, secret token</td></tr>
       <tr><td><strong>Bitbucket Cloud</strong></td><td><code>https://bitbucket.org/workspace/repo</code></td><td>A workspace, or one of its projects</td><td>The REST client of Larapilot or Partitura, with <code>BITBUCKET_ACCESS_TOKEN</code>; no CLI</td><td>Repository webhook on <code>repo:push</code>, HMAC signature</td></tr>
       <tr><td><strong>Azure DevOps</strong></td><td><code>https://dev.azure.com/org/project/_git/repo</code></td><td>A project of the organization</td><td><code>az repos</code> (Azure CLI + azure-devops), with <code>AZURE_DEVOPS_EXT_PAT</code></td><td>Service hook on <code>git.push</code>, secret header</td></tr>
+      <tr><td><strong>Hub</strong></td><td><code>https://hub.example.com/git/project/repo.git</code>, on your own Hub</td><td>A project of the Hub you own or maintain</td><td><code>git</code>, and Hub's API with <code>HUB_TOKEN</code> and <code>HUB_URL</code>; no CLI</td><td>Repository webhook on the deploy branch, HMAC signature</td></tr>
     </tbody>
   </table>
 </div>
 
-<p>The installer asks for the host of the first administrator's token, with the address of a self-managed GitLab or
-  the Azure DevOps organization, checks the token there (it becomes their first account) and installs that host's
+<p>The installer asks for the host of the first administrator's token, with the address of a self-managed GitLab, the
+  Azure DevOps organization or the address of your Hub, checks the token there (it becomes their first account) and installs that host's
   CLI; the CLI of another host is installed the first time a workspace on it needs it. In every workspace the token of the person's
   account on the repository's host is in the
   environment three ways: for git, through the askpass helper and with the user name the provider expects
   (<code>x-access-token</code>, <code>oauth2</code>, <code>x-bitbucket-api-token-auth</code>); for the CLI; and for
-  the integration of Larapilot or Partitura. A repository Studio creates gets that integration turned on in its first
+  the integration of Larapilot or Partitura (which have none for Hub: it has no pull requests to open). A repository Studio creates gets that integration turned on in its first
   commit (<code>larapilot:settings-set --gitlab=YES</code>, <code>partitura:settings-set --gitlab=YES</code> and so on);
   in an existing repository the team turns it on once and commits <code>.larapilot/config.yaml</code> or
   <code>.partitura/config.yaml</code>.</p>
@@ -113,5 +114,28 @@ return [
 </ol>
 <p>The login on Azure DevOps is the account's e-mail address; the handle is its first part
   (<code>maria.rossi@acme.com</code> → <code>maria-rossi</code>).</p>
+
+<h3 id="setup-git-hub">Hub</h3>
+<p><strong>Your own, always with its address.</strong> <a href="https://hub.web.ap.it">Hub</a> keeps repositories, private
+  packages and pipelines on a server of yours: there is no public one, so an account says where it is
+  (<code>https://hub.example.com</code>; the installer's <code>STUDIO_GIT_URL</code> for the first administrator's).
+  Studio talks to its API, so the Hub must be at a release that has <code>/api/v1</code>: with an older one, or with
+  another site at that address, adding the account says so.</p>
+<p><strong>Projects.</strong> A repository belongs to a project of the Hub, and follows its members. The form lists the
+  projects you own or maintain: a new repository goes to one of them, always private. Creating repositories and
+  registering the deploy webhook need the owner or the maintainer role there; writing code needs the developer role.</p>
+<ol class="numbered">
+  <li><strong>Where.</strong> On your Hub: Settings → Access tokens → <em>A tool that uses the API too, like Studio or
+    Cipi</em>, which is the level <em>Git and API</em>. A token of the other two levels clones and pushes, but opens
+    no API: Studio refuses it with the reason Hub gives.</li>
+  <li><strong>Name and expiry.</strong> Name it after this Studio. When it has an expiry date, replace it in Studio
+    before then.</li>
+  <li><strong>Copy it</strong> into <em>Settings → Accounts → Git → Add an account → Hub</em>, with the address. It
+    starts with <code>hub_pat_</code>. A deploy token (<code>hub_dep_</code>) reads one repository and nothing else: it
+    is not enough here.</li>
+</ol>
+<p>The login on Hub is the account's e-mail address. The Hub calls Studio's webhook from its own server: Studio's
+  address has to be on the public internet, or in a network that Hub allows
+  (<a href="https://hub.web.ap.it/docs/webhooks/">Hub's webhooks</a>).</p>
 <?php },
 ];

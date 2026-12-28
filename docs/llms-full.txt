@@ -153,9 +153,9 @@ Nothing to add here. Where the administrators installed local inference, the
 Git accounts
 
 Settings → Accounts → Git. Each account with its host, its login, the name and email its commits carry, and the state of its token.
-Add an account: the host (GitHub, GitLab, Bitbucket Cloud or Azure DevOps), a name and the token, with
- the scopes in The git hosts (and the address of a self-managed GitLab or of the Azure
- DevOps organization). Checked, edited and removed there too; Tools → Git opens them all in one
+Add an account: the host (GitHub, GitLab, Bitbucket Cloud, Azure DevOps or Hub), a name and the token, with
+ the scopes in The git hosts (and the address of a self-managed GitLab, of the Azure
+ DevOps organization or of your Hub). Checked, edited and removed there too; Tools → Git opens them all in one
  dashboard. Add as many as you work with: a personal GitHub, the company's Azure DevOps
  organization, a client's self-managed GitLab, another GitHub for work. Each one keeps its token and the
  identity its commits carry: the name and email the provider gives (or the address it accepts for
@@ -1337,7 +1337,7 @@ Where things live
 
  The serverCaddy, Studio (Laravel 13 + Reverb), PHP-FPM pools, MariaDB and PostgreSQL, redis; one Linux user per person for their workspaces, one per project for its site; a bridge service per workspaceAccounts, projects, transcripts, permission decisions, encrypted tokens; the clones, the databases, each person's Claude login in their home
 
- OutsideThe git hosts: GitHub, GitLab, Bitbucket Cloud and Azure DevOps (repositories, pull requests, the push webhook); Anthropic (Claude Code with each person's subscription or key); the clouds and services of the connectorsCode, the tokens each person created, the servers
+ OutsideThe git hosts: GitHub, GitLab, Bitbucket Cloud, Azure DevOps and Hub (repositories, pull requests, the push webhook); Anthropic (Claude Code with each person's subscription or key); the clouds and services of the connectorsCode, the tokens each person created, the servers
 
 ---
 
@@ -1357,7 +1357,7 @@ The installer writes /opt/studio/shared/.env, which every release links. The key
 
  STUDIO_WORKSPACE_DRIVERnative on a server, local while developing Studio
 
- STUDIO_GIT_PROVIDER, STUDIO_GIT_URLOnly the installer's: the host of the first administrator's token (github, gitlab, bitbucket or azure, with the address of a self-managed GitLab or https://dev.azure.com/<organization>) and the CLI it preinstalls. Every host works whatever they say
+ STUDIO_GIT_PROVIDER, STUDIO_GIT_URLOnly the installer's: the host of the first administrator's token (github, gitlab, bitbucket, azure or hub, with the address of a self-managed GitLab, https://dev.azure.com/<organization> or the address of a Hub) and the CLI it preinstalls. Every host works whatever they say
 
  STUDIO_PHP_VERSIONSThe PHP versions a project can pick, kept by the installer, the updater and Administration → System → PHP in step with what is installed (8.6, or 8.5,8.6 once 8.5 is added)
 
@@ -1669,11 +1669,11 @@ An AI agent writes code faster than anyone. A team needs more than that: a place
 
  Roles per project — administrators decide who is PM, developer or client on each project; the chat, the presets, the shared passwords and the attached servers follow.
 
- Everything around it — git on four hosts, eight infrastructure connectors, a SQL client, SSH, a password manager, a drive and backups, behind one login.
+ Everything around it — git on five hosts, eight infrastructure connectors, a SQL client, SSH, a password manager, a drive and backups, behind one login.
 
 Where to go next
 
-The git hostsGitHub, GitLab, Bitbucket Cloud and Azure DevOps: personal tokens and the team’s service accounts.
+The git hostsGitHub, GitLab, Bitbucket Cloud, Azure DevOps and Hub: personal tokens and the team’s service accounts.
 Your accountsClaude subscriptions and API keys, git accounts and SSH keys — and Anthropic’s terms.
 ProjectsFrom an existing repository or a new one; the key, the site, the webhook.
 Updates & the serverNightly updates, channels, PHP versions, the domain and recovery.
@@ -1763,7 +1763,7 @@ Log out, open Forgot your password?: once email is configured the form is there.
 
 URL: https://studio.web.ap.it/docs/git-hosts/
 
-GitHub, GitLab, Bitbucket Cloud and Azure DevOps on Studio: the tokens each person and each service account needs, and what Studio does with them.
+GitHub, GitLab, Bitbucket Cloud, Azure DevOps and Hub on Studio: the tokens each person and each service account needs, and what Studio does with them.
 
 ProviderRepositoriesA new one goes toThe agent's toolsPush webhook
 
@@ -1775,13 +1775,15 @@ ProviderRepositoriesA new one goes toThe agent's toolsPush webhook
 
  Azure DevOpshttps://dev.azure.com/org/project/_git/repoA project of the organizationaz repos (Azure CLI + azure-devops), with AZURE_DEVOPS_EXT_PATService hook on git.push, secret header
 
-The installer asks for the host of the first administrator's token, with the address of a self-managed GitLab or
- the Azure DevOps organization, checks the token there (it becomes their first account) and installs that host's
+ Hubhttps://hub.example.com/git/project/repo.git, on your own HubA project of the Hub you own or maintaingit, and Hub's API with HUB_TOKEN and HUB_URL; no CLIRepository webhook on the deploy branch, HMAC signature
+
+The installer asks for the host of the first administrator's token, with the address of a self-managed GitLab, the
+ Azure DevOps organization or the address of your Hub, checks the token there (it becomes their first account) and installs that host's
  CLI; the CLI of another host is installed the first time a workspace on it needs it. In every workspace the token of the person's
  account on the repository's host is in the
  environment three ways: for git, through the askpass helper and with the user name the provider expects
  (x-access-token, oauth2, x-bitbucket-api-token-auth); for the CLI; and for
- the integration of Larapilot or Partitura. A repository Studio creates gets that integration turned on in its first
+ the integration of Larapilot or Partitura (which have none for Hub: it has no pull requests to open). A repository Studio creates gets that integration turned on in its first
  commit (larapilot:settings-set --gitlab=YES, partitura:settings-set --gitlab=YES and so on);
  in an existing repository the team turns it on once and commits .larapilot/config.yaml or
  .partitura/config.yaml.
@@ -1883,18 +1885,45 @@ Organization and projects. An Azure DevOps account belongs to one organization, 
 The login on Azure DevOps is the account's e-mail address; the handle is its first part
  (maria.rossi@acme.com → maria-rossi).
 
+Hub
+
+Your own, always with its address. Hub keeps repositories, private
+ packages and pipelines on a server of yours: there is no public one, so an account says where it is
+ (https://hub.example.com; the installer's STUDIO_GIT_URL for the first administrator's).
+ Studio talks to its API, so the Hub must be at a release that has /api/v1: with an older one, or with
+ another site at that address, adding the account says so.
+
+Projects. A repository belongs to a project of the Hub, and follows its members. The form lists the
+ projects you own or maintain: a new repository goes to one of them, always private. Creating repositories and
+ registering the deploy webhook need the owner or the maintainer role there; writing code needs the developer role.
+
+ Where. On your Hub: Settings → Access tokens → A tool that uses the API too, like Studio or
+ Cipi, which is the level Git and API. A token of the other two levels clones and pushes, but opens
+ no API: Studio refuses it with the reason Hub gives.
+
+ Name and expiry. Name it after this Studio. When it has an expiry date, replace it in Studio
+ before then.
+
+ Copy it into Settings → Accounts → Git → Add an account → Hub, with the address. It
+ starts with hub_pat_. A deploy token (hub_dep_) reads one repository and nothing else: it
+ is not enough here.
+
+The login on Hub is the account's e-mail address. The Hub calls Studio's webhook from its own server: Studio's
+ address has to be on the public internet, or in a network that Hub allows
+ (Hub's webhooks).
+
 ---
 
 # Git
 
 URL: https://studio.web.ap.it/docs/git/
 
-Pull requests waiting for your review, issues, notifications, repositories, pipelines and releases across GitHub, GitLab, Bitbucket and Azure DevOps.
+Pull requests waiting for your review, issues, notifications, repositories, pipelines and releases across GitHub, GitLab, Bitbucket, Azure DevOps and Hub.
 
 Tools → Git. The account picker at the top moves between your accounts, on every host; Overview lists what waits for you there.
 
- Which hosts. GitHub, GitLab (gitlab.com or self-managed), Bitbucket Cloud and Azure DevOps: all
- four, always, for everyone.
+ Which hosts. GitHub, GitLab (gitlab.com or self-managed), Bitbucket Cloud, Azure DevOps and
+ Hub: all five, always, for everyone.
 
  Your accounts. In Settings → Accounts → Git (My accounts on the Git page leads
  there), Add an account: the host, a name
@@ -1986,6 +2015,32 @@ One organization per account: overview, pull requests and your votes, work items
 Votes are those of Azure DevOps (approve, approve with suggestions, wait for author, reject); Complete
  merges now or sets auto-complete for when the branch policies pass. Pull requests across the organization are
  read from its first 20 projects, or from the one picked in the filter.
+
+Hub
+
+Hub, the git platform on a server of yours: what moved last, projects, and for each repository its pipelines, branches, commits, tags, webhooks and deploy tokens. Hub has no pull requests, issues or releases: those tabs are not there.
+
+ On your Hub: Settings → Access tokens → A tool that uses the API too, like Studio or Cipi (the level
+ Git and API).
+
+ In Studio: the address of the Hub (https://hub.example.com) and the token. Another Hub is another
+ account.
+
+ Pipelines
+Every run with its commit, branch, state and duration. Jobs shows the steps and,
+ under one that failed, the last lines it printed; Logs the whole output. Run one on any branch, run one
+ again, cancel it.
+
+ Webhooks
+Where the Hub calls at every push, with the last answer of each. Test calls it now
+ and says what it answered. The one Studio registers to deploy the site is among them.
+
+ Deploy tokens
+For a server that only clones one repository. The token is shown once; deleting it
+ cuts that server off at once.
+
+Webhooks and deploy tokens are for the owners and the maintainers of the project on the Hub, pipelines are run by
+ whoever can push: what your role there does not allow is not offered.
 
 ---
 
@@ -2279,6 +2334,7 @@ GitHub
 GitLab
 Bitbucket
 Azure DevOps
+Hub
 Larapilot
 Partitura
 
@@ -2423,7 +2479,7 @@ Each person signs in to Claude Code with their own account. The agent works, the
  Behind one login with two-factor and passkeys, and the same rules as the projects: what is shared with a project opens for the roles it is shared with.
 
 Git
-Pull requests waiting for your review, issues, pipelines and releases, on all four hosts.
+Pull requests waiting for your review, issues, pipelines and releases, on all five hosts.
 
 Databases
 MySQL, MariaDB, PostgreSQL, SQLite, Redis and Valkey: rows, structure, SQL, import and export.
@@ -2560,9 +2616,9 @@ Yes. Studio is open source under the MIT license: install it on as many servers 
 Does the team share one Claude account?
 No, and it must not. Every conversation drives the Claude Code signed in with that person’s own plan or key, inside that person’s workspace, billed to that person; a subscription is never shared between people. Running Claude Code for a team on your server is covered by Anthropic’s Commercial Terms, which the operator of the installation accepts. See Anthropic’s terms. The same holds for Cursor: each person signs in with their own subscription, never shared (Cursor’s terms).
 What do I need to install it?
-A fresh Ubuntu 24.04 or 26.04 server (amd64 or arm64, 4 GB of memory or more), a domain with one wildcard record pointing at it, and an account on GitHub, GitLab, Bitbucket Cloud or Azure DevOps. One script asks six questions and installs the rest in about ten minutes.
+A fresh Ubuntu 24.04 or 26.04 server (amd64 or arm64, 4 GB of memory or more), a domain with one wildcard record pointing at it, and an account on GitHub, GitLab, Bitbucket Cloud, Azure DevOps or a Hub of your own. One script asks six questions and installs the rest in about ten minutes.
 Which git hosts does it work with?
-All four, for everyone: GitHub, GitLab (gitlab.com or self-managed), Bitbucket Cloud and Azure DevOps. A project may live on any of them, and a workspace commits with your own account on the host of its repository.
+All five, for everyone: GitHub, GitLab (gitlab.com or self-managed), Bitbucket Cloud, Azure DevOps and Hub, the git platform on a server of yours. A project may live on any of them, and a workspace commits with your own account on the host of its repository.
 Can someone use Cursor instead of Claude?
 Yes. Each conversation chooses its agent in Model & mode: Claude Code, with its permission cards, or Cursor’s CLI on the person’s own subscription, signed in with Cursor’s own agent login. The conversation keeps its messages when you switch. See Cursor’s terms.
 Does a client see the code?
@@ -3268,7 +3324,7 @@ Or let Studio create the repository
 Create it now. Pick where it goes, a name and whether it is private. Studio creates the empty repository on the git host with the account chosen; the server installs the latest Laravel, Laravel Boost and Larapilot, commits, pushes the deploy branch, then provisions the site as for any other project.
 Where a new repository can go depends on the host: the account or one of its organizations on GitHub, its
  namespace or a group on GitLab, a workspace or one of its projects on Bitbucket, a project of the organization on
- Azure DevOps. The chosen account's token needs the right to create repositories there; the scopes are in
+ Azure DevOps, a project of the Hub on Hub. The chosen account's token needs the right to create repositories there; the scopes are in
  The git hosts. What lands in the new repository: composer create-project
  laravel/laravel at its current release; laravel/boost and andreapollastri/larapilot
  as dev dependencies, with larapilot:install and boost:install run (Boost is always there:
@@ -3399,9 +3455,9 @@ wget -qO- https://raw.githubusercontent.com/andreapollastri/studio/refs/heads/ma
  it then; nothing shows it later. Studio has no public sign-up and no social login: accounts are created here and
  in the dashboard, and people sign in with a password.
 
- Your git host. GitHub, GitLab (gitlab.com or your own), Bitbucket Cloud or Azure DevOps (with
- its organization): the host of your first token. It does not tie Studio to it: all four, the same forges
- Larapilot integrates with, are there for everyone, and a project may live on any of them. See
+ Your git host. GitHub, GitLab (gitlab.com or your own), Bitbucket Cloud, Azure DevOps (with
+ its organization) or Hub (with its address): the host of your first token. It
+ does not tie Studio to it: all five are there for everyone, and a project may live on any of them. See
  The git hosts.
 
  Your token there. With the instructions on screen you create it; the script verifies it with the
@@ -3468,7 +3524,7 @@ wget -qO- https://raw.githubusercontent.com/andreapollastri/studio/refs/heads/ma
 
  Composer, Node 22, Claude CodeWhat a Laravel or Symfony project and the agent need. Claude Code is installed once, system-wide; each workspace runs it with its own login, and every update of Studio brings the newest one.
 
- The git hosts' CLIsgh for GitHub, glab for GitLab, the Azure CLI with the azure-devops extension for Azure DevOps; nothing for Bitbucket, whose REST API Larapilot and Partitura call directly. The installer puts in the one of the first token's host; another is installed the first time a workspace on its host needs it. The agents open pull requests with it.
+ The git hosts' CLIsgh for GitHub, glab for GitLab, the Azure CLI with the azure-devops extension for Azure DevOps; nothing for Bitbucket, whose REST API Larapilot and Partitura call directly, nor for Hub, whose API answers curl with the token of the workspace. The installer puts in the one of the first token's host; another is installed the first time a workspace on its host needs it. The agents open pull requests with it.
 
  Playwright MCP, ChromiumThe agent's browser: Playwright MCP at the version pinned in installer/requirements.env, its headless Chromium in /usr/local/lib/studio/browsers, and an AppArmor profile so Chromium keeps its own sandbox on Ubuntu 24.04 and later.
 
@@ -4344,6 +4400,9 @@ New in 2.6
  Symfony, with Partitura
 A project may be a Symfony app: Studio creates it or takes an existing one, recognises it from its files, and gives it what a Laravel project has, with Partitura's skills in the chat and its dashboard on the site. See Symfony projects.
 
+ Hub
+A fifth git host, on a server of yours: Hub. Projects live on it, deploy at every push and commit as you; Tools → Git and a project's Repository tab show its pipelines with what every step printed, branches, commits, webhooks and deploy tokens. See Hub in Tools → Git.
+
  Local inference
 Open models on the server itself, installed with Studio or from Administration → Local inference: an agent with no account anywhere, and nothing that leaves the machine. A list of coding models from a small VPS to a GPU server, each with the CPU, GPU and RAM it takes and how it would run on yours. See Local inference.
 
@@ -4521,7 +4580,7 @@ Your Claude, Git and SSH keys in one page, three tabs. Add, check and remove
  your git accounts there, as many as you work with. See Your accounts.
 
  Every git host, always
-GitHub, GitLab, Bitbucket Cloud and Azure DevOps are all there for everyone,
+GitHub, GitLab, Bitbucket Cloud, Azure DevOps and, from 2.6, Hub are all there for everyone,
  and a project may live on any of them. A workspace commits with your account on the host of its repository, with
  that account's name and email. See The git hosts.
 

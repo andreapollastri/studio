@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Git: one dashboard for every host — Studio</title>
-<meta name="description" content="Pull requests waiting for your review, issues, notifications, repositories, pipelines and releases across GitHub, GitLab, Bitbucket and Azure DevOps.">
+<meta name="description" content="Pull requests waiting for your review, issues, notifications, repositories, pipelines and releases across GitHub, GitLab, Bitbucket, Azure DevOps and Hub.">
 <link rel="canonical" href="https://studio.web.ap.it/docs/git/">
 <meta name="author" content="Andrea Pollastri">
 <meta name="theme-color" content="#f7f9f2" media="(prefers-color-scheme: light)">
@@ -13,7 +13,7 @@
 <meta property="og:site_name" content="Studio">
 <meta property="og:locale" content="en_US">
 <meta property="og:title" content="Git">
-<meta property="og:description" content="Pull requests waiting for your review, issues, notifications, repositories, pipelines and releases across GitHub, GitLab, Bitbucket and Azure DevOps.">
+<meta property="og:description" content="Pull requests waiting for your review, issues, notifications, repositories, pipelines and releases across GitHub, GitLab, Bitbucket, Azure DevOps and Hub.">
 <meta property="og:url" content="https://studio.web.ap.it/docs/git/">
 <meta property="og:image" content="https://studio.web.ap.it/og/git.png">
 <meta property="og:image:type" content="image/png">
@@ -22,7 +22,7 @@
 <meta property="og:image:alt" content="Git — Studio, your whole studio on one server">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Git">
-<meta name="twitter:description" content="Pull requests waiting for your review, issues, notifications, repositories, pipelines and releases across GitHub, GitLab, Bitbucket and Azure DevOps.">
+<meta name="twitter:description" content="Pull requests waiting for your review, issues, notifications, repositories, pipelines and releases across GitHub, GitLab, Bitbucket, Azure DevOps and Hub.">
 <meta name="twitter:image" content="https://studio.web.ap.it/og/git.png">
 <meta name="twitter:image:alt" content="Git — Studio, your whole studio on one server">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -34,7 +34,7 @@
 <link rel="preload" href="/assets/fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v=441b0c98fe">
 <script>(function(){try{var t=localStorage.getItem('studio-theme');}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://studio.web.ap.it/#website","url":"https://studio.web.ap.it/","name":"Studio","description":"Your whole studio on one server: each person’s own AI agent, the team decides.","inLanguage":"en","publisher":{"@id":"https://web.ap.it/#andrea"}},{"@type":"Person","@id":"https://web.ap.it/#andrea","name":"Andrea Pollastri","url":"https://web.ap.it","sameAs":["https://github.com/andreapollastri"]},{"@type":"TechArticle","headline":"Git","description":"Pull requests waiting for your review, issues, notifications, repositories, pipelines and releases across GitHub, GitLab, Bitbucket and Azure DevOps.","url":"https://studio.web.ap.it/docs/git/","image":"https://studio.web.ap.it/og/git.png","inLanguage":"en","dateModified":"2026-12-28","author":{"@id":"https://web.ap.it/#andrea"},"isPartOf":{"@id":"https://studio.web.ap.it/#website"},"about":{"@type":"SoftwareApplication","name":"Studio"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Studio","item":"https://studio.web.ap.it/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://studio.web.ap.it/docs/"},{"@type":"ListItem","position":3,"name":"Git","item":"https://studio.web.ap.it/docs/git/"}]}]}</script></head>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://studio.web.ap.it/#website","url":"https://studio.web.ap.it/","name":"Studio","description":"Your whole studio on one server: each person’s own AI agent, the team decides.","inLanguage":"en","publisher":{"@id":"https://web.ap.it/#andrea"}},{"@type":"Person","@id":"https://web.ap.it/#andrea","name":"Andrea Pollastri","url":"https://web.ap.it","sameAs":["https://github.com/andreapollastri"]},{"@type":"TechArticle","headline":"Git","description":"Pull requests waiting for your review, issues, notifications, repositories, pipelines and releases across GitHub, GitLab, Bitbucket, Azure DevOps and Hub.","url":"https://studio.web.ap.it/docs/git/","image":"https://studio.web.ap.it/og/git.png","inLanguage":"en","dateModified":"2026-12-28","author":{"@id":"https://web.ap.it/#andrea"},"isPartOf":{"@id":"https://studio.web.ap.it/#website"},"about":{"@type":"SoftwareApplication","name":"Studio"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Studio","item":"https://studio.web.ap.it/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://studio.web.ap.it/docs/"},{"@type":"ListItem","position":3,"name":"Git","item":"https://studio.web.ap.it/docs/git/"}]}]}</script></head>
 <body class="layout-docs">
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
@@ -72,8 +72,8 @@
       <p class="lead"><em>Tools → Git</em>: what waits for you on the git hosts you work with, and the actions to clear it, with your own accounts on any of them, in one dashboard.</p>    </header>
     <article class="prose">
 <figure class="shot"><div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>studio.dev.agency.test/git</span></div><a href="/img/shots/git.webp?v=762870b10f" data-zoom aria-label="Open the full screenshot: Tools → Git, Overview on GitHub: the account picker at the top, pull requests waiting for review, your own, issues assigned to you"><img src="/img/shots/git.webp?v=762870b10f" srcset="/img/shots/git-1080.webp?v=a320879034 1080w, /img/shots/git.webp?v=762870b10f 2880w" sizes="(max-width: 980px) 100vw, 780px" width="2880" height="2000" alt="Tools → Git, Overview on GitHub: the account picker at the top, pull requests waiting for review, your own, issues assigned to you" loading="lazy" decoding="async"></a></div><figcaption><strong>Tools → Git.</strong> The account picker at the top moves between your accounts, on every host; <em>Overview</em> lists what waits for you there.</figcaption></figure><ol>
-  <li><strong>Which hosts.</strong> GitHub, GitLab (gitlab.com or self-managed), Bitbucket Cloud and Azure DevOps: all
-    four, always, for everyone.</li>
+  <li><strong>Which hosts.</strong> GitHub, GitLab (gitlab.com or self-managed), Bitbucket Cloud, Azure DevOps and
+    <a href="https://hub.web.ap.it">Hub</a>: all five, always, for everyone.</li>
   <li><strong>Your accounts.</strong> In <em>Settings → Accounts → Git</em> (<em>My accounts</em> on the Git page leads
     there), <em>Add an account</em>: the host, a name
     (<em>Personal</em>, <em>Work</em>, <em>Client X</em>), the token described below and, if you want, the name
@@ -144,13 +144,32 @@
 <p>Votes are those of Azure DevOps (approve, approve with suggestions, wait for author, reject); <em>Complete</em>
   merges now or sets auto-complete for when the branch policies pass. Pull requests across the organization are
   read from its first 20 projects, or from the one picked in the filter.</p>
+<h2 id="git-hub">Hub<a class="anchor" href="#git-hub" aria-label="Link to this section">#</a></h2>
+<p><a href="https://hub.web.ap.it">Hub</a>, the git platform on a server of yours: what moved last, projects, and for each repository its pipelines, branches, commits, tags, webhooks and deploy tokens. Hub has no pull requests, issues or releases: those tabs are not there.</p>
+<ol>
+  <li>On your Hub: <em>Settings → Access tokens → A tool that uses the API too, like Studio or Cipi</em> (the level
+    <em>Git and API</em>).</li>
+  <li>In Studio: the address of the Hub (<code>https://hub.example.com</code>) and the token. Another Hub is another
+    account.</li>
+</ol>
+<div class="defs">
+  <dl><dt>Pipelines</dt><dd>Every run with its commit, branch, state and duration. <em>Jobs</em> shows the steps and,
+    under one that failed, the last lines it printed; <em>Logs</em> the whole output. Run one on any branch, run one
+    again, cancel it.</dd></dl>
+  <dl><dt>Webhooks</dt><dd>Where the Hub calls at every push, with the last answer of each. <em>Test</em> calls it now
+    and says what it answered. The one Studio registers to deploy the site is among them.</dd></dl>
+  <dl><dt>Deploy tokens</dt><dd>For a server that only clones one repository. The token is shown once; deleting it
+    cuts that server off at once.</dd></dl>
+</div>
+<p>Webhooks and deploy tokens are for the owners and the maintainers of the project on the Hub, pipelines are run by
+  whoever can push: what your role there does not allow is not offered.</p>
     </article>
     <nav class="pager" aria-label="Next and previous">
       <a class="prev" href="/docs/boogle-hackly-johnny/"><small>← Previous</small>Boogle, Hackly, Johnny</a>      <a class="next" href="/docs/ssh/"><small>Next →</small>SSH terminal</a>    </nav>
   </main>
   <aside class="toc" aria-label="On this page">
           <h5>On this page</h5>
-      <ul><li class=""><a href="#git-github">GitHub</a></li><li class=""><a href="#git-gitlab">GitLab</a></li><li class=""><a href="#git-bitbucket">Bitbucket</a></li><li class=""><a href="#git-azure">Azure DevOps</a></li></ul>
+      <ul><li class=""><a href="#git-github">GitHub</a></li><li class=""><a href="#git-gitlab">GitLab</a></li><li class=""><a href="#git-bitbucket">Bitbucket</a></li><li class=""><a href="#git-azure">Azure DevOps</a></li><li class=""><a href="#git-hub">Hub</a></li></ul>
         <a class="edit" href="https://github.com/andreapollastri/studio/edit/main/tools/docs-site/pages/git.php"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Edit this page</a>
   </aside>
 </div>
