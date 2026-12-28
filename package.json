@@ -36,6 +36,6 @@
     "overrides": {
         "dompurify": "^3.5.0",
         "vite": "npm:@voidzero-dev/vite-plus-core@1.5.1",
-        "postcss-selector-parser": "^7.1.6"
+        "postcss-selector-parser": "^7.2.1"
     }
 }
