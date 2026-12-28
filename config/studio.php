@@ -37,9 +37,9 @@ return [
     |--------------------------------------------------------------------------
     | The git provider
     |--------------------------------------------------------------------------
-    | One per installation, chosen in the installer: github, gitlab, bitbucket,
-    | azure (the remote forges Larapilot integrates with) or hub. Every project
-    | is a repository there and every person connects a token for it.
+    | The host of the first token, chosen in the installer: github, gitlab,
+    | bitbucket, azure or hub. It ties Studio to nothing: people add accounts
+    | on any of them, and a project may live on any.
     | STUDIO_GIT_URL: a self-managed GitLab (default https://gitlab.com), the
     | Azure DevOps organization (https://dev.azure.com/<organization>, required)
     | or the address of the Hub (required).

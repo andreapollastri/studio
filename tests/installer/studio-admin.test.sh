@@ -748,4 +748,54 @@ DOMAIN_SETTLE_AFTER=0 domain_settle
 [ "$(jq -r .status "$DOMAIN_DIR/state.json")" = failed ] && jq -r .message "$DOMAIN_DIR/state.json" | grep -q 'stopped before the end' || fail "a task with no unit behind it stays running: $(cat "$DOMAIN_DIR/state.json")"
 ok "domain_settle: a task with no unit behind it is said to have stopped"
 
+# ---------------------------------------------------------------- a creation tried again
+
+# The first attempt left its clone and stopped on an error of the repository; the push that corrects it must
+# be what the second one builds.
+for fn in git_https_with_user fetch_branch site_checkout workspace_checkout remote_head; do
+    def=$(extract "$fn"); [ -n "$def" ] || fail "no function $fn in studio-admin"
+    eval "$def"
+done
+(
+    set -euo pipefail
+    export GIT_CONFIG_GLOBAL=/dev/null GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.test GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.test
+    INPUT='{}'; run_as() { local dir=$2; shift 3; ( cd "$dir" && "$@" ); }
+    G="$T/again"; mkdir -p "$G"; git init -q --bare -b develop "$G/shop.git"
+    git clone -q "$G/shop.git" "$G/dev" 2>/dev/null
+    push() { printf '%s\n' "$2" > "$G/dev/$1"; git -C "$G/dev" add -A; git -C "$G/dev" commit -qm "$2"; git -C "$G/dev" push -q origin HEAD:develop; }
+    [ -z "$(remote_head u "$T" e "$G/shop.git" develop)" ] || fail "an empty repository has no branch"
+    push composer.json broken
+    [ "$(remote_head u "$T" e "$G/shop.git" develop)" = "$(git -C "$G/dev" rev-parse HEAD)" ] || fail "remote_head is not the branch's commit"
+    P_USER=u; P_ENV=e; P_APP="$G/site"; W_USER=u; W_ENV=e; W_DIR="$G/ws"
+    for d in site ws mine; do git clone -q -b develop "$G/shop.git" "$G/$d"; done
+    echo half > "$G/site/composer.json"; echo kept > "$G/site/.env"
+    push composer.json corrected
+
+    site_checkout "$G/shop.git" develop
+    [ "$(cat "$G/site/composer.json")" = corrected ] || fail "a second creation still builds the old clone"
+    [ "$(cat "$G/site/.env")" = kept ] || fail "the site's settings went with the update"
+    workspace_checkout "$G/shop.git" develop || fail "a workspace nobody has worked in was not updated"
+    [ "$(cat "$G/ws/composer.json")" = corrected ] || fail "a second workspace still builds the old clone"
+
+    W_DIR="$G/mine"; echo work > "$G/mine/work.txt"; git -C "$G/mine" add -A; git -C "$G/mine" commit -qm work; was=$(git -C "$G/mine" rev-parse HEAD)
+    if workspace_checkout "$G/shop.git" develop; then fail "a clone with commits of its own was taken for updated"; fi
+    [ "$(git -C "$G/mine" rev-parse HEAD)" = "$was" ] || fail "a person's commits were moved"
+    out=$( fail() { admin_fail "$@"; }; site_checkout "$G/shop.git" gone ) && fail "a branch that is not there was fetched"
+    grep -q 'git fetch of gone failed' <<< "$out" || fail "why, for a branch that is not there: $out"
+) || exit 1
+ok "a creation tried again builds what the repository has now; a person's commits stay"
+
+# what a migration that fails leaves to say: the line with the reason, without colours
+def=$(extract migrate_run); [ -n "$def" ] || fail "no function migrate_run in studio-admin"; eval "$def"
+broken() { printf '\n   INFO  Running migrations.\n\n  2026_01_01_000000_add_error_to_orders .......... 3.20ms FAIL\n\n   \033[41;1m Illuminate\\Database\\QueryException \033[0m\n\n  SQLSTATE[42S01]: Base table or view already exists: 1050 Table "orders" already exists\n\n  at vendor/x.php:10\n'; return 1; }
+if migrate_run broken 2> "$T/migrate.log"; then fail "migrations that fail were taken for done"; fi
+[ "$MIGRATE_WHY" = 'SQLSTATE[42S01]: Base table or view already exists: 1050 Table "orders" already exists' ] || fail "why the migrations failed: $MIGRATE_WHY"
+grep -q 'at vendor/x.php:10' "$T/migrate.log" || fail "the whole output is not in the log"
+migrate_run true || fail "migrations that went through"
+[ -z "$MIGRATE_WHY" ] || fail "a reason was left behind: $MIGRATE_WHY"
+silent() { return 1; }
+if migrate_run silent 2>/dev/null; then fail "a silent failure was taken for done"; fi
+[ -z "$MIGRATE_WHY" ] || fail "a reason out of nothing: $MIGRATE_WHY"
+ok "migrate_run: a failure is said with its reason, the rest is in the log"
+
 printf '\nall studio-admin tests passed\n'

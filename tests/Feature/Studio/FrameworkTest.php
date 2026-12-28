@@ -41,6 +41,24 @@ afterEach(function () {
     @unlink($this->log);
 });
 
+test('a site that went online with its migrations failed says so, until a deploy goes through', function () {
+    $admin = User::factory()->admin()->withGit('github_pat_admin', attributes: ['login' => 'andrea'])->create(['handle' => 'andrea']);
+    $project = Project::factory()->create(['slug' => 'shop', 'webhook_id' => '1', 'deploy_user_id' => $admin->id]);
+    Http::fake(['https://api.github.com/user' => Http::response(['login' => 'andrea'])]);
+    $_ENV['FAKE_STACK'] = $_SERVER['FAKE_STACK'] = '"framework":"laravel","warning":"migrations failed: SQLSTATE[42S01]: Table orders already exists"';
+
+    app(ProjectSites::class)->provision($project);
+
+    expect($project->refresh()->site_status)->toBe(SiteStatus::Ready)
+        ->and($project->last_error)->toContain('The site is online, but migrations failed')->toContain('Table orders already exists');
+    Livewire::actingAs($admin)->test(Projects::class)->assertSee('Table orders already exists');
+
+    $_ENV['FAKE_STACK'] = $_SERVER['FAKE_STACK'] = '"framework":"laravel"';
+    app(ProjectSites::class)->deploy($project);
+
+    expect($project->refresh()->last_error)->toBeNull();
+});
+
 test('a project whose kind nobody said gets it from the repository, with the folder served and the administrator of WordPress', function () {
     $admin = User::factory()->admin()->withGit('github_pat_admin', attributes: ['login' => 'andrea'])->create(['handle' => 'andrea']);
     $project = Project::factory()->create(['slug' => 'blog', 'framework' => null, 'webhook_id' => '1', 'deploy_user_id' => $admin->id]);
