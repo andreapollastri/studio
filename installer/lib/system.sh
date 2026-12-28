@@ -729,6 +729,26 @@ ensure_git_cli() {
     esac
 }
 
+WP_CLI=${WP_CLI:-/usr/local/lib/studio/wp-cli.phar}
+
+# ensure_wp_cli — WP-CLI for the WordPress projects, the first time there is one: the published build
+# from the project's own repository, kept only when it is the one its checksum names, and the `wp`
+# command around it
+ensure_wp_cli() {
+    local from=https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar tmp want
+    if [ ! -f "$WP_CLI" ]; then
+        tmp=$(mktemp -d)
+        if ! { curl -fsSL --max-time 120 -o "$tmp/wp-cli.phar" "$from" && want=$(curl -fsSL --max-time 30 "$from.sha512") \
+            && [ "$(sha512sum "$tmp/wp-cli.phar" | cut -d' ' -f1)" = "${want%% *}" ]; }; then
+            rm -rf "${tmp:?}"; sys_warn "WP-CLI could not be downloaded, or is not the build its checksum names"; return 1
+        fi
+        mkdir -p "$(dirname "$WP_CLI")"
+        install -m 0644 "$tmp/wp-cli.phar" "$WP_CLI"
+        rm -rf "${tmp:?}"
+    fi
+    install -m 0755 "${STUDIO_DIR:-$STUDIO_HOME/current}/installer/templates/wp" /usr/local/bin/wp
+}
+
 ensure_databases() {
     apt_ensure mariadb-server postgresql redis-server
     systemctl enable --now mariadb postgresql redis-server >/dev/null 2>&1
@@ -994,6 +1014,13 @@ install_release_files() {
     # (Administration → System reaches it through studio-admin, as its own unit)
     [ -f "$rel/installer/studio-domain" ] && install_file "$rel/installer/studio-domain" /usr/local/sbin/studio-domain 0700
     install_file "$rel/installer/templates/askpass" /usr/local/lib/studio/askpass 0755
+    # how a project's commands and pages get its PHP and its settings (see the stacks in studio-admin)
+    # (a release before 2.7 has none: a rollback leaves them where they are)
+    if [ -f "$rel/installer/templates/app-run" ]; then
+        install_file "$rel/installer/templates/app-run" /usr/local/lib/studio/app-run 0755
+        install_file "$rel/installer/templates/app-env.php" /usr/local/lib/studio/app-env.php 0644
+    fi
+    if [ -f "$WP_CLI" ] && [ -f "$rel/installer/templates/wp" ]; then install_file "$rel/installer/templates/wp" /usr/local/bin/wp 0755; fi
     rm -rf "$STUDIO_ETC/templates.new"; mkdir -p "$STUDIO_ETC/templates.new"
     cp "$rel"/installer/templates/* "$STUDIO_ETC/templates.new/"
     rm -rf "$STUDIO_ETC/templates.old"; [ -d "$STUDIO_ETC/templates" ] && mv "$STUDIO_ETC/templates" "$STUDIO_ETC/templates.old"

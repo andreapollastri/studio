@@ -10,6 +10,23 @@ return [
     'og' => ['title' => 'What\'s new in 2.0', 'kicker' => 'Docs · Start'],
     'body' => function () { ?>
 
+<h3>New in 2.7</h3>
+<div class="defs">
+  <dl><dt>Symfony, WordPress and any PHP app</dt><dd>A project is no longer only Laravel. Studio reads what a repository is
+    made with and builds, serves and runs it that way, on the site and in every workspace; a new one starts from Laravel,
+    Symfony, Bedrock or a small PHP app; and any project has commands of its own. See
+    <a href="/docs/projects/#setup-frameworks">What a project is made with</a>.</dd></dl>
+  <dl><dt>A chat that shows the work</dt><dd>Edits as diffs, commands as terminals, plans to approve, the to-do list as a
+    board, the looking around folded in a line. See <a href="/docs/chat/">The chat</a>.</dd></dl>
+  <dl><dt>An input like a terminal agent's</dt><dd><kbd>@</kbd> for files, attachments by paste or drop, <kbd>⇧</kbd>+<kbd>Tab</kbd>
+    for the mode, <kbd>↑</kbd> for what you wrote, <kbd>Esc</kbd> to stop, a message that reaches the turn already
+    running. See <a href="/docs/chat/#work-input">The input</a>.</dd></dl>
+  <dl><dt>Stop without losing the thread, and undo</dt><dd>Stopping keeps the agent's session; the files go back to before a
+    message in one click; a ring says how full the model's memory is.</dd></dl>
+  <dl><dt>Cipi, up to its current API</dt><dd>Health, previews and copies, deploy steps, caches, PHP and nginx per app, security,
+    point-in-time recovery; metrics, packages, firewall, bans and scans of the server. See <a href="/docs/cipi/">Cipi</a>.</dd></dl>
+</div>
+
 <h3>New in 2.6</h3>
 <div class="defs">
   <dl><dt>Local inference</dt><dd>Open models on the server itself, installed with Studio or from <em>Administration → Local inference</em>: an agent with no account anywhere, and nothing that leaves the machine. A list of coding models from a small VPS to a GPU server, each with the CPU, GPU and RAM it takes and how it would run on yours. See <a href="/docs/local-inference/">Local inference</a>.</dd></dl>

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Projects;
 
+use App\Enums\Framework;
 use App\Enums\SiteStatus;
 use App\Enums\UserRole;
 use App\Git\GitAccount;
@@ -36,6 +37,7 @@ use Livewire\Component;
 class Settings extends Component
 {
     use AuthorizesRequests;
+    use ChoosesFramework;
 
     public const TABS = ['general', 'members', 'server', 'access', 'agent', 'mcp'];
 
@@ -84,6 +86,14 @@ class Settings extends Component
     public bool $horizon = false;
 
     public bool $pulse = false;
+
+    // the project's own commands: one shell script each, '' = none
+
+    public string $release_command = '';
+
+    public string $schedule_command = '';
+
+    public string $worker_command = '';
 
     /** IANA name: APP_TIMEZONE of the site and the previews, TZ of the workspaces. */
     public string $timezone = 'UTC';
@@ -145,6 +155,8 @@ class Settings extends Component
         $this->default_branch = $project->default_branch;
         $this->php_version = $project->php_version;
         $this->db_engine = $project->db_engine;
+        $this->framework = $project->framework->value ?? '';
+        $this->public_dir = (string) $project->public_dir;
         // the account deploying it today, else the first that could: a service account, then one of the administrator's
         $this->deploy_account = (string) ($project->deployAccount()->account ?? self::deployAccounts(auth()->user(), $project->repo_url)->first())?->uuid;
 
@@ -163,6 +175,7 @@ class Settings extends Component
         $this->reverb = $features['reverb'];
         $this->horizon = $features['horizon'];
         $this->pulse = $features['pulse'];
+        ['release' => $this->release_command, 'schedule' => $this->schedule_command, 'worker' => $this->worker_command] = $project->commands();
         $this->timezone = $project->timezone();
         $this->agent_browser = $agent['browser'];
         $this->agent_sandboxes = $agent['sandboxes'];
@@ -209,6 +222,7 @@ class Settings extends Component
             $accounts->push($current);
         }
         $account = $accounts->firstWhere('uuid', $this->deploy_account);
+        $this->tidyPublicDir();
 
         $validated = $this->validate([
             'name' => ['required', 'string', 'max:120'],
@@ -221,8 +235,9 @@ class Settings extends Component
             'deploy_account' => ['required', Rule::in($accounts->pluck('uuid')->all())],
             'default_branch' => ['required', 'string', 'max:200', 'regex:#^[A-Za-z0-9][A-Za-z0-9._/-]*$#', 'not_regex:#(\.\.|\.lock$)#'],
             'php_version' => ['required', Rule::in((array) config('studio.php_versions'))],
-            'db_engine' => ['required', Rule::in(['mariadb', 'pgsql'])],
+            ...$this->frameworkRules(),
         ], [
+            ...$this->frameworkMessages(),
             'deploy_account.required' => __('Choose the account that deploys the site: a service account, or one of yours on the repository\'s host.'),
             'deploy_account.in' => __('Choose the account that deploys the site: a service account, or one of yours on the repository\'s host.'),
             'default_branch.regex' => __('A branch name: letters, digits, dots, dashes, underscores and slashes.'),
@@ -235,9 +250,19 @@ class Settings extends Component
             'default_branch' => $validated['default_branch'],
             'php_version' => $validated['php_version'],
             'db_engine' => $validated['db_engine'],
+            'framework' => Framework::tryFrom($this->framework),
+            'public_dir' => $this->public_dir ?: null,
             'git_account_id' => $account?->id,
             'deploy_user_id' => $account->user_id ?? $this->project->deploy_user_id,
         ]);
+
+        // what the hosts are served with: the site and the previews follow at once
+        if ($this->project->wasChanged(['framework', 'public_dir', 'php_version']) && $this->onTheServer()) {
+            ConfigureProjectSite::dispatch($this->project);
+            Flux::toast(variant: 'success', text: __('Project saved. It is being applied to the site and the workspaces.'));
+
+            return;
+        }
 
         Flux::toast(variant: 'success', text: __('Project saved.'));
     }
@@ -279,6 +304,9 @@ class Settings extends Component
         $this->validate([
             'queues' => ['required', 'string', 'regex:/^\s*[a-z0-9][a-z0-9_-]*(\s*,\s*[a-z0-9][a-z0-9_-]*)*\s*$/'],
             'timezone' => ['required', Rule::in(timezone_identifiers_list())],
+            'release_command' => ['nullable', 'string', 'max:4000'],
+            'schedule_command' => ['nullable', 'string', 'max:4000'],
+            'worker_command' => ['nullable', 'string', 'max:4000'],
             'agent_sandbox_limit' => ['required', 'integer', 'min:1', 'max:10'],
             'site_ips' => ['nullable', 'string', 'max:4000'],
             'previews_ips' => ['nullable', 'string', 'max:4000'],
@@ -316,6 +344,7 @@ class Settings extends Component
 
         $project->update([...$addresses, 'settings' => array_merge($project->settings ?? [], [
             'features' => ['scheduler' => $this->scheduler, 'queues' => $this->queueList(), 'reverb' => $this->reverb, 'horizon' => $this->horizon, 'pulse' => $this->pulse],
+            'commands' => array_map(trim(...), ['release' => $this->release_command, 'schedule' => $this->schedule_command, 'worker' => $this->worker_command]),
             'timezone' => $this->timezone,
             'agent' => ['browser' => $this->agent_browser, 'sandboxes' => $this->agent_sandboxes, 'sandbox_limit' => $this->agent_sandbox_limit],
             'access' => [
@@ -330,11 +359,17 @@ class Settings extends Component
         // the switch shows what was saved: public needs a public address
         $this->site_public = $project->isPublished();
 
-        if ($project->site_status !== SiteStatus::New || $project->workspaces()->exists()) {
+        if ($this->onTheServer()) {
             ConfigureProjectSite::dispatch($project);
         }
 
         Flux::toast(variant: 'success', text: __('Settings saved. They are being applied to the site and the workspaces.'));
+    }
+
+    /** There is something on the server to apply the settings to. */
+    private function onTheServer(): bool
+    {
+        return $this->project->site_status !== SiteStatus::New || $this->project->workspaces()->exists();
     }
 
     /** Another domain for the site: no subdomain, or the project's key when only the wildcard points here. */

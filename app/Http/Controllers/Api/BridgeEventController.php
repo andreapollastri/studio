@@ -6,6 +6,7 @@ use App\Bridge\IngestBridgeEvents;
 use App\Http\Controllers\Controller;
 use App\Models\Conversation;
 use App\Models\Workspace;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -15,6 +16,7 @@ class BridgeEventController extends Controller
     {
         $validated = $request->validate([
             'conversation' => ['required'],
+            'stream' => ['nullable', 'string', 'max:64', 'regex:/^[A-Za-z0-9-]+$/'],
             'events' => ['required', 'array', 'max:500'],
             'events.*.type' => ['required', 'string', 'max:64'],
         ]);
@@ -33,7 +35,12 @@ class BridgeEventController extends Controller
 
         $events = array_values((array) $request->input('events', []));
 
-        $applied = $ingest->handle($workspace, $conversation, $events);
+        try {
+            $applied = $ingest->handle($workspace, $conversation, $events, $validated['stream'] ?? null);
+        } catch (LockTimeoutException) {
+            // another batch of this conversation is still being written: the bridge asks again
+            return response()->json(['error' => 'Busy with this conversation, try again.'], 503);
+        }
 
         return response()->json(['ok' => true, 'applied' => $applied]);
     }

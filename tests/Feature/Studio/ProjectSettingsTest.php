@@ -23,7 +23,10 @@ test('a project starts with the scheduler and the default queue on, Reverb off, 
         ->and($project->access()['branches'])->toBe([])
         ->and($project->access()['public'])->toBe(['site' => false, 'previews' => false])
         ->and($project->timezone())->toBe('UTC')
-        ->and($project->serviceInput())->toBe(['scheduler' => '1', 'queues' => 'default', 'reverb' => '0', 'reverb_port' => 9000 + $project->id, 'horizon' => '0', 'pulse' => '0', 'timezone' => 'UTC', 'public' => '0'])
+        ->and($project->serviceInput())->toBe([
+            'framework' => 'laravel', 'public_dir' => '', 'db_engine' => $project->db_engine, 'release' => '', 'admin_password' => '', 'schedule_command' => '', 'worker_command' => '',
+            'scheduler' => '1', 'queues' => 'default', 'reverb' => '0', 'reverb_port' => 9000 + $project->id, 'horizon' => '0', 'pulse' => '0', 'timezone' => 'UTC', 'public' => '0',
+        ])
         // every host of a project runs its own Reverb: the preview never shares the site's port
         ->and($workspace->serviceInput()['reverb_port'])->toBe(20000 + $workspace->id)
         ->and($workspace->serviceInput()['queues'])->toBe('default');

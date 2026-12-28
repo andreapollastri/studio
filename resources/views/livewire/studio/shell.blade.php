@@ -72,6 +72,12 @@
                     <span class="text-[15px] leading-none font-bold tracking-tight">larapilot</span>
                     <flux:icon.arrow-up-right variant="micro" class="ms-auto size-3.5 text-zinc-400 transition group-hover/larapilot:text-zinc-700 dark:group-hover/larapilot:text-zinc-200" />
                 </a>
+            @elseif ($project->isOnline())
+                <a href="{{ $project->siteUrl() }}" target="_blank" rel="noopener" class="-m-1 flex items-center gap-2 rounded-md p-1 transition hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-white">
+                    <flux:icon.globe-alt variant="micro" class="size-4 shrink-0" />
+                    <span class="truncate">{{ $project->siteHost() }}</span>
+                    <flux:icon.arrow-up-right variant="micro" class="ms-auto size-3.5" />
+                </a>
             @else
                 {{ __('The project site is not online yet.') }}
             @endif

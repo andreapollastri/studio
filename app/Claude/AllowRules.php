@@ -15,9 +15,9 @@ use App\Models\User;
  */
 final class AllowRules
 {
-    /** Runners whose first words name the command: php artisan migrate, npm run build, composer install. */
+    /** Runners whose first words name the command: php artisan migrate, npm run build, wp plugin list, composer install. */
     private const RUNNERS = [
-        'php artisan' => 3, 'npm run' => 3, 'pnpm run' => 3, 'yarn run' => 3, 'bun run' => 3,
+        'php artisan' => 3, 'php bin/console' => 3, 'bin/console' => 2, 'wp' => 3, 'npm run' => 3, 'pnpm run' => 3, 'yarn run' => 3, 'bun run' => 3,
         'composer' => 2, 'npm' => 2, 'pnpm' => 2, 'yarn' => 2, 'bun' => 2, 'npx' => 2, 'git' => 2,
     ];
 
@@ -29,12 +29,18 @@ final class AllowRules
         return array_values(array_unique([...self::forRole($user, $project), ...array_map('strval', $own)]));
     }
 
-    /** @return list<string> the everyday commands of the person's role on the project (config studio.allowed_tools) */
+    /**
+     * The everyday commands of the person's role on the project (config studio.allowed_tools), and those of
+     * what the project is made with (studio.frameworks) for the roles that have any.
+     *
+     * @return list<string>
+     */
     public static function forRole(User $user, Project $project): array
     {
         $role = $user->roleIn($project) ?? $user->role;
+        $everyday = (array) config('studio.allowed_tools.'.$role->value, []);
 
-        return array_values(array_map('strval', (array) config('studio.allowed_tools.'.$role->value, [])));
+        return array_values(array_map('strval', $everyday === [] ? [] : [...$everyday, ...(array) config('studio.frameworks.'.$project->stack()->value.'.allowed_tools', [])]));
     }
 
     /**
@@ -73,6 +79,11 @@ final class AllowRules
         if ($take === null) {
             // a project's own binaries (vendor/bin/pest): the binary, any arguments; anything else exactly as asked
             $take = preg_match('#^(\./)?(vendor/bin|node_modules/\.bin)/[\w.-]+$#', $words[0]) ? 1 : count($words);
+        }
+
+        // an option among those words hides the command (git -C dir push): only what was asked, then
+        if (preg_grep('/^-/', array_slice($words, 1, $take - 1)) !== []) {
+            $take = count($words);
         }
 
         return 'Bash('.implode(' ', array_slice($words, 0, $take)).':*)';

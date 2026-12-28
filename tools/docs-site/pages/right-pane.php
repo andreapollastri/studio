@@ -16,7 +16,7 @@ return [
   <dl><dt>Doc</dt><dd>The README of the repository as a page (GitHub's Markdown: tables, code, task lists), with
     its pictures from the workspace; the other Markdown files at the top (CHANGELOG, CLAUDE.md…) are a click away.
     Raw HTML and <code>javascript:</code> links are left out, as in the chat.</dd></dl>
-  <dl><dt>Preview</dt><dd>The Laravel app of your workspace on your branch, served by the server at
+  <dl><dt>Preview</dt><dd>The app of your workspace on your branch, served by the server at
     <code>&lt;you&gt;-&lt;key&gt;.&lt;domain&gt;</code>. <em>Open</em> puts it in a tab, which always works; inside
     the pane the app must not forbid framing (<code>X-Frame-Options</code>). While the workspace is stopped, and for
     clients, the pane shows the project site.</dd></dl>
@@ -27,7 +27,7 @@ return [
     <a href="#work-terminal">Terminal</a>.</dd></dl>
   <dl><dt>Files</dt><dd>The workspace's files in the browser, with the editor of VS Code; see <a href="#work-files">Files</a>.</dd></dl>
   <dl><dt>Db</dt><dd>The database client of <a href="/docs/databases/">Databases</a>, inside the pane. <em>Local</em>
-    is your workspace's database (or the sandbox's), as its <code>.env</code> says; <em>Develop</em> is the database of
+    is your workspace's database (or the sandbox's), as its settings say (<code>.env</code>, <code>.env.local</code> on Symfony); <em>Develop</em> is the database of
     the project's own site, for who may open its shell; <em>Remote</em> lists the Databases connections tied to the
     project that your role may use. Develop and Remote ask for your password first, as Databases does; what each
     role may do (read or write, the production lock) is the same as there.</dd></dl>
@@ -113,11 +113,12 @@ return [
   <kbd>Ctrl</kbd>+<kbd>D</kbd>), <em>New shell</em> starts another. A phone gets the keys its keyboard lacks, and
   <em>Paste</em>, above the keyboard, as on the SSH page. At most <code>BRIDGE_MAX_SHELLS</code> (8) shells are open
   in a workspace at a time.
-  The shortcuts come from <code>config/studio.php</code>. Clients have no terminal.</p>
+  The shortcuts are those of the project's framework (<code>frameworks</code> in <code>config/studio.php</code>): the
+  backlog and <code>artisan</code>, Doctrine and <code>bin/console</code>, or <code>wp</code>. Clients have no terminal.</p>
 <p><strong>Develop.</strong> For the project's administrators and developers, the switch at the top opens a shell
   on the project's own site, the deploy branch's at <code>&lt;key&gt;.&lt;domain&gt;</code>, not your workspace:
   as the site's user (<code>prj-&lt;key&gt;</code>), in its app, with the site's PHP version first in the path, so
-  <code>php artisan</code> and Composer run as they do for the site. What changes there is live for whoever opens
+  <code>php artisan</code>, <code>bin/console</code>, <code>wp</code> and Composer run as they do for the site. What changes there is live for whoever opens
   the site. As for the SSH hosts, your password is asked again first; every shell opened is in the security log.</p>
 <p><strong>Remote.</strong> The switch at the top turns the tab into a shell on the project's SSH hosts: each
   SSH connection tied to the project (the app's user on its Cipi server, a staging box) is a button, and opens a

@@ -5,6 +5,8 @@ namespace App\Infrastructure\Connectors;
 use App\Infrastructure\Action;
 use App\Infrastructure\ApiClient;
 use App\Infrastructure\Cipi\CipiApp;
+use App\Infrastructure\Cipi\Feature;
+use App\Infrastructure\Cipi\ServerSections;
 use App\Infrastructure\Column;
 use App\Infrastructure\Connector;
 use App\Infrastructure\ConnectorException;
@@ -15,17 +17,25 @@ use Illuminate\Support\Sleep;
 
 /**
  * Cipi servers (https://cipi.sh), one account per server with the Cipi API
- * installed (`cipi api`): the server's status, its apps (create, deploy,
- * rollback, live deploy status, deploy history, releases, SSL, aliases,
- * redirects, proxies, .env, Artisan, logs, disk, cipi.yml, environment
- * label, the anonymized database copy of the Cipi agent, suspend),
- * databases (link to an app), backups, Node runtimes, services, SSH keys
- * and PHP versions. Most changes run as background jobs on the server:
- * Studio waits a few seconds, then offers to check again.
+ * installed (`cipi api`): the server's status and metrics, its apps (create,
+ * deploy, rollback, live deploy status, deploy history, releases, previews,
+ * clones, SSL, aliases, redirects, proxies, .env, Artisan, logs, disk,
+ * cipi.yml, environment label, the anonymized database copy of the Cipi
+ * agent, suspend), databases (link to an app), backups, runtimes, services,
+ * SSH keys, and what recent servers add beside them (ServerSections). Most
+ * changes run as background jobs on the server: Studio waits a few seconds,
+ * then offers to check again. A server too old for a list says which Cipi
+ * it needs.
  */
 final class Cipi extends Connector
 {
-    private const PHP = ['8.6' => '8.6', '8.5' => '8.5', '8.4' => '8.4', '8.3' => '8.3', '8.2' => '8.2', '8.1' => '8.1', '8.0' => '8.0', '7.4' => '7.4'];
+    use ServerSections;
+
+    /** What an app can be given or a server can install (cipi/api 1.63): an app on an older PHP keeps it until it is moved. */
+    private const PHP = ['8.6' => '8.6', '8.5' => '8.5', '8.4' => '8.4', '8.3' => '8.3'];
+
+    /** The kinds of app, as the list names them (`kind`, cipi/api 1.53+). */
+    private const KINDS = ['laravel' => 'red', 'wordpress' => 'blue', 'symfony' => 'zinc', 'node' => 'green', 'laravel-rust' => 'orange', 'laravel-go' => 'cyan', 'custom' => 'zinc'];
 
     /** App environment label: `^[a-z0-9][a-z0-9_-]{0,31}$` (cipi/api 1.36+ / Cipi 5.8.0+). */
     private const ENV_RULE = 'regex:/^[a-z0-9][a-z0-9_-]{0,31}$/';
@@ -42,7 +52,7 @@ final class Cipi extends Connector
 
     public function description(): string
     {
-        return __('Cipi servers through the Cipi API: apps, deploys and rollbacks, live deploy status, SSL, aliases, redirects, proxies, .env, Artisan, logs, databases, backups, Node, services, SSH keys and PHP, one server per account.');
+        return __('Cipi servers through the Cipi API: apps, deploys and rollbacks, previews, metrics, SSL, .env, Artisan, logs, databases, backups, caches, firewall, security scans, Docker, services, SSH keys and runtimes, one server per account.');
     }
 
     public function icon(): string
@@ -73,7 +83,23 @@ final class Cipi extends Connector
 
     public function client(array $credentials): ApiClient
     {
-        return new ApiClient(self::instanceUrl($credentials['url'] ?? '').'/api', ['Authorization' => 'Bearer '.self::string($credentials, 'token')], 60);
+        return new ApiClient(self::instanceUrl($credentials['url'] ?? '').'/api', ['Authorization' => 'Bearer '.self::string($credentials, 'token'), ...self::actor()], 60);
+    }
+
+    /**
+     * Who asks, for the server's own audit log: every person of Studio uses the account's one token,
+     * so without it the log names the token alone. Nobody when no one is signed in (a queued job).
+     *
+     * @return array<string, string>
+     */
+    private static function actor(): array
+    {
+        $email = auth()->user()?->email;
+
+        return array_filter([
+            'X-Cipi-Actor' => is_string($email) && preg_match('/^[\x21-\x7e]{1,190}$/', $email) ? $email : '',
+            'X-Cipi-Actor-Ip' => $email !== null ? (string) request()->ip() : '',
+        ]);
     }
 
     public function verify(object $api): string
@@ -87,19 +113,25 @@ final class Cipi extends Connector
 
     public function sections(): array
     {
-        return [
-            $this->status(),
-            $this->apps(),
-            $this->aliases(),
-            $this->redirects(),
-            $this->proxies(),
-            $this->databases(),
-            $this->backups(),
-            $this->node(),
-            $this->services(),
-            $this->sshKeys(),
-            $this->php(),
+        // the server's own page opens the connector; the apps come before its other lists, as they are
+        // what an administrator attaches to a project
+        $sections = [$this->status()->group(__('Server'))];
+
+        $groups = [
+            __('Apps') => [$this->apps(), $this->previews(), $this->aliases(), $this->redirects(), $this->proxies(), $this->pageCache(), $this->wordpress()],
+            __('Data') => [$this->databases(), $this->backups(), $this->destinations(), $this->valkey()],
+            __('Security') => [$this->firewall(), $this->bans(), $this->sshKeys(), $this->shield(), $this->scanner(), $this->scannerIssues(), $this->auditLog()],
+            __('Alerts') => [$this->notifications(), $this->monitor()],
+            __('Server') => [$this->metrics(), $this->services(), $this->php(), $this->node(), $this->packages(), $this->docker(), $this->updates()],
         ];
+
+        foreach ($groups as $group => $members) {
+            foreach ($members as $section) {
+                $sections[] = $section->isChild() ? $section : $section->group($group);
+            }
+        }
+
+        return $sections;
     }
 
     public function poll(object $api, string $token): Outcome
@@ -112,12 +144,25 @@ final class Cipi extends Connector
         return match ($status) {
             'completed' => Outcome::show($title, $this->withDatabaseUrl($api, $job), __('Completed.')),
             'failed' => Outcome::show($title, $job['result'] ?? __('Failed.'), __('The job failed on the server.')),
-            default => Outcome::pending($title.' · '.$status, $token, __('Still running on the server.')),
+            // from cipi/api 1.44 a running job already says what it printed so far
+            default => Outcome::pending($title.' · '.$status, $token, self::printed($job) ?? __('Still running on the server.')),
         };
     }
 
     /**
-     * An app just created: the database link Cipi prints (mariadb+ssh://ssh_user:ssh_password@server/user:password@127.0.0.1/database),
+     * What the job's command printed, without its colours; the end of it when it is long.
+     *
+     * @param  array<string, mixed>  $job
+     */
+    private static function printed(array $job): ?string
+    {
+        $output = is_string($job['output'] ?? null) ? trim((string) preg_replace("/\x1b\[[0-9;]*m/", '', $job['output'])) : '';
+
+        return $output === '' ? null : mb_substr($output, -20000);
+    }
+
+    /**
+     * An app just created or cloned: the database link Cipi prints (mariadb+ssh://ssh_user:ssh_password@server/user:password@127.0.0.1/database),
      * taken from the command's own output or built from the credentials when that line is missing.
      *
      * @param  array<string, mixed>  $job
@@ -126,7 +171,7 @@ final class Cipi extends Connector
     {
         $result = $job['result'] ?? null;
 
-        if (($job['type'] ?? '') !== 'app-create' || ! is_array($result) || filled($result['database_url'] ?? null)) {
+        if (! in_array($job['type'] ?? '', ['app-create', 'app-clone'], true) || ! is_array($result) || filled($result['database_url'] ?? null)) {
             return $result ?? __('Completed.');
         }
 
@@ -255,13 +300,15 @@ final class Cipi extends Connector
     }
 
     /**
-     * A list the server may be too old for (CipiApp::newer): its answer, or a note that says what
-     * it needs; a token without $ability gets a note that names it.
+     * A list or a change the server may be too old for (CipiApp::newer): its answer, or a note that
+     * says what it needs; a token without $ability gets a note that names it.
      *
-     * @param  callable(): array<mixed>  $read
-     * @return array<mixed>
+     * @template T
+     *
+     * @param  callable(): T  $read
+     * @return T
      */
-    private function newer(callable $read, string $ability, string $needs): array
+    private function newer(callable $read, string $ability, string $needs): mixed
     {
         return CipiApp::newer($read, $ability)
             ?? throw new ConnectorException(__('This server does not have it yet: it needs :needs or later (cipi self-update).', ['needs' => $needs]), 404);
@@ -363,34 +410,47 @@ final class Cipi extends Connector
                 Column::make('app', __('App'))->mono(),
                 Column::make('domain', __('Domain')),
                 Column::make('env', __('Env'))->mono(),
-                Column::make('type', __('Type'))->badge(['laravel' => 'red', 'node' => 'green', 'custom' => 'zinc']),
+                Column::make('kind', __('Type'))->using(fn (array $row) => CipiApp::kind($row))->badge(self::KINDS),
                 Column::make('php', __('PHP'))->mono(),
                 Column::make('branch', __('Branch'))->mono(),
-                Column::make('suspended', __('Suspended'))->bool(),
-                Column::make('force_https', __('HTTPS'))->bool(),
+                // one column for both: the row's own lists need the room
+                Column::make('suspended', __('State'))->using(fn (array $row) => ! empty($row['suspended']) ? __('suspended') : (! empty($row['force_https']) ? __('online, HTTPS only') : __('online')))
+                    ->badge([__('suspended') => 'red', '*' => 'green']),
             ])
             ->create(__('New app'), [
                 Field::text('user', __('App user'))->required()->placeholder('myapp')->rules(['regex:/^[a-z][a-z0-9]{2,31}$/'])->help(__('Lowercase letters and digits: the Linux user, the database and the app name')),
                 Field::text('domain', __('Domain'))->required()->placeholder('myapp.example.com'),
                 Field::text('env', __('Environment'))->placeholder('production')->rules([self::ENV_RULE])
                     ->help(__('Label of this app\'s environment (`production`, `staging`…). From Cipi 5.8 / cipi/api 1.36: the release may carry `cipi-<env>.yml` instead of `cipi.yml`. Leave empty for production.')),
-                Field::text('repository', __('Git repository (SSH)'))->placeholder('git@github.com:acme/myapp.git'),
+                Field::select('kind', __('Type'), [
+                    'laravel' => 'Laravel',
+                    'wordpress' => 'WordPress',
+                    'symfony' => 'Symfony',
+                    'ssr' => __('Node, with a server (Next, Nuxt, Remix…)'),
+                    'static' => __('Node, built to static pages'),
+                    'spa' => __('Node, a single-page app'),
+                    'laravel-rust' => 'Laravel Rust',
+                    'laravel-go' => 'Laravel Go',
+                    'custom' => __('Custom PHP or static files'),
+                ])->default('laravel')->help(__('Node needs Cipi 5.4; WordPress, Symfony and Laravel Rust 5.23; Laravel Go 5.25. The fields that do not belong to the type are left out.')),
+                Field::text('repository', __('Git repository'))->placeholder('git@github.com:acme/myapp.git')->help(__('Optional for a custom app alone, whose files can come over SFTP')),
                 Field::text('branch', __('Branch'))->default('main'),
-                Field::select('php', __('PHP'), ['' => __('Server default')] + self::PHP)->default('')
-                    ->help(__('Server default: the PHP the server runs. PHP 8.6 needs Cipi 5.9.1.')),
-                Field::select('engine', __('Database'), ['' => __('Server default'), 'mariadb' => 'MariaDB', 'pgsql' => 'PostgreSQL']),
-                Field::checkbox('custom', __('Not Laravel (custom PHP or static)')),
-                Field::text('docroot', __('Document root (custom apps)'))->placeholder('public'),
+                Field::checkbox('public', __('A public repository that is not yours: read over HTTPS, deployed by hand')),
+                Field::select('php', __('PHP'), fn (ApiClient $api) => ['' => __('Server default')] + $this->phpOnServer($api))->default('')
+                    ->help(__('The versions the server has; not for Node, Rust and Go apps.')),
+                Field::select('engine', __('Database'), ['' => __('Server default'), 'mariadb' => 'MariaDB', 'pgsql' => 'PostgreSQL', 'none' => __('No database')])
+                    ->help(__('A Laravel app always has one; WordPress runs on MariaDB.')),
+                Field::text('db', __('Database name (Node and custom apps)'))->placeholder('myapp')->rules(['regex:/^[a-z][a-z0-9_]{1,63}$/'])->help(__('Empty: none is created with the app. From Cipi 5.18.')),
+                Field::text('docroot', __('Document root'))->placeholder('public')->help(__('Custom apps; web (Bedrock) or public (Radicle) for WordPress')),
+                Field::text('build', __('Build command'))->placeholder('npm ci && npm run build')->help(__('Run at every deploy: the assets of a Laravel app, or the build of a Node, Rust or Go one')),
+                Field::text('start', __('Start command (Node with a server)'))->placeholder('npm run start'),
+                Field::text('output', __('Folder it builds to (Node static pages)'))->placeholder('dist'),
+                Field::text('worker', __('Messenger transports (Symfony)'))->placeholder('high,async'),
+                Field::checkbox('scheduler', __('Run the Scheduler (Symfony)')),
                 Field::checkbox('octane', __('Laravel Octane (FrankenPHP)')),
-            ], function (ApiClient $api, array $row, array $data) {
-                $body = array_filter($data, fn ($value) => $value !== null && $value !== '' && $value !== false);
-
-                if (! isset($body['repository'])) {
-                    unset($body['branch']);
-                }
-
-                return $this->job($api, 'POST', '/apps', $body);
-            })
+                Field::select('switch', __('When a deploy goes live'), ['' => __('The new release starts beside the old one'), 'recreate' => __('The old one stops first')])->default('')
+                    ->help(__('Only for apps with a server of their own (Node, Rust, Go) that cannot run twice. From Cipi 5.26.')),
+            ], fn (ApiClient $api, array $row, array $data) => $this->job($api, 'POST', '/apps', self::newApp($data)))
             ->actions([
                 $this->appJob('deploy', __('Deploy'), 'rocket-launch', '/deploy'),
                 $this->appJob('rollback', __('Roll back'), 'arrow-uturn-left', '/deploy/rollback')->confirm(__('Go back to the previous release?')),
@@ -427,22 +487,27 @@ final class Cipi extends Connector
                 $this->appJob('ssl', __('Install SSL'), 'lock-closed', '/ssl')->fields([
                     Field::checkbox('wildcard', __('Wildcard (DNS-01 with Cloudflare)')),
                     Field::text('account', __('Cloudflare account on the server'))->placeholder('default')->help(__('Only for DNS-01; the accounts of `cipi ssl dns`')),
-                ])->run(fn (ApiClient $api, array $row, array $data) => $this->job($api, 'POST', '/apps/'.$row['app'].'/ssl', $data['wildcard'] ? array_filter(['dns' => 'cloudflare', 'wildcard' => true, 'account' => $data['account']]) : [])),
+                    Field::checkbox('replace_custom', __('Even over a certificate of your own')),
+                ])->run(fn (ApiClient $api, array $row, array $data) => $this->job($api, 'POST', '/apps/'.$row['app'].'/ssl', array_filter([
+                    ...($data['wildcard'] ? ['dns' => 'cloudflare', 'wildcard' => true, 'account' => $data['account']] : []),
+                    'replace_custom' => $data['replace_custom'],
+                ]))),
                 $this->appJob('force-https', __('Force HTTPS'), 'shield-check', '/ssl/force')->when(fn ($row) => empty($row['force_https'])),
                 Action::make('www', __('www redirect'))->icon('arrows-right-left')->fields([
                     Field::select('mode', __('Redirect'), ['add' => __('Add the www/apex alias'), 'force-to-root' => __('www → apex'), 'force-from-root' => __('apex → www'), 'clear' => __('No redirect')])->required()->default(fn ($row) => $row['www_redirect'] ?? 'add'),
                 ])->run(fn (ApiClient $api, array $row, array $data) => $this->job($api, 'POST', '/apps/'.$row['app'].'/www/'.$data['mode'])),
-                $this->appJob('artisan', __('Artisan'), 'command-line', '/artisan')->when(fn ($row) => ($row['type'] ?? 'laravel') === 'laravel')
+                $this->appJob('artisan', __('Artisan'), 'command-line', '/artisan')->when(fn ($row) => in_array(CipiApp::kind($row), ['laravel', 'laravel-rust', 'laravel-go'], true))
                     ->fields([Field::text('command', __('Command'))->required()->placeholder('migrate --force')->help(__('Without "php artisan"; tinker is not allowed'))]),
                 $this->appJob('run', __('Run a command'), 'command-line', '/run')
                     ->fields([Field::text('command', __('Command'))->required()->placeholder('composer install --no-dev')->help(__('Whitelisted binaries only: composer, npm, git, ls…'))]),
                 Action::make('logs', __('Logs'))->icon('document-text')->fields([
-                    Field::select('type', __('Log'), ['laravel' => 'Laravel', 'nginx' => 'nginx', 'php' => 'PHP-FPM', 'worker' => __('Workers'), 'deploy' => __('Deploy'), 'all' => __('All')])->default('laravel'),
+                    Field::select('type', __('Log'), self::logTypes())->default(fn ($row) => CipiApp::OWN_LOG[CipiApp::kind($row)] ?? 'nginx'),
                     Field::number('lines', __('Lines'))->default(100),
                 ])->run(fn (ApiClient $api, array $row, array $data) => Outcome::show(__('Logs of :app', ['app' => $row['app']]), $this->logs($api->get('/apps/'.$row['app'].'/logs', ['type' => $data['type'], 'per_page' => min(1000, max(1, (int) ($data['lines'] ?? 100)))])['data'] ?? []))),
-                Action::make('env', __('.env'))->icon('variable')->when(fn ($row) => ($row['type'] ?? 'laravel') === 'laravel')
+                // every kind but a plain custom app has a .env
+                Action::make('env', __('.env'))->icon('variable')->when(fn ($row) => CipiApp::kind($row) !== 'custom')
                     ->run(fn (ApiClient $api, array $row) => Outcome::show(__('.env of :app (secrets hidden)', ['app' => $row['app']]), $api->get('/apps/'.$row['app'].'/env')['data'] ?? [])),
-                Action::make('env-set', __('Set .env keys'))->icon('pencil-square')->when(fn ($row) => ($row['type'] ?? 'laravel') === 'laravel')->fields([
+                Action::make('env-set', __('Set .env keys'))->icon('pencil-square')->when(fn ($row) => CipiApp::kind($row) !== 'custom')->fields([
                     Field::textarea('set', __('Set'))->placeholder("APP_DEBUG=false\nMAIL_FROM_ADDRESS=hello@example.com")->help(__('KEY=value, one per line')),
                     Field::text('unset', __('Remove'))->placeholder('OLD_KEY, OTHER_KEY'),
                 ])->run(function (ApiClient $api, array $row, array $data) {
@@ -463,10 +528,27 @@ final class Cipi extends Connector
                     Field::text('domain', __('Primary domain'))->default(fn ($row) => $row['domain'] ?? null),
                     Field::text('env', __('Environment'))->default(fn ($row) => $row['env'] ?? 'production')->rules([self::ENV_RULE])
                         ->help(__('From Cipi 5.8 / cipi/api 1.36: which `cipi-<env>.yml` the app reads. Older servers ignore it.')),
-                    Field::select('php', __('PHP'), self::PHP)->default(fn ($row) => $row['php'] ?? null),
+                    Field::select('php', __('PHP'), fn (ApiClient $api) => ['' => __('Leave it as it is')] + $this->phpOnServer($api))->default(fn ($row) => isset(self::PHP[$row['php'] ?? '']) ? $row['php'] : '')
+                        ->help(__('An app on 8.2 or older keeps it until you pick one of these.')),
                     Field::text('repository', __('Git repository'))->default(fn ($row) => $row['repository'] ?? null),
                     Field::text('branch', __('Branch'))->default(fn ($row) => $row['branch'] ?? null),
-                ]),
+                    // only what changed: the server refuses fields that do not belong to the app's type
+                ])->run(function (ApiClient $api, array $row, array $data) {
+                    $before = ['env' => 'production', ...array_filter($row, fn ($value) => $value !== null && $value !== '')];
+                    $changed = array_filter($data, fn ($value, $key) => $value !== null && $value !== '' && $value !== ($before[$key] ?? null), ARRAY_FILTER_USE_BOTH);
+
+                    return $changed === [] ? __('Nothing to change.') : $this->job($api, 'PUT', '/apps/'.$row['app'], $changed);
+                }),
+                Action::make('previews', __('Previews'))->icon('eye')->opens('previews', fn ($row) => ['app' => $row['app']]),
+                // A copy with the same data on another address, so the safe-actions hand-over leaves it out.
+                Action::make('clone', __('Clone'))->icon('document-duplicate')->fields([
+                    Field::text('domain', __('Domain of the copy'))->required()->placeholder('staging.example.com'),
+                    Field::text('name', __('Its name'))->placeholder('shopstaging')->rules(['regex:/^[a-z][a-z0-9]{2,31}$/'])->help(__('Empty: made from the domain')),
+                    Field::text('branch', __('Branch'))->placeholder(__('the same'))->rules(['max:64']),
+                    Field::text('env', __('Environment'))->placeholder('staging')->rules([self::ENV_RULE]),
+                    Field::checkbox('with_db', __('With a copy of the database'))->default(true)->help(__('Off: its databases are created empty.')),
+                ])->danger(__('Copy the app, with its data when asked, to another address on this server?'))
+                    ->run(fn (ApiClient $api, array $row, array $data) => $this->job($api, 'POST', '/apps/'.$row['app'].'/clone', array_filter($data, fn ($value) => $value !== null && $value !== ''))),
                 Action::make('node-status', __('Node status'))->icon('cube')->when(fn ($row) => filled($row['node'] ?? $row['node_mode'] ?? null) || ($row['type'] ?? '') === 'node')
                     ->run(fn (ApiClient $api, array $row) => Outcome::show(__('Node of :app', ['app' => $row['app']]), $api->get('/apps/'.$row['app'].'/node')['data'] ?? [])),
                 $this->appJob('node-restart', __('Restart Node'), 'arrow-path', '/node/restart')->when(fn ($row) => filled($row['node'] ?? $row['node_mode'] ?? null) || ($row['type'] ?? '') === 'node')
@@ -479,6 +561,27 @@ final class Cipi extends Connector
                     ? Outcome::show(__('Password protection of :app', ['app' => $row['app']]), $api->post('/apps/'.$row['app'].'/basicauth/enable', array_filter(['user' => $data['user'], 'password' => $data['password']]))['data'] ?? [], __('Protected.'))
                     : tap(__('Protection removed.'), fn () => $api->post('/apps/'.$row['app'].'/basicauth/disable'))),
                 Action::make('health', __('Health check'))->icon('heart')->run(fn (ApiClient $api, array $row) => Outcome::show(__('Health of :app', ['app' => $row['app']]), $api->post('/apps/'.$row['app'].'/health/check')['data'] ?? [])),
+                Action::make('cache', __('Page cache'))->icon('bolt')->when(fn ($row) => CipiApp::runsPhp($row))->fields([
+                    Field::select('enabled', __('Page cache'), ['on' => __('On: nginx answers with the page PHP made'), 'off' => __('Off, and its pages deleted')])->required()->default('on'),
+                    Field::text('ttl', __('Keep a page for'))->placeholder('10m')->rules(['regex:/^\d+[smhd]$/'])->help(__('When the app does not say: 30s, 10m, 2h, 1d')),
+                ])->run(fn (ApiClient $api, array $row, array $data) => Outcome::show(
+                    __('Page cache of :app', ['app' => $row['app']]),
+                    $this->app($api, $row)->change(Feature::PageCache, 'PUT', '', $data['enabled'] === 'on' ? array_filter(['enabled' => true, 'ttl' => $data['ttl']]) : ['enabled' => false])['data'] ?? [],
+                    __('Saved.'),
+                )),
+                Action::make('cache-clear', __('Clear the page cache'))->icon('sparkles')->when(fn ($row) => CipiApp::runsPhp($row))
+                    ->run(fn (ApiClient $api, array $row) => trans_choice(':count page deleted: the next visit makes it again.|:count pages deleted: the next visits make them again.', (int) data_get($this->app($api, $row)->change(Feature::PageCache, 'POST', '/clear'), 'data.cleared', 0))),
+                Action::make('octane-restart', __('Restart Octane'))->icon('arrow-path')->when(fn ($row) => filled($row['octane'] ?? null))->confirm(__('Restart the Octane workers of the app?'))
+                    ->run(fn (ApiClient $api, array $row) => $this->newer(fn () => $this->job($api, 'POST', '/apps/'.$row['app'].'/octane/restart'), 'php-manage', 'Cipi 5.17')),
+                Action::make('components', __('Components (SBOM)'))->icon('queue-list')
+                    ->run(fn (ApiClient $api, array $row) => Outcome::show(__('What the live release of :app is made of', ['app' => $row['app']]), $this->app($api, $row)->feature(Feature::Components, ['format' => 'summary']) ?? Feature::Components->missing())),
+                Action::make('scanner', __('Scan for vulnerabilities'))->icon('bug-ant')->fields([
+                    Field::select('profile', __('Scan'), ['quick' => __('Quick: Cipi\'s own checks'), 'standard' => __('Standard: with the scanning engines'), 'deep' => __('Deep: slower, looks further')])->required()->default('quick'),
+                ])->run(fn (ApiClient $api, array $row, array $data) => $this->newer(fn () => $this->job($api, 'POST', '/apps/'.$row['app'].'/secscan/scan', ['profile' => $data['profile']]), 'secscan-manage', 'Cipi 6.0')),
+                // Danger: it refuses requests, a real visitor's too when a rule is wrong.
+                Action::make('shield', __('Harden (Shield)'))->icon('shield-check')->danger(__('Add Shield\'s rules for this kind of app: rate limits on the sign-in, private paths closed, scanners refused?'))
+                    ->run(fn (ApiClient $api, array $row) => $this->newer(fn () => $this->job($api, 'POST', '/apps/'.$row['app'].'/shield/harden'), 'shield-manage', 'Cipi 6.0')),
+                ...$this->hubOnly(),
                 Action::make('disk', __('Disk usage'))->icon('circle-stack')
                     ->run(fn (ApiClient $api, array $row) => Outcome::show(__('Disk of :app', ['app' => $row['app']]), (new CipiApp($api, (string) $row['app'], '', ''))->disk() ?? __('This Cipi has no disk report (5.5.2 or later).'))),
                 Action::make('db-backup', __('Back up the database'))->icon('archive-box')->confirm(__('Dump the app\'s database on the server now?'))
@@ -528,6 +631,109 @@ final class Cipi extends Connector
                 Action::make('delete', __('Delete'))->icon('trash')->danger(__('Delete the app, its files, database and user from the server?'))
                     ->run(fn (ApiClient $api, array $row) => $this->job($api, 'DELETE', '/apps/'.$row['app'])),
             ]);
+    }
+
+    /**
+     * What is changed with more room on the app's own page in a project (CipiAppHub): here only so
+     * the administrators can hand each of them over, never in this list's menu.
+     *
+     * @return list<Action>
+     */
+    private function hubOnly(): array
+    {
+        $hub = fn (string $key, string $label, string $icon, Feature $feature) => Action::make($key, $label)->icon($icon)->when(fn () => false)
+            ->run(fn (ApiClient $api, array $row) => Outcome::show($label, $this->app($api, $row)->feature($feature) ?? $feature->missing()));
+
+        return [
+            $hub('health-set', __('Address of the health check'), 'heart', Feature::Health),
+            $hub('deploy-config', __('Deploy steps'), 'list-bullet', Feature::DeployConfig),
+            // Danger: it shows the webhook's secret, and a new key or secret cuts the repository off until it has it.
+            $hub('git', __('Deploy key and webhook'), 'key', Feature::Webhook)->danger(),
+            $hub('php-settings', __('PHP settings and JIT'), 'cog-6-tooth', Feature::PhpSettings),
+            $hub('optimizer', __('Optimizer'), 'sparkles', Feature::Optimizer),
+            $hub('nginx', __('nginx directives'), 'code-bracket', Feature::Nginx)->danger(),
+            $hub('certificate', __('Certificate of your own'), 'lock-closed', Feature::Certificate)->danger(),
+            $hub('recover', __('Database as it was at a moment'), 'clock', Feature::Recovery)->danger(),
+        ];
+    }
+
+    /** @param  array<string, mixed>  $row */
+    private function app(ApiClient $api, array $row): CipiApp
+    {
+        return new CipiApp($api, (string) $row['app'], '', '');
+    }
+
+    /**
+     * The logs of every kind of app: its own first (the server says which one an app does not have).
+     *
+     * @return array<string, string>
+     */
+    private static function logTypes(): array
+    {
+        return CipiApp::logLabels();
+    }
+
+    /**
+     * The PHP versions the server has that an app can be given; all of them when it does not say.
+     *
+     * @return array<string, string>
+     */
+    private function phpOnServer(ApiClient $api): array
+    {
+        try {
+            $installed = array_column((array) data_get($api->get('/php'), 'data.versions', []), 'version');
+        } catch (ConnectorException) {
+            $installed = [];
+        }
+
+        return array_intersect_key(self::PHP, array_flip(array_filter($installed, 'is_string'))) ?: self::PHP;
+    }
+
+    /**
+     * The body of POST /apps for the type chosen: the API refuses a field that belongs to another type.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private static function newApp(array $data): array
+    {
+        $kind = (string) ($data['kind'] ?? 'laravel');
+        $node = in_array($kind, ['ssr', 'static', 'spa'], true);
+        $compiled = in_array($kind, ['laravel-rust', 'laravel-go'], true);
+        $noDatabase = ($data['engine'] ?? null) === 'none';
+        $engine = $noDatabase ? null : ($data['engine'] ?? null);
+        $named = $node || $kind === 'custom';
+
+        $body = [
+            'user' => $data['user'] ?? null,
+            'domain' => $data['domain'] ?? null,
+            'env' => $data['env'] ?? null,
+            'repository' => $data['repository'] ?? null,
+            'branch' => filled($data['repository'] ?? null) ? ($data['branch'] ?? null) : null,
+            'public' => filled($data['repository'] ?? null) ? ($data['public'] ?? null) : null,
+            // Laravel is what an app is when nothing else is said
+            ...match (true) {
+                $node => ['node' => $kind],
+                $kind === 'custom' => ['custom' => true],
+                $kind === 'laravel' => [],
+                default => ['framework' => $kind],
+            },
+            'php' => $node || $compiled ? null : ($data['php'] ?? null),
+            // a Node or custom app gets a database by name, its engine beside it; the others one named like the app
+            'db' => $named && ! $noDatabase ? ($data['db'] ?? null) : null,
+            'engine' => $named && blank($data['db'] ?? null) ? null : $engine,
+            'no_db' => $noDatabase && ! $named && $kind !== 'laravel',
+            'docroot' => in_array($kind, ['custom', 'wordpress'], true) ? ($data['docroot'] ?? null) : null,
+            ($node || $compiled ? 'build' : 'node_build') => $kind === 'custom' ? null : ($data['build'] ?? null),
+            'start' => $kind === 'ssr' ? ($data['start'] ?? null) : null,
+            'output' => in_array($kind, ['static', 'spa'], true) ? ($data['output'] ?? null) : null,
+            'worker' => $kind === 'symfony' ? ($data['worker'] ?? null) : null,
+            'scheduler' => $kind === 'symfony' ? ($data['scheduler'] ?? null) : null,
+            'octane' => $kind === 'laravel' ? ($data['octane'] ?? null) : null,
+            'switch' => $kind === 'ssr' || $compiled ? ($data['switch'] ?? null) : null,
+        ];
+
+        return array_filter($body, fn ($value) => $value !== null && $value !== '' && $value !== false);
     }
 
     /**
@@ -724,7 +930,7 @@ final class Cipi extends Connector
             ]);
     }
 
-    /** Server backup profiles (API 1.39+ / Cipi 5.9.0+). Destinations stay on the server. */
+    /** Server backup profiles (API 1.39+ / Cipi 5.9.0+); where they send their archives is destinations(). */
     private function backups(): Section
     {
         return Section::make('backups', __('Backups'))
@@ -748,6 +954,9 @@ final class Cipi extends Connector
                 Column::make('overdue', __('Overdue'))->bool(),
                 Column::make('running', __('Running'))->bool(),
             ])
+            ->create(__('New profile'), $this->profileFields(), fn (ApiClient $api, array $row, array $data) => tap(__('Profile saved: its first run is at its next time, or now with Run now.'), fn () => $api->post('/backups/profiles', array_filter([
+                ...$data, 'apps' => self::lines($data['apps']),
+            ]))))
             ->actions([
                 Action::make('status', __('Backup status'))->icon('information-circle')
                     ->run(fn (ApiClient $api) => Outcome::show(__('Backups'), $api->get('/backups')['data'] ?? __('Not available on this server (Cipi 5.9 / cipi/api 1.39).'))),
@@ -762,6 +971,8 @@ final class Cipi extends Connector
                 Action::make('disable', __('Disable'))->icon('pause')->when(fn ($row) => ! empty($row['enabled']))
                     ->danger(__('Stop this backup profile on the server? Nothing it covers is backed up until it is enabled again.'))
                     ->run(fn (ApiClient $api, array $row) => tap(__('Profile disabled.'), fn () => $api->post('/backups/profiles/'.$row['name'].'/disable'))),
+                Action::make('delete', __('Delete'))->icon('trash')->danger(__('Delete this backup profile? The archives it made stay where they are, and are no longer cleaned up.'))
+                    ->run(fn (ApiClient $api, array $row) => tap(__('Profile deleted.'), fn () => $api->delete('/backups/profiles/'.$row['name']))),
             ]);
     }
 
@@ -881,7 +1092,27 @@ final class Cipi extends Connector
                 Column::make('default', __('Default'))->bool(),
             ])
             ->create(__('Install a version'), [
-                Field::select('version', __('Version'), self::PHP)->required(),
+                Field::select('version', __('Version'), fn (ApiClient $api) => $this->phpToInstall($api))->required(),
             ], fn (ApiClient $api, array $row, array $data) => $this->job($api, 'POST', '/php/install', ['version' => $data['version']]));
+    }
+
+    /**
+     * What `cipi php install` takes on this server, but what it has already.
+     *
+     * @return array<string, string>
+     */
+    private function phpToInstall(ApiClient $api): array
+    {
+        try {
+            $data = (array) ($api->get('/php')['data'] ?? []);
+        } catch (ConnectorException) {
+            return self::PHP;
+        }
+
+        $installable = array_filter((array) ($data['installable'] ?? []), 'is_string') ?: array_values(self::PHP);
+        $installed = array_column(array_filter((array) ($data['versions'] ?? []), 'is_array'), 'version');
+        $left = array_values(array_diff(array_intersect($installable, self::PHP), $installed));
+
+        return array_combine($left, $left);
     }
 }

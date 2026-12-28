@@ -129,6 +129,11 @@ final class Summary
             $card['facts'][__('Deploy')] = trim(($live['phase'] ?? $live['state']).($trigger ? ' · '.$trigger : '').(is_numeric($elapsed) ? ' · '.$elapsed.'s' : ''));
         }
 
+        // Cipi does not deploy the same commit again after it failed: nobody would know why pushes wait
+        if (is_array($live) && $live['paused_commit'] !== null) {
+            $card['alerts'][] = __('Pushes do not deploy for now: the deploy of :commit failed. Another push, or a deploy by hand, starts them again.', ['commit' => substr($live['paused_commit'], 0, 10)]);
+        }
+
         $history = self::quietly(fn () => $app->deployHistory(1));
         $last = is_array($history) ? Arr::first($history) : Arr::first(self::quietly(fn () => $app->audit(30)) ?? []);
 
@@ -136,6 +141,10 @@ final class Summary
             $event = (string) ($last['event'] ?? $last['result'] ?? $last['kind'] ?? '');
             $card['facts'][__('Last deploy')] = trim($event.' · '.__('release :release', ['release' => $last['release'] ?? '?']).' · '.substr((string) ($last['commit'] ?? $last['branch'] ?? ''), 0, 12));
             $card['facts'][__('When')] = self::ago($last['ts'] ?? $last['finished_at'] ?? $last['started_at'] ?? null);
+
+            if (is_string($last['subject'] ?? null) && $last['subject'] !== '') {
+                $card['facts'][__('What')] = $last['subject'];
+            }
 
             if (in_array($event, ['failed', 'fail'], true) || ($last['result'] ?? '') === 'failed') {
                 $card['alerts'][] = __('The last deploy failed.');

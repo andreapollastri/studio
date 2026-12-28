@@ -6,14 +6,18 @@ cmd=${1:-}; shift || true
 input=$(cat)
 log=${FAKE_STUDIO_ADMIN_LOG:-}
 [ -n "$log" ] && printf '%s %s %s\n' "$cmd" "$*" "$input" >> "$log"
+# FAKE_STACK: what the real helper reads of a repository, as more JSON members: "framework":"symfony","public_dir":"public"
+stack=${FAKE_STACK:+,$FAKE_STACK}
 case "$cmd" in
   workspace-create)
     handle=$1; slug=$2
     host=$(printf '%s' "$input" | python3 -c 'import json,sys; print(json.load(sys.stdin)["preview_host"])')
     port=$(printf '%s' "$input" | python3 -c 'import json,sys; print(json.load(sys.stdin)["bridge_port"])')
-    printf '{"ok":true,"app_url":"https://%s","bridge_url":"http://127.0.0.1:%s","path":"/srv/studio/workspaces/%s/%s"}\n' "$host" "$port" "$handle" "$slug" ;;
-  workspace-start|workspace-stop|workspace-delete|workspace-env|workspace-configure|project-configure)
+    printf '{"ok":true,"app_url":"https://%s","bridge_url":"http://127.0.0.1:%s","path":"/srv/studio/workspaces/%s/%s"%s}\n' "$host" "$port" "$handle" "$slug" "$stack" ;;
+  workspace-start|workspace-stop|workspace-delete|workspace-env|workspace-configure)
     printf '{"ok":true}\n' ;;
+  project-configure)
+    printf '{"ok":true%s}\n' "$stack" ;;
   sandbox-create)
     if [ "${FAKE_SANDBOX_FAIL:-}" = 1 ]; then printf '{"ok":false,"error":"composer install failed: out of memory"}\n'; exit 1; fi
     host=$(printf '%s' "$input" | python3 -c 'import json,sys; print(json.load(sys.stdin)["preview_host"])')
@@ -62,9 +66,9 @@ case "$cmd" in
   project-bootstrap)
     printf '{"ok":true,"sha":"b00t5trap"}\n' ;;
   project-create)
-    printf '{"ok":true,"larapilot_api_token":"lp-token-%s","sha":"abc1234"}\n' "$1" ;;
+    printf '{"ok":true,"larapilot_api_token":"lp-token-%s","sha":"abc1234"%s}\n' "$1" "$stack" ;;
   project-deploy)
-    printf '{"ok":true,"sha":"def5678"}\n' ;;
+    printf '{"ok":true,"sha":"def5678"%s}\n' "$stack" ;;
   project-delete)
     printf '{"ok":true}\n' ;;
   project-db)

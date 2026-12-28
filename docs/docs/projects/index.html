@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Projects and their site — Studio</title>
-<meta name="description" content="Create a project from an existing repository or a new one, the key that names it, and the project site that deploys its branch on every push.">
+<meta name="description" content="Create a project, in Laravel, Symfony, WordPress or any PHP, from an existing repository or a new one, the key that names it, and the project site that deploys its branch on every push.">
 <link rel="canonical" href="https://studio.web.ap.it/docs/projects/">
 <meta name="author" content="Andrea Pollastri">
 <meta name="theme-color" content="#f7f9f2" media="(prefers-color-scheme: light)">
@@ -13,7 +13,7 @@
 <meta property="og:site_name" content="Studio">
 <meta property="og:locale" content="en_US">
 <meta property="og:title" content="A project">
-<meta property="og:description" content="Create a project from an existing repository or a new one, the key that names it, and the project site that deploys its branch on every push.">
+<meta property="og:description" content="Create a project, in Laravel, Symfony, WordPress or any PHP, from an existing repository or a new one, the key that names it, and the project site that deploys its branch on every push.">
 <meta property="og:url" content="https://studio.web.ap.it/docs/projects/">
 <meta property="og:image" content="https://studio.web.ap.it/og/projects.png">
 <meta property="og:image:type" content="image/png">
@@ -22,7 +22,7 @@
 <meta property="og:image:alt" content="A project — Studio, your whole studio on one server">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="A project">
-<meta name="twitter:description" content="Create a project from an existing repository or a new one, the key that names it, and the project site that deploys its branch on every push.">
+<meta name="twitter:description" content="Create a project, in Laravel, Symfony, WordPress or any PHP, from an existing repository or a new one, the key that names it, and the project site that deploys its branch on every push.">
 <meta name="twitter:image" content="https://studio.web.ap.it/og/projects.png">
 <meta name="twitter:image:alt" content="A project — Studio, your whole studio on one server">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -34,12 +34,12 @@
 <link rel="preload" href="/assets/fonts/Geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css?v=1c420bde01">
 <script>(function(){try{var t=localStorage.getItem('studio-theme');}catch(e){}document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');})();</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://studio.web.ap.it/#website","url":"https://studio.web.ap.it/","name":"Studio","description":"Your whole studio on one server: each person’s own AI agent, the team decides.","inLanguage":"en","publisher":{"@id":"https://web.ap.it/#andrea"}},{"@type":"Person","@id":"https://web.ap.it/#andrea","name":"Andrea Pollastri","url":"https://web.ap.it","sameAs":["https://github.com/andreapollastri"]},{"@type":"TechArticle","headline":"A project","description":"Create a project from an existing repository or a new one, the key that names it, and the project site that deploys its branch on every push.","url":"https://studio.web.ap.it/docs/projects/","image":"https://studio.web.ap.it/og/projects.png","inLanguage":"en","dateModified":"2026-12-14","author":{"@id":"https://web.ap.it/#andrea"},"isPartOf":{"@id":"https://studio.web.ap.it/#website"},"about":{"@type":"SoftwareApplication","name":"Studio"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Studio","item":"https://studio.web.ap.it/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://studio.web.ap.it/docs/"},{"@type":"ListItem","position":3,"name":"Projects","item":"https://studio.web.ap.it/docs/projects/"}]}]}</script></head>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://studio.web.ap.it/#website","url":"https://studio.web.ap.it/","name":"Studio","description":"Your whole studio on one server: each person’s own AI agent, the team decides.","inLanguage":"en","publisher":{"@id":"https://web.ap.it/#andrea"}},{"@type":"Person","@id":"https://web.ap.it/#andrea","name":"Andrea Pollastri","url":"https://web.ap.it","sameAs":["https://github.com/andreapollastri"]},{"@type":"TechArticle","headline":"A project","description":"Create a project, in Laravel, Symfony, WordPress or any PHP, from an existing repository or a new one, the key that names it, and the project site that deploys its branch on every push.","url":"https://studio.web.ap.it/docs/projects/","image":"https://studio.web.ap.it/og/projects.png","inLanguage":"en","dateModified":"2026-12-22","author":{"@id":"https://web.ap.it/#andrea"},"isPartOf":{"@id":"https://studio.web.ap.it/#website"},"about":{"@type":"SoftwareApplication","name":"Studio"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Studio","item":"https://studio.web.ap.it/"},{"@type":"ListItem","position":2,"name":"Docs","item":"https://studio.web.ap.it/docs/"},{"@type":"ListItem","position":3,"name":"Projects","item":"https://studio.web.ap.it/docs/projects/"}]}]}</script></head>
 <body class="layout-docs">
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="header-in">
-    <a class="brand" href="/" aria-label="Studio — home"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" class="logo-bg"/><g class="logo-fg"><circle cx="10.5" cy="17.5" r="5.5"/><circle cx="17" cy="13" r="7"/><circle cx="23.5" cy="17.5" r="5"/><rect x="5" y="18.5" width="23.5" height="6.5" rx="3.25"/></g><g class="logo-bg"><circle cx="17" cy="9.2" r="1.1"/><rect x="16.4" y="10" width="1.2" height="2.2" rx=".6"/><rect x="9.9" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="22.3" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="11.8" y="12" width="10.4" height="9.2" rx="2.4"/></g><g class="logo-fg"><circle cx="14.9" cy="15.6" r="1.25"/><circle cx="19.1" cy="15.6" r="1.25"/><rect x="14.6" y="18.4" width="4.8" height="1.15" rx=".575"/></g></svg><span>Studio</span><span class="ver">v2.6.0</span></a>
+    <a class="brand" href="/" aria-label="Studio — home"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" class="logo-bg"/><g class="logo-fg"><circle cx="10.5" cy="17.5" r="5.5"/><circle cx="17" cy="13" r="7"/><circle cx="23.5" cy="17.5" r="5"/><rect x="5" y="18.5" width="23.5" height="6.5" rx="3.25"/></g><g class="logo-bg"><circle cx="17" cy="9.2" r="1.1"/><rect x="16.4" y="10" width="1.2" height="2.2" rx=".6"/><rect x="9.9" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="22.3" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="11.8" y="12" width="10.4" height="9.2" rx="2.4"/></g><g class="logo-fg"><circle cx="14.9" cy="15.6" r="1.25"/><circle cx="19.1" cy="15.6" r="1.25"/><rect x="14.6" y="18.4" width="4.8" height="1.15" rx=".575"/></g></svg><span>Studio</span><span class="ver">v2.7.0</span></a>
     <nav class="main-nav" aria-label="Main">
       <a href="/docs/" aria-current="page">Docs</a><a href="/docs/quickstart/">Quickstart</a><a href="/docs/how-it-works/">How it works</a><a href="/docs/connectors/">Infrastructure</a><a href="/docs/whats-new/">What’s new</a>    </nav>
     <div class="header-actions">
@@ -82,8 +82,9 @@
       <tr><td><strong>Key</strong></td><td>Not a field: Studio makes it from the name, cut short, a dash and six random characters without <code>0</code>, <code>o</code>, <code>1</code>, <code>l</code> or <code>i</code> (<code>api-9usaf9</code>). It names the site (<code>api-9usaf9.&lt;domain&gt;</code>), the previews (<code>maria-api-9usaf9.&lt;domain&gt;</code>), the Linux user, the databases and the folders, and never changes. Projects from before 2.0 keep the key they had.</td></tr>
       <tr><td><strong>Git account</strong></td><td>The account that creates or reads the repository, registers the push webhook and deploys the site, on any host: a <a href="/docs/git-hosts/#setup-git-service">service account</a> of the team, offered first, or one of yours.</td></tr>
       <tr><td><strong>Repository</strong></td><td>An existing one, or <em>Create it now</em> (below). The HTTPS address of a repository on the host of the chosen account: <code>https://github.com/owner/repo</code>, <code>https://gitlab.com/group/repo</code> (or your GitLab), <code>https://bitbucket.org/workspace/repo</code>, <code>https://dev.azure.com/org/project/_git/repo</code>. Cloned with that account for the site, with each member's own account on that host for their workspace.</td></tr>
+      <tr><td><strong>Made with</strong>, <strong>Public folder</strong></td><td>Laravel, Symfony, WordPress or PHP (another framework, or none), and the folder the web server answers from. Left on <em>Automatic</em> and empty, the server reads both from the repository; see <a href="#setup-frameworks">What a project is made with</a>.</td></tr>
       <tr><td><strong>Deploy branch</strong></td><td>What the site runs and what workspaces start from. A push to it deploys the site.</td></tr>
-      <tr><td><strong>PHP</strong>, <strong>Database</strong></td><td>A PHP version installed on the server: 8.6, which new projects start on, or 8.5, 8.4 and 8.3 where an administrator <a href="/docs/updates/#setup-php">added them</a>, and MariaDB or PostgreSQL, for the site and for every workspace of the project.</td></tr>
+      <tr><td><strong>PHP</strong>, <strong>Database</strong></td><td>A PHP version installed on the server: 8.6, which new projects start on, or 8.5, 8.4 and 8.3 where an administrator <a href="/docs/updates/#setup-php">added them</a>, and MariaDB or PostgreSQL (WordPress runs on MariaDB alone), for the site and for every workspace of the project.</td></tr>
       <tr><td><strong>Members &amp; roles</strong></td><td>For each person, <em>Not on the project</em> or their role on it: PM, developer or client. Administrators see every project without being members.</td></tr>
     </tbody>
   </table>
@@ -92,19 +93,76 @@
   <em>Settings</em> in the list leads there). Name, repository, the account it is deployed with, branch and stack,
   members and roles, server, access, agent and MCP servers are changed there; see
   <a href="/docs/project-settings/">Project settings</a>.</p>
+<h3 id="setup-frameworks">What a project is made with<a class="anchor" href="#setup-frameworks" aria-label="Link to this section">#</a></h3>
+<p>Laravel is where Studio comes from, and the framework it knows best. Symfony, WordPress and any other PHP
+  application get the same things around them: a site deployed on every push, a workspace, a database and a preview per
+  person, sandboxes, the agent, git, the terminal, the public address. What changes is how each one is built and run.</p>
+<div class="defs">
+  <dl><dt>Laravel</dt><dd>Recognised by <code>artisan</code>, served from <code>public</code>. Its settings are in <code>.env</code>, from
+    the <code>.env.example</code>. Built with Composer and npm, migrated with <code>artisan</code>; the scheduler, queues,
+    Horizon, Reverb and Pulse run beside it. The agent has Larapilot's and Boost's skills.</dd></dl>
+  <dl><dt>Symfony</dt><dd>Recognised by <code>bin/console</code> with the framework bundle, served from <code>public</code>
+    (<code>web</code> in an old app). This copy's settings (<code>DATABASE_URL</code>, <code>DEFAULT_URI</code>, <code>APP_ENV</code>) are in
+    <code>.env.local</code>; the repository's <code>.env</code> is left alone. Built with Composer, npm or AssetMapper and
+    Tailwind, migrated with Doctrine; a worker runs for each Messenger transport, and one for the scheduler.</dd></dl>
+  <dl><dt>WordPress</dt><dd>Recognised by <code>wp-content</code>, WordPress itself or Bedrock, served from where WordPress is
+    (<code>web</code> for Bedrock). Its settings are in <code>.env</code>, read by the <code>wp-config.php</code> Studio writes when the
+    repository has none, or by Bedrock's. Installed when its database is empty, then kept current with
+    <code>wp core update-db</code>; WP-Cron runs from the server's cron. The agent and the terminal have WP-CLI.</dd></dl>
+  <dl><dt>PHP</dt><dd>Anything else, served from <code>public</code>, <code>public_html</code>, <code>htdocs</code>, <code>web</code>,
+    <code>www</code> or the repository itself. Its settings are in <code>.env</code>, from the example the repository has, and
+    its pages get them in the environment too (<code>getenv</code>). Built with Composer and npm where it has them.</dd></dl>
+</div>
+<p>What the kind does not already do, in any of the four, is a
+  <a href="/docs/project-settings/#setup-settings-commands">command of the project</a>: after each build (a theme's assets, your own
+  migrations), every minute, or always running.</p>
+<p>Read wrong, or changed since? <em>Settings → General</em> corrects the framework and the folder, and the site and every
+  preview follow at once.</p>
+<h4 id="setup-wordpress">WordPress</h4>
+<ul>
+  <li><strong>What the repository holds</strong> is up to you: the whole of WordPress, <code>wp-content</code> alone (the
+    server then downloads WordPress's current release beside it, out of git), or
+    <a href="https://roots.io/bedrock/">Bedrock</a>, which is also what <em>Create it now</em> starts from.</li>
+  <li><strong>A new database is installed at once</strong>, with the user <code>studio</code> and a password in <em>Settings →
+    General</em>, for administrators: an empty WordPress would belong to the first person who opened it. Search engines are asked to stay
+    away until you say otherwise.</li>
+  <li><strong>A workspace is a copy</strong>: the site's database, with every address moved to the preview's (serialized
+    data included), and its uploads, without any PHP found among them.</li>
+  <li><strong>A <code>wp-config.php</code> you commit is yours</strong>: Studio does not touch it, so it has to read the
+    database from the environment (<code>getenv('DB_NAME')</code>, <code>DB_USER</code>, <code>DB_PASSWORD</code>,
+    <code>DB_HOST</code>, <code>WP_HOME</code>). With none in the repository Studio writes one, out of git.</li>
+  <li><strong>Not covered</strong>: multisite in subfolders, whose rewrite rules Studio does not write.</li>
+</ul>
+<h4 id="setup-php-apps">Any other PHP app</h4>
+<p>A front controller, a handful of pages, a CodeIgniter, a Slim, a CakePHP, a Drupal: PHP answers from the public folder, an
+  address with no file goes to its <code>index.php</code>, and an <code>index.html</code> is served as it is. Two things to
+  know. <code>.htaccess</code> is Apache's, and the web server here is Caddy: rules beyond &ldquo;send it to
+  <code>index.php</code>&rdquo; do not apply. And when the public folder is the repository itself, dotfiles,
+  <code>vendor</code>, <code>composer.json</code>, SQL dumps, logs and the like answer 404, but a folder of its own is safer.</p>
 <h3 id="setup-project-new">Or let Studio create the repository<a class="anchor" href="#setup-project-new" aria-label="Link to this section">#</a></h3>
-<figure class="shot"><div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>studio.dev.agency.test/admin/projects</span></div><a href="/img/shots/admin-project-new-repository.webp?v=679496f9d3" data-zoom aria-label="Open the full screenshot: The New project form with Create it now selected: owner, repository name and private, under the git account"><img src="/img/shots/admin-project-new-repository.webp?v=679496f9d3" srcset="/img/shots/admin-project-new-repository-1080.webp?v=f1345fae0e 1080w, /img/shots/admin-project-new-repository.webp?v=679496f9d3 2880w" sizes="(max-width: 980px) 100vw, 780px" width="2880" height="2300" alt="The New project form with Create it now selected: owner, repository name and private, under the git account" loading="lazy" decoding="async"></a></div><figcaption><strong>Create it now.</strong> Pick where it goes, a name and whether it is private. Studio creates the empty repository on the git host with the account chosen; the server installs the latest Laravel, Laravel Boost and Larapilot, commits, pushes the deploy branch, then provisions the site as for any other project.</figcaption></figure><p>Where a new repository can go depends on the host: the account or one of its organizations on GitHub, its
+<figure class="shot"><div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>studio.dev.agency.test/admin/projects</span></div><a href="/img/shots/admin-project-new-repository.webp?v=679496f9d3" data-zoom aria-label="Open the full screenshot: The New project form with Create it now selected: owner, repository name and private, under the git account"><img src="/img/shots/admin-project-new-repository.webp?v=679496f9d3" srcset="/img/shots/admin-project-new-repository-1080.webp?v=f1345fae0e 1080w, /img/shots/admin-project-new-repository.webp?v=679496f9d3 2880w" sizes="(max-width: 980px) 100vw, 780px" width="2880" height="2300" alt="The New project form with Create it now selected: owner, repository name and private, under the git account" loading="lazy" decoding="async"></a></div><figcaption><strong>Create it now.</strong> Pick where it goes, a name and whether it is private. Studio creates the empty repository on the git host with the account chosen; the server fills it with a new app, commits, pushes the deploy branch, then provisions the site as for any other project.</figcaption></figure><p>Where a new repository can go depends on the host: the account or one of its organizations on GitHub, its
   namespace or a group on GitLab, a workspace or one of its projects on Bitbucket, a project of the organization on
   Azure DevOps. The chosen account's token needs the right to create repositories there; the scopes are in
-  <a href="/docs/git-hosts/">The git hosts</a>. What lands in the new repository: <code>composer create-project
+  <a href="/docs/git-hosts/">The git hosts</a>.</p>
+<p><em>Starts from</em> says what lands in it, always as one commit on the deploy branch (plus <code>main</code> when the
+  deploy branch is another name):</p>
+<ul>
+  <li><strong>Laravel</strong>, with Laravel Boost and Larapilot (below).</li>
+  <li><strong>Symfony</strong>: the current skeleton with its <code>webapp</code> pack: Twig, Doctrine, Messenger,
+    AssetMapper and the tests.</li>
+  <li><strong>WordPress</strong>: Bedrock, with WordPress, its plugins and its themes as Composer packages.</li>
+  <li><strong>PHP</strong>: <code>public/index.php</code>, a class in <code>src/</code>, a PHPUnit test and
+    <code>composer.json</code>. Something to start from, with no framework.</li>
+</ul>
+<p>In a new Laravel repository: <code>composer create-project
   laravel/laravel</code> at its current release; <code>laravel/boost</code> and <code>andreapollastri/larapilot</code>
   as dev dependencies, with <code>larapilot:install</code> and <code>boost:install</code> run (Boost is always there:
   if its install fails, the project stops with the reason instead of going on without it), Larapilot listed in
   <code>boost.json</code> and <code>boost:update</code> run so its <code>/larapilot-*</code> skills and guidelines are
   published in <code>.claude/skills</code> and <code>CLAUDE.md</code>; Larapilot's integration for
-  the host turned on in <code>.larapilot/config.yaml</code>; and one commit on the deploy branch (plus
-  <code>main</code> when the deploy branch is another name).</p>
-<h3 id="what-an-existing-repository-must-have">What an existing repository must have<a class="anchor" href="#what-an-existing-repository-must-have" aria-label="Link to this section">#</a></h3>
+  the host turned on in <code>.larapilot/config.yaml</code>.</p>
+<h3 id="what-an-existing-repository-should-have">What an existing repository should have<a class="anchor" href="#what-an-existing-repository-should-have" aria-label="Link to this section">#</a></h3>
+<p>Any PHP repository deploys as it is. For a Laravel one, two things make the difference:</p>
 <ul>
   <li><a href="https://larapilot.web.ap.it/docs/getting-started/">Larapilot</a> installed and
     <code>larapilot:install</code> run, so the skills, the <code>.larapilot/</code> workspace, the dashboard and the API
@@ -124,13 +182,13 @@
   <li><strong>Creation.</strong> When the project is saved, the helper creates a Linux user, clones the deploy branch
     with the account that deploys it (a service account or an administrator's token), creates the database, writes the <code>.env</code> with <code>APP_ENV=staging</code>
     and a fresh <code>LARAPILOT_API_TOKEN</code>, runs Composer (dev dependencies included: the site is a staging
-    environment, and Larapilot and Boost are dev dependencies whose dashboard and API it serves), npm, migrations, a
+    environment, and Larapilot and Boost are dev dependencies whose dashboard and API it serves; a site that is not Laravel's gets none), npm, migrations, a
     PHP-FPM pool, a Caddy host and a queue worker. Studio registers a push webhook on the repository.</li>
   <li><strong>Every push to the deploy branch</strong> reaches <code>/api/git/webhook/&lt;key&gt;</code> with the
     project's secret: an HMAC signature from GitHub and Bitbucket, the secret token in a header from GitLab and Azure
     DevOps. Studio queues a deploy: fetch, reset to the branch, build, migrate, restart the worker.
     <em>Deploy</em> in <em>Administration → Projects</em> does the same by hand.</li>
-  <li><strong>The Larapilot dashboard</strong> is <code>/larapilot</code> on that host, behind the Studio login like
+  <li><strong>The Larapilot dashboard</strong>, on a Laravel project, is <code>/larapilot</code> on that host, behind the Studio login like
     every other address of the project. The PM's bookmark.</li>
   <li><strong>New workspaces</strong> copy the site's database (a dump and a restore, MariaDB or PostgreSQL), so a
     person starts from realistic data. Without a site database, migrations run instead.</li>
@@ -145,7 +203,7 @@
   </main>
   <aside class="toc" aria-label="On this page">
           <h5>On this page</h5>
-      <ul><li class="sub"><a href="#setup-project-new">Or let Studio create the repository</a></li><li class="sub"><a href="#what-an-existing-repository-must-have">What an existing repository must have</a></li><li class=""><a href="#setup-site">The project site</a></li></ul>
+      <ul><li class="sub"><a href="#setup-frameworks">What a project is made with</a></li><li class="sub"><a href="#setup-project-new">Or let Studio create the repository</a></li><li class="sub"><a href="#what-an-existing-repository-should-have">What an existing repository should have</a></li><li class=""><a href="#setup-site">The project site</a></li></ul>
         <a class="edit" href="https://github.com/andreapollastri/studio/edit/main/tools/docs-site/pages/projects.php"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Edit this page</a>
   </aside>
 </div>

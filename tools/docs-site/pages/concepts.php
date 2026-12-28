@@ -13,7 +13,7 @@ return [
 <div class="layers">
   <div class="layer">
     <strong>Project</strong>
-    <p>A Laravel repository with Larapilot installed, on any of the four git hosts, its deploy branch, the PHP version
+    <p>A PHP repository (Laravel, Symfony, WordPress or any other) on any of the four git hosts, its deploy branch, the PHP version
       and database it needs, the staging site where the deploy branch runs, and the people on it, each with a role
       there: PM, developer or client. An administrator creates it and Studio gives it a key (<code>shop-k2mx7p</code>)
       that names its hosts and its place on the server. Its page has tabs for the workspace, the repository, the

@@ -198,6 +198,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Attachments
+    |--------------------------------------------------------------------------
+    |
+    | What a person may put next to a message in the chat: each file goes to the
+    | workspace, outside the repository, until the conversation is deleted. The
+    | bridge refuses anything over 32 MB on its own.
+    |
+    */
+
+    'attachments' => [
+        'max_mb' => min(32, (int) env('STUDIO_ATTACHMENT_MAX_MB', 32)),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Demo data
     |--------------------------------------------------------------------------
     */
@@ -224,7 +239,7 @@ return [
 
     'modes' => [
         'default' => ['label' => 'Ask before actions', 'hint' => 'Claude asks before edits and before commands it may not run on its own'],
-        'acceptEdits' => ['label' => 'Ask, edits allowed', 'hint' => 'File edits in the workspace run; commands still ask'],
+        'acceptEdits' => ['label' => 'Ask, edits allowed', 'hint' => 'File edits in the workspace run, and so do mkdir, mv, cp and rm inside it; other commands ask'],
         'auto' => ['label' => 'Autopilot', 'hint' => 'A classifier reviews every action; nothing waits for you'],
         'plan' => ['label' => 'Plan only', 'hint' => 'Reads and proposes, changes nothing'],
     ],
@@ -242,16 +257,16 @@ return [
 
     /*
     | What runs without asking in every mode but "plan", per role, beyond Claude Code's own
-    | read-only commands (ls, cat, git status…): the everyday commands of a Laravel project
-    | that change nothing outside the workspace. Each person adds their own with "Always
-    | allow" on a permission card; Claude Code's rule syntax, Bash(prefix:*) for a prefix.
+    | read-only commands (ls, cat, git status…): the everyday commands of a PHP project that
+    | change nothing outside the workspace; those of Laravel, Symfony or WordPress are with
+    | the rest of what depends on them, in "frameworks" below. Each person adds their own with
+    | "Always allow" on a permission card; Claude Code's rule syntax, Bash(prefix:*) for a prefix.
     */
     'allowed_tools' => [
         'admin' => $everyday = [
-            'Bash(php artisan test:*)', 'Bash(php artisan dusk:*)', 'Bash(vendor/bin/pest:*)', 'Bash(vendor/bin/phpunit:*)',
-            'Bash(vendor/bin/pint:*)', 'Bash(vendor/bin/phpstan:*)', 'Bash(vendor/bin/rector:*)',
-            'Bash(php artisan route:list:*)', 'Bash(php artisan about:*)', 'Bash(php artisan optimize:clear:*)',
-            'Bash(composer install:*)', 'Bash(composer dump-autoload:*)', 'Bash(composer test:*)',
+            'Bash(vendor/bin/pest:*)', 'Bash(vendor/bin/phpunit:*)', 'Bash(vendor/bin/pint:*)', 'Bash(vendor/bin/phpstan:*)', 'Bash(vendor/bin/rector:*)',
+            'Bash(vendor/bin/php-cs-fixer:*)', 'Bash(vendor/bin/phpcs:*)', 'Bash(vendor/bin/phpcbf:*)', 'Bash(vendor/bin/psalm:*)', 'Bash(php -l:*)',
+            'Bash(composer install:*)', 'Bash(composer dump-autoload:*)', 'Bash(composer test:*)', 'Bash(composer validate:*)',
             'Bash(npm ci:*)', 'Bash(npm install:*)', 'Bash(npm run build:*)', 'Bash(npm run lint:*)', 'Bash(npm test:*)',
             'Bash(npm run test:*)', 'Bash(npx vitest:*)', 'Bash(npx playwright:*)', 'Bash(npx cypress:*)',
             'Bash(git add:*)', 'Bash(git commit:*)', 'Bash(git status:*)', 'Bash(git diff:*)', 'Bash(git log:*)',
@@ -280,8 +295,8 @@ return [
     'models' => [
         ['id' => '', 'label' => 'Default'],
         ['id' => 'claude-fable-5-2', 'label' => 'Fable 5.2', 'hint' => 'Hardest reasoning and long agentic work'],
-        ['id' => 'claude-opus-5-5', 'label' => 'Opus 5.5', 'hint' => 'Long-running agentic coding'],
-        ['id' => 'claude-sonnet-5-5', 'label' => 'Sonnet 5.5', 'hint' => 'Best balance of speed and intelligence'],
+        ['id' => 'claude-opus-5-6', 'label' => 'Opus 5.6', 'hint' => 'Long-running agentic coding'],
+        ['id' => 'claude-sonnet-5-6', 'label' => 'Sonnet 5.6', 'hint' => 'Best balance of speed and intelligence'],
         ['id' => 'claude-haiku-5-5', 'label' => 'Haiku 5.5', 'hint' => 'Fastest, for light tasks'],
         ['id' => 'opus', 'label' => 'Opus (latest)', 'hint' => 'Always the newest Opus on your provider'],
         ['id' => 'sonnet', 'label' => 'Sonnet (latest)', 'hint' => 'Always the newest Sonnet on your provider'],
@@ -315,12 +330,29 @@ return [
         ['id' => 'gpt-6-luna', 'label' => 'GPT-6 Luna', 'hint' => 'Fast and affordable, for easier tasks'],
     ],
 
+    /*
+    | The commands Claude Code has of its own that "/" offers in the chat, when the
+    | session says it takes them; the others open screens of the terminal.
+    */
+    'claude_commands' => [
+        'compact' => 'Summarise the conversation to make room',
+        'context' => 'Show what fills the agent\'s memory',
+        'init' => 'Write the CLAUDE.md of this repository',
+        'code-review' => 'Review the changes for bugs',
+        'review' => 'Review a pull request',
+        'security-review' => 'Review the changes for security problems',
+        'simplify' => 'Tidy up the code that changed',
+        'verify' => 'Check that a change does what it should by running it',
+        'debug' => 'Look into something that went wrong in this session',
+        'usage' => 'Show how much of the plan is used',
+    ],
+
     // the quick model that writes a commit message from the changes (the wand of the Changes tab)
     'commit_message_model' => env('STUDIO_COMMIT_MESSAGE_MODEL', 'claude-haiku-5-5'),
 
     /*
     | Adaptive reasoning for Claude Code (--effort). xhigh sits between high and
-    | max on Opus 5.5 / Sonnet 5.5 / Haiku 5.5 / Fable; older models fall back.
+    | max on the current models; older models fall back.
     */
     'efforts' => [
         '' => 'Default',
@@ -333,18 +365,67 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Project terminal
+    | What a project is made with
     |--------------------------------------------------------------------------
-    | Shortcuts shown in the Terminal tab: each types its command into the
-    | workspace's shell and runs it, as if typed by hand.
+    | Per App\Enums\Framework: the shortcuts of the Terminal tab (each types its command into
+    | the workspace's shell and runs it, as if typed by hand) and what the agent runs without
+    | asking there, beside allowed_tools above.
     */
-    'terminal' => [
-        ['label' => 'Backlog', 'command' => 'php artisan larapilot:spec-list'],
-        ['label' => 'Quality', 'command' => 'php artisan larapilot:quality'],
-        ['label' => 'Tests', 'command' => 'php artisan test --compact'],
-        ['label' => 'Migrate', 'command' => 'php artisan migrate --force'],
-        ['label' => 'Fresh + seed', 'command' => 'php artisan migrate:fresh --seed'],
-        ['label' => 'Optimize Clear', 'command' => 'php artisan optimize:clear'],
+    'frameworks' => [
+        'laravel' => [
+            'terminal' => [
+                ['label' => 'Backlog', 'command' => 'php artisan larapilot:spec-list'],
+                ['label' => 'Quality', 'command' => 'php artisan larapilot:quality'],
+                ['label' => 'Tests', 'command' => 'php artisan test --compact'],
+                ['label' => 'Migrate', 'command' => 'php artisan migrate --force'],
+                ['label' => 'Fresh + seed', 'command' => 'php artisan migrate:fresh --seed'],
+                ['label' => 'Optimize Clear', 'command' => 'php artisan optimize:clear'],
+            ],
+            'allowed_tools' => [
+                'Bash(php artisan test:*)', 'Bash(php artisan dusk:*)', 'Bash(php artisan route:list:*)', 'Bash(php artisan about:*)', 'Bash(php artisan optimize:clear:*)',
+            ],
+        ],
+        'symfony' => [
+            'terminal' => [
+                ['label' => 'Tests', 'command' => 'php bin/phpunit'],
+                ['label' => 'Migrate', 'command' => 'php bin/console doctrine:migrations:migrate --no-interaction'],
+                ['label' => 'New migration', 'command' => 'php bin/console make:migration'],
+                ['label' => 'Routes', 'command' => 'php bin/console debug:router'],
+                ['label' => 'Lint', 'command' => 'php bin/console lint:container && php bin/console lint:twig templates && php bin/console lint:yaml config'],
+                ['label' => 'Cache clear', 'command' => 'php bin/console cache:clear'],
+            ],
+            'allowed_tools' => [
+                'Bash(php bin/phpunit:*)', 'Bash(bin/phpunit:*)',
+                ...array_merge(...array_map(fn (string $command) => ["Bash(php bin/console {$command}:*)", "Bash(bin/console {$command}:*)"], [
+                    'about', 'debug:router', 'debug:container', 'debug:config', 'debug:autowiring', 'debug:event-dispatcher', 'debug:twig',
+                    'lint:container', 'lint:twig', 'lint:yaml', 'router:match', 'cache:clear', 'doctrine:schema:validate', 'doctrine:migrations:status',
+                ])),
+            ],
+        ],
+        'wordpress' => [
+            'terminal' => [
+                ['label' => 'Status', 'command' => 'wp core version --extra && wp plugin list && wp theme list'],
+                ['label' => 'Updates', 'command' => 'wp core check-update; wp plugin list --update=available; wp theme list --update=available'],
+                ['label' => 'Update DB', 'command' => 'wp core update-db'],
+                ['label' => 'Cron', 'command' => 'wp cron event list'],
+                ['label' => 'Flush permalinks', 'command' => 'wp rewrite flush'],
+                ['label' => 'Flush cache', 'command' => 'wp cache flush'],
+            ],
+            'allowed_tools' => [
+                'Bash(wp core version:*)', 'Bash(wp core is-installed:*)', 'Bash(wp core verify-checksums:*)', 'Bash(wp plugin list:*)', 'Bash(wp theme list:*)',
+                'Bash(wp post list:*)', 'Bash(wp post-type list:*)', 'Bash(wp taxonomy list:*)', 'Bash(wp menu list:*)', 'Bash(wp cron event list:*)',
+                'Bash(wp rewrite list:*)', 'Bash(wp rewrite flush:*)', 'Bash(wp cache flush:*)',
+            ],
+        ],
+        'php' => [
+            'terminal' => [
+                ['label' => 'Tests', 'command' => 'composer test'],
+                ['label' => 'Install', 'command' => 'composer install'],
+                ['label' => 'Outdated', 'command' => 'composer outdated --direct'],
+                ['label' => 'Audit', 'command' => 'composer audit'],
+            ],
+            'allowed_tools' => [],
+        ],
     ],
 
 ];

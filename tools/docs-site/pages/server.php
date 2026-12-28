@@ -16,10 +16,10 @@ return [
   <table>
     <thead><tr><th>Command</th><th>Does</th></tr></thead>
     <tbody>
-      <tr><td><code>project-bootstrap &lt;key&gt;</code></td><td>For a repository Studio just created: the latest Laravel, Laravel Boost and Larapilot, installed, committed and pushed.</td></tr>
-      <tr><td><code>project-create &lt;key&gt;</code></td><td>Linux user, clone with the deploy token, database, <code>.env</code>, build with dev dependencies, migrations, PHP-FPM pool, Caddy host, the services of the project settings (cron, queue workers or Horizon, Reverb, Pulse) and the access check when the project has rules. Returns the Larapilot API token and the commit.</td></tr>
-      <tr><td><code>project-deploy &lt;key&gt;</code></td><td>Fetch, reset to the branch, build, migrate, restart the services. Returns the commit.</td></tr>
-      <tr><td><code>project-configure</code>, <code>workspace-configure</code></td><td>Apply changed project settings to the site or to one preview: services, cron, Caddy host and access check.</td></tr>
+      <tr><td><code>project-bootstrap &lt;key&gt;</code></td><td>For a repository Studio just created: a new app (Laravel with Laravel Boost and Larapilot, Symfony, Bedrock, or a small PHP app), installed, committed and pushed.</td></tr>
+      <tr><td><code>project-create &lt;key&gt;</code></td><td>Linux user, clone with the deploy token, what the app is made with when the project does not say, database, its settings (<code>.env</code>, <code>.env.local</code>), build, migrations or WordPress's install, PHP-FPM pool, Caddy host, the services of the project settings (cron, workers, Horizon, Reverb, Pulse, the project's own commands) and the access check when the project has rules. Returns the framework and the folder served, the commit, the Larapilot API token or WordPress's administrator.</td></tr>
+      <tr><td><code>project-deploy &lt;key&gt;</code></td><td>Fetch, reset to the branch, build, migrate, run the project's own command, restart the services. Returns the commit.</td></tr>
+      <tr><td><code>project-configure</code>, <code>workspace-configure</code></td><td>Apply changed project settings to the site or to one preview: services, cron, PHP version and pool, Caddy host and access check.</td></tr>
       <tr><td><code>project-delete &lt;key&gt;</code></td><td>Removes services, host, pool, database, user and files.</td></tr>
       <tr><td><code>workspace-create &lt;user&gt; &lt;key&gt;</code></td><td>Linux user <code>ws-&lt;user&gt;</code> if new, the env file with the person's tokens, clone with their token, database copied from the site, <code>.env</code>, build, custom skills registered, pool, Caddy host, the bridge as a systemd service.</td></tr>
       <tr><td><code>workspace-env</code></td><td>Rewrites the tokens (the git token and user name, the provider's variables for the agent, the Claude credential) and restarts the bridge.</td></tr>

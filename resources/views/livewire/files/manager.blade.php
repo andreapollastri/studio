@@ -5,6 +5,7 @@
 <div
     class="flex h-full min-h-0 w-full flex-col"
     x-data="studioEditor(@js($this->editorScope()), @js($this->completing()))"
+    @if (filled($opens ?? null)) x-init="$wire.open(@js($opens))" @endif
     x-on:files-open="openFile($event.detail)"
     x-on:files-renamed="renamed($event.detail)"
     x-on:files-deleted="removed($event.detail)"
