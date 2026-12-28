@@ -37,11 +37,12 @@ return [
     |--------------------------------------------------------------------------
     | The git provider
     |--------------------------------------------------------------------------
-    | One per installation, chosen in the installer: github, gitlab, bitbucket
-    | or azure, the same remote forges Larapilot integrates with. Every project
+    | One per installation, chosen in the installer: github, gitlab, bitbucket,
+    | azure (the remote forges Larapilot integrates with) or hub. Every project
     | is a repository there and every person connects a token for it.
-    | STUDIO_GIT_URL: a self-managed GitLab (default https://gitlab.com), or the
-    | Azure DevOps organization (https://dev.azure.com/<organization>, required).
+    | STUDIO_GIT_URL: a self-managed GitLab (default https://gitlab.com), the
+    | Azure DevOps organization (https://dev.azure.com/<organization>, required)
+    | or the address of the Hub (required).
     */
     'git' => [
         'provider' => env('STUDIO_GIT_PROVIDER', 'github'),
@@ -397,7 +398,7 @@ return [
                 ['label' => 'Cache clear', 'command' => 'php bin/console cache:clear'],
             ],
             'allowed_tools' => [
-                'Bash(php bin/phpunit:*)', 'Bash(bin/phpunit:*)',
+                'Bash(php bin/phpunit:*)', 'Bash(bin/phpunit:*)', 'Bash(vendor/bin/twig-cs-fixer:*)',
                 'Bash(php bin/console partitura:spec-list:*)', 'Bash(bin/console partitura:spec-list:*)',
                 'Bash(php bin/console partitura:quality:*)', 'Bash(bin/console partitura:quality:*)',
                 'Bash(php bin/console partitura:custom-skill-list:*)', 'Bash(bin/console partitura:custom-skill-list:*)',

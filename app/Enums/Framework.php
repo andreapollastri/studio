@@ -20,7 +20,7 @@ enum Framework: string
     {
         return match ($this) {
             self::Laravel => 'Laravel',
-            self::Symfony => 'Symfony with Partitura',
+            self::Symfony => 'Symfony',
             self::WordPress => 'WordPress',
             self::Php => __('PHP'),
         };
@@ -31,7 +31,7 @@ enum Framework: string
     {
         return match ($this) {
             self::Laravel => __('The latest Laravel, with Laravel Boost and Larapilot.'),
-            self::Symfony => __('Symfony, Symfony AI Mate and Partitura, with the webapp pack.'),
+            self::Symfony => __('The latest Symfony with its webapp pack, Symfony AI Mate and Partitura.'),
             self::WordPress => __('Bedrock: WordPress, its plugins and its themes as Composer packages, the settings in .env.'),
             self::Php => __('A small PHP app with no framework: public/index.php, a class in src/, a PHPUnit test, Composer.'),
         };
@@ -60,7 +60,7 @@ enum Framework: string
         return $this === self::Symfony ? '.env.local' : '.env';
     }
 
-    /** The toolkit whose skills and dashboard belong to the project. */
+    /** The toolkit: its skills are in the chats, its dashboard on the project's site. */
     public function toolkit(): ?string
     {
         return match ($this) {
@@ -80,7 +80,7 @@ enum Framework: string
         };
     }
 
-    /** The folder of project-specific skills in the repository. */
+    /** The folder of the skills the project writes for itself, in its repository. */
     public function skillsFolder(): ?string
     {
         return match ($this) {
@@ -96,14 +96,8 @@ enum Framework: string
         return $this !== self::WordPress || $engine === 'mariadb';
     }
 
-    /** Larapilot is a Laravel package: its dashboard, its commands and its skills are only there. */
-    public function hasLarapilot(): bool
-    {
-        return $this === self::Laravel;
-    }
-
     public function hasToolkit(): bool
     {
-        return $this === self::Laravel || $this === self::Symfony;
+        return $this->toolkit() !== null;
     }
 }

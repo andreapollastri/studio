@@ -117,20 +117,31 @@
                         @endforeach
                     </flux:select>
                     <flux:input wire:model="new_name" :label="__('Repository name')" :placeholder="Str::slug($name) ?: 'my-app'" />
-                    <flux:field class="self-end pb-2">
-                        <flux:checkbox wire:model="new_private" :label="__('Private')" />
-                    </flux:field>
+                    @if ($git?->hasPublicRepositories() ?? true)
+                        <flux:field class="self-end pb-2">
+                            <flux:checkbox wire:model="new_private" :label="__('Private')" />
+                        </flux:field>
+                    @endif
                 </div>
                 <flux:radio.group wire:model.live="framework" :label="__('Starts from')" variant="segmented" size="sm">
                     @foreach ($frameworks as $kind)
                         <flux:radio :value="$kind->value" :label="$kind->toolkit() ? __(':framework with :toolkit', ['framework' => $kind->label(), 'toolkit' => $kind->toolkit()]) : $kind->label()" />
                     @endforeach
                 </flux:radio.group>
-                <flux:text class="text-xs">{{ \App\Enums\Framework::tryFrom($framework)?->starter() }} {{ __('The repository is created empty on :provider, then the server fills it, commits and pushes the deploy branch. The token of the account chosen needs the right to create repositories there.', ['provider' => $providerLabel]) }}</flux:text>
+                @php($chosen = \App\Enums\Framework::tryFrom($framework))
+                <flux:text class="text-xs">
+                    {{ $chosen?->starter() }}
+                    {{ __('The repository is created empty on :provider, then the server fills it, commits and pushes the deploy branch.', ['provider' => $providerLabel]) }}
+                    @if ($git?->hasToolkitIntegration() ?? true)
+                        @if ($chosen?->hasToolkit()) {{ __(':toolkit\'s :provider integration is turned on.', ['toolkit' => $chosen->toolkit(), 'provider' => $providerLabel]) }} @endif
+                        {{ __('The token of the account chosen needs the right to create repositories there.') }}
+                    @else
+                        {{ __('The projects listed are the ones the account chosen owns or maintains.') }}
+                    @endif
+                </flux:text>
             @endif
 
             @if ($source === 'existing')
-                <flux:text class="text-xs">{{ __('For an existing repository, the server recognises it from its files on every site create and deploy.') }}</flux:text>
                 <div class="grid items-start gap-x-4 gap-y-2 sm:grid-cols-2">
                     <flux:select wire:model.live="framework" :label="__('Made with')">
                         <flux:select.option value="">{{ __('Automatic') }}</flux:select.option>

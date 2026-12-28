@@ -25,7 +25,7 @@ One Ubuntu server, one script, one wildcard DNS record. Studio is where an agenc
 Laravel projects with Larapilot, Symfony projects with Partitura, WordPress and PHP projects. Administrators create them, put each person on them with a role *of that project* (the PM here,
 a developer there, the client elsewhere) and decide what every role sees and does. Each project is a hub: the
 conversation with **the person's own AI agent** (Claude Code, Cursor or Codex on their own account, or an open model
-that runs on the server itself), running in their workspace with the Larapilot skills of the project, which writes the story, plans it, implements it and opens the pull request; the live preview of that
+that runs on the server itself), running in their workspace with the skills of the project's toolkit ([Larapilot](https://larapilot.web.ap.it/) on Laravel, [Partitura](https://partitura.web.ap.it/) on Symfony), which writes the story, plans it, implements it and opens the pull request; the live preview of that
 branch, on the client's domain if they want; the repository on any git host; the servers, zones, apps and buckets attached
 to it; its passwords, files, SSH connections and backups. People read, decide and approve. Nothing to install on a
 laptop but a browser.
@@ -45,14 +45,14 @@ laptop but a browser.
 <tr>
 <td width="33%" valign="top"><strong>Live previews, on every branch.</strong><br><sub>Each workspace serves its branch; sandboxes give a conversation a worktree, a database and a preview of its own. Clients see the site, not the code.</sub></td>
 <td width="33%" valign="top"><strong>The infrastructure, attached.</strong><br><sub>AWS, DigitalOcean, Hetzner, Cloudflare, Cipi, Boogle, Hackly and Johnny: any row of a connector becomes a card of the project, with only the actions handed to each role.</sub></td>
-<td width="33%" valign="top"><strong>The tools a studio lives in.</strong><br><sub>Git on four hosts, a SQL client, SSH with files, a password manager with sharing, a drive and scheduled backups, all on your server, all behind one login with 2FA and passkeys.</sub></td>
+<td width="33%" valign="top"><strong>The tools a studio lives in.</strong><br><sub>Git on five hosts, a SQL client, SSH with files, a password manager with sharing, a drive and scheduled backups, all on your server, all behind one login with 2FA and passkeys.</sub></td>
 </tr>
 </table>
 
 ## How it works
 
 1. **Install** on a fresh Ubuntu VPS with [one command](#install-on-a-vps): Caddy, PHP, the database, Studio and its updater.
-2. **Create a project** from a repository on GitHub, GitLab, Bitbucket or Azure DevOps (or a new one): Studio deploys its site and keeps it deployed on every push.
+2. **Create a project** from a repository on GitHub, GitLab, Bitbucket, Azure DevOps or a [Hub](https://hub.web.ap.it) of your own (or a new one): Studio deploys its site and keeps it deployed on every push.
 3. **Put people on it**, each with the role they have on that project, and attach the servers, zones and buckets it runs on.
 4. **Ask in plain words.** Each person signs in to Claude Code with their own account, in a terminal of their own; the agent works in their workspace, the preview follows the branch, and the team approves.
 
@@ -194,10 +194,11 @@ The pages ask for the password again, as the SSH terminal does, and every action
 permissions, plus step-by-step recipes: [the docs](https://studio.web.ap.it/docs/connectors/).
 
 **Git hosting.** *Tools → Git* is one dashboard of what waits for you on every git host you have an account on
-(GitHub, GitLab, Bitbucket, Azure DevOps; the picker moves between them): pull requests asking for your review, your
+(GitHub, GitLab, Bitbucket, Azure DevOps, Hub; the picker moves between them): pull requests asking for your review, your
 own, issues and work items assigned to you, notifications, and every repository with its branches, pipelines and
 releases. Read the conversation and the diff, comment, approve, merge, close, create branches, pull requests, issues
-and releases, start or retry pipelines. Everyone works with their own accounts, kept in *Settings → Accounts*, as many
+and releases, start or retry pipelines. On a Hub, which has no pull requests: its projects and, for each repository, the
+pipelines with what every step printed, branches, commits, tags, webhooks and deploy tokens. Everyone works with their own accounts, kept in *Settings → Accounts*, as many
 as they need (personal, work, a client's), each with the name and email its commits carry. Tokens and scopes per
 provider: [the docs](https://studio.web.ap.it/docs/git/).
 
@@ -509,7 +510,7 @@ What changed in each release: [CHANGELOG.md](CHANGELOG.md).
 | --- | --- |
 | Accounts: invite-only, administrators and members, a role per project (PM, developer, client), password with 2FA and passkeys; git, SSH and Claude accounts in Settings → Accounts | done, tested |
 | Hardening (2.1): two-factor required of admins or everyone, long and unleaked passwords, per-address sign-in limits with fail2ban behind them, a security log, security headers on every page, Caddy's admin API on a root-only socket, the internal endpoints on the loopback only; see [Security in the docs](https://studio.web.ap.it/#setup-security) | done, tested |
-| Git hosts: GitHub, GitLab, Bitbucket Cloud, Azure DevOps, all at once: token check, owners, new repositories, push webhooks and their verification, agent environment; service accounts for deploying | done, tested against each API's documented requests and answers (HTTP fakes); not yet run against the live services |
+| Git hosts: GitHub, GitLab, Bitbucket Cloud, Azure DevOps, Hub, all at once: token check, owners, new repositories, push webhooks and their verification, agent environment; service accounts for deploying | done, tested against each API's documented requests and answers (HTTP fakes); Hub also run against a real one (repository, push, webhook, clone); the others not yet run against the live services |
 | Projects with a random key, members with their roles; project site created on save, deployed by webhook or by hand | done, tested with a stand-in helper |
 | Project hub: Workspace, Repository (the person's own account), Infrastructure and Access by role, Settings for administrators; Home inbox across projects and git accounts | done, tested (git hosts and connectors with HTTP fakes) |
 | Infrastructure attached to projects: any row of a connector's list, seen and acted on by the roles chosen, with the actions handed over, logged | done, tested against HTTP fakes |
@@ -525,7 +526,7 @@ What changed in each release: [CHANGELOG.md](CHANGELOG.md).
 | MCP servers per project: remote servers added in the project settings, by role, header stored encrypted, connection test; each chat gets them from the next message | done, tested |
 | Project settings: scheduler and queues on every host by default, extra queues, Horizon, Reverb, Pulse; every project host behind the Studio login and the project assignment (a per-host pass) the site's public address on a client's domain public per project, or behind the browser's sign-in (basic authentication with a Studio account; the credentials never reach the app); previews never public, narrowed by address lists per site, previews and branch | done in Studio and the helper, tested with stand-ins; the helper's services block exercised in a sandbox with systemctl stubbed; units, cron and Caddy `forward_auth` not yet run on a live server |
 | New project from scratch: repository created on the git provider, latest Laravel + Laravel Boost + Larapilot (with its forge integration on, and Boost's skills, guidelines and MCP server for Claude Code and Cursor) pushed by the server | done, tested with stand-ins for the provider and the helper |
-| Symfony with Partitura, WordPress (whole, `wp-content` alone, Bedrock) and any other PHP app beside Laravel: read from the repository, with its settings' file, migrations, workers, cron and previews, and the project's own commands | done, tested (the helper itself run as root on a test machine with real Caddy, PHP-FPM, MariaDB and PostgreSQL behind a stand-in for systemd, a new repository from Bedrock and the download of WordPress for a repository of `wp-content` alone included); not yet run on a live server |
+| Symfony with Partitura, WordPress (whole, `wp-content` alone, Bedrock) and any other PHP app beside Laravel: read from the repository, with its settings' file, migrations, workers, cron and previews, and the project's own commands | done, tested (the helper itself run as root on a test machine with real Caddy, PHP-FPM, MariaDB and PostgreSQL behind a stand-in for systemd, a new repository from Symfony with Partitura, one from Bedrock and the download of WordPress for a repository of `wp-content` alone included); not yet run on a live server |
 | Bridge (Node, `bridge/`): drives `claude -p` stream-json, permissions, resume, skills, git | done, tested with a fake CLI |
 | Updater (`installer/studio-update`): stable and beta channels, force, system step, upgrade scripts, dump, migrate, switch, health check, rollback, signatures; nightly server update (`studio-update system`) | done, tested end to end in a sandbox with a real git repository and stubbed system commands (`tests/installer/`, 24 checks); the server update's apt run not yet on a live server |
 | Installer (`installer/install.sh`), system steps (`installer/lib/system.sh`) and helper (`installer/studio-admin`) | written for Ubuntu 24.04/26.04 and shellchecked, **not yet run on a live server** |
@@ -540,7 +541,7 @@ What changed in each release: [CHANGELOG.md](CHANGELOG.md).
 | Agent browser (Playwright MCP signed in to the preview with the person's pass), screenshots in the chat, subagents as cards, Studio's `code-reviewer` and `browser-qa` | done, tested (bridge against the fake CLI; Playwright MCP 0.0.83 run for real against a site behind a pass cookie: navigate, screenshot, console); not yet run on a live server |
 | Conversations in a sandbox: worktree on its own branch, database copy, build and preview host; merge, push, remove; the side pane follows it | done, tested (bridge against real git repositories, Studio with stand-ins for the bridge and the helper); `sandbox-create`/`sandbox-delete` shellchecked, not yet run on a live server |
 | Infrastructure connectors (*Administration → Connectors*, menu *Infrastructure*): AWS (EC2, all of Lightsail, RDS, S3, Route 53, CloudFront, cost), DigitalOcean, Hetzner Cloud, Cloudflare, Cipi servers, Boogle, Hackly, Johnny; multi-account, credentials encrypted and checked on save, enabled per connector, administrators only (members see what is attached to their projects) | done, tested against each API's documented requests and answers (HTTP fakes, AWS SigV4 against the AWS test suite); not yet run against the live services |
-| Git dashboard (*Tools → Git*): GitHub, GitLab, Bitbucket Cloud, Azure DevOps in one page; personal accounts, several per person on any host, each with its commit identity | done, tested against each API's documented requests and answers (HTTP fakes); not yet run against the live services |
+| Git dashboard (*Tools → Git*): GitHub, GitLab, Bitbucket Cloud, Azure DevOps, Hub in one page; personal accounts, several per person on any host, each with its commit identity | done, tested against each API's documented requests and answers (HTTP fakes); Hub also run against a real one; the others not yet run against the live services |
 | Not started | atomic releases for project sites, notifications, mobile layout |
 
 ## Sign-in, single sign-on and audit log
@@ -575,7 +576,7 @@ The SSH page needs the gateway: `cd ssh-gateway && npm install`, then
 Then run the bridge inside any PHP project on this machine (Laravel with Larapilot gives it the most to work with):
 
 ```bash
-BRIDGE_TOKEN=local-bridge-token WORKSPACE_DIR=/path/to/a-laravel-app node /path/to/studio/bridge/bin/bridge.js
+BRIDGE_TOKEN=local-bridge-token WORKSPACE_DIR=/path/to/the-app node /path/to/studio/bridge/bin/bridge.js
 ```
 
 `.env` carries `STUDIO_WORKSPACE_DRIVER=local` and the matching bridge address and token. Create a

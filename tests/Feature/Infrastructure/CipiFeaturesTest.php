@@ -435,27 +435,28 @@ test('a certificate of one\'s own is installed and its key kept nowhere', functi
 test('Shield, the scanner, the Optimizer and the recovery send what their route takes', function () {
     $resource = shopOn(cipiSix());
     $this->actingAs(User::factory()->admin()->create());
-    Livewire::withoutLazyLoading();
+    // said for each: Livewire forgets it after a component, and takes no call on one that has not loaded yet
+    $card = fn (string $card) => Livewire::withoutLazyLoading()->test($card, ['resource' => $resource->uuid]);
 
-    Livewire::test(ShieldCard::class, ['resource' => $resource->uuid])->call('waf', 'block')->assertDispatched('cipi-job')->set('only', 'blocked');
+    $card(ShieldCard::class)->call('waf', 'block')->assertDispatched('cipi-job')->set('only', 'blocked');
     expect(cipiSent('PUT', '/apps/shop/shield'))->toBe(['rules' => ['waf' => ['mode' => 'block']]])
         ->and(cipiSent('GET', '/apps/shop/waf/events'))->toEqual(['limit' => '50', 'action' => 'blocked']);
 
-    Livewire::test(ScannerCard::class, ['resource' => $resource->uuid])->call('scan', 'deep')->assertDispatched('cipi-job')->call('mark', 'CSS-0001', 'false-positive');
+    $card(ScannerCard::class)->call('scan', 'deep')->assertDispatched('cipi-job')->call('mark', 'CSS-0001', 'false-positive');
     expect(cipiSent('POST', '/apps/shop/secscan/scan'))->toBe(['profile' => 'deep'])
         ->and(cipiSent('PUT', '/apps/shop/secscan/issues/CSS-0001'))->toBe(['status' => 'false-positive']);
 
-    Livewire::test(OptimizerCard::class, ['resource' => $resource->uuid])->call('back', 3)->assertDispatched('cipi-job');
+    $card(OptimizerCard::class)->call('back', 3)->assertDispatched('cipi-job');
     expect(cipiSent('POST', '/apps/shop/optimizer/rollback'))->toBe(['version' => 3]);
 
-    Livewire::test(RecoveryCard::class, ['resource' => $resource->uuid])
+    $card(RecoveryCard::class)
         ->assertDontSee('crm')
         ->call('recover')->assertHasErrors('ago')
         ->set('ago', '2h')->call('recover')->assertHasNoErrors()->assertDispatched('cipi-job')
         ->set('moment', '2026-12-20T10:30')->call('recover')->assertHasNoErrors();
     expect(cipiSent('POST', '/dbs/shop/pitr/recover'))->toBe(['to' => '2026-12-20 10:30']);
 
-    Livewire::test(RecoveryCard::class, ['resource' => $resource->uuid])->set('database', 'crm')->set('ago', '2h')->call('recover')->assertNotFound();
+    $card(RecoveryCard::class)->set('database', 'crm')->set('ago', '2h')->call('recover')->assertNotFound();
 });
 
 test('the health check is asked for now and its address changed', function () {

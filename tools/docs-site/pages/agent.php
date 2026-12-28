@@ -16,8 +16,8 @@ return [
 <div class="defs">
   <dl><dt>Subagents</dt><dd>Each subagent Claude starts is a card: what it was asked, its type, whether it is
     running, done, failed or stopped, its steps and time, the screenshots it took and its report. Those started
-    together sit side by side. <em>Details</em> opens each step. Larapilot's personas and the autopilot worker use
-    them.</dd></dl>
+    together sit side by side. <em>Details</em> opens each step. The personas and the autopilot worker of Larapilot
+    and Partitura use them.</dd></dl>
   <dl><dt>Studio's own</dt><dd>Every chat also gets <code>code-reviewer</code>, which reviews the diff, and, with the
     <a href="#work-browser">browser</a>, <code>browser-qa</code>, which checks a flow in the running app like a tester
     would (one per flow, in parallel). A short paragraph tells Claude about the preview and the sandbox it works in.
@@ -25,12 +25,12 @@ return [
   <dl><dt>Plan mode</dt><dd><em>Plan only</em> in <a href="/docs/chat/#work-settings">Model &amp; mode</a>: Claude reads and
     proposes, touches nothing. The plan comes as a card: <em>approve</em> it and the
     work starts in the mode you pick there, or say what to change and Claude plans again.</dd></dl>
-  <dl><dt>Skills and slash commands</dt><dd>Every <code>/larapilot-*</code> skill, the project's custom skills and
-    any other skill in the repository: type the command.</dd></dl>
+  <dl><dt>Skills and slash commands</dt><dd>Every <code>/larapilot-*</code> skill (<code>/mate-partitura-*</code> on
+    Symfony), the project's custom skills and any other skill in the repository: type the command.</dd></dl>
   <dl><dt>MCP servers</dt><dd>Those in the repository's <code>.mcp.json</code> are loaded, with secrets from the
-    workspace environment, Laravel Boost and Larapilot's own server included; plus the remote servers added in the
+    workspace environment, Laravel Boost and Larapilot's own server included, or Symfony AI Mate and Partitura's; plus the remote servers added in the
     project's settings (see <a href="/docs/project-settings/#setup-mcp">MCP servers</a>) and Studio's <code>browser</code>.</dd></dl>
-  <dl><dt>Hooks</dt><dd>Larapilot's workflow hooks and Claude Code hooks run as they would in an editor; their output
+  <dl><dt>Hooks</dt><dd>The workflow hooks of Larapilot and Partitura and Claude Code hooks run as they would in an editor; their output
     is kept out of the chat.</dd></dl>
   <dl><dt>What the project is</dt><dd>Claude and Codex are told the framework, the folder served and which file holds this copy's
     settings, and the reviewers look for what goes wrong there: an N+1 in Laravel, a missing voter in Symfony, a nonce in

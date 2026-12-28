@@ -194,8 +194,8 @@
                                 <flux:checkbox wire:model="reverb" :label="__('Reverb websockets')" :description="__('php artisan reverb:start on a loopback port, proxied under /app of the host. Needs laravel/reverb.')" />
                                 <flux:checkbox wire:model="pulse" :label="__('Pulse server metrics')" :description="__('php artisan pulse:check, so the Pulse dashboard shows CPU, memory and disk. Needs laravel/pulse.')" />
                             @elseif ($stack === \App\Enums\Framework::Symfony)
-                                <flux:checkbox wire:model="scheduler" :label="__('Scheduler')" :description="__('messenger:consume scheduler_default, always running, when the app has symfony/scheduler and a schedule in src/.')" />
-                                <flux:input wire:model="queues" :label="__('Messenger transports')" :description="__('One messenger:consume worker per transport of config/packages/messenger.yaml, comma separated. default is async.')" placeholder="async, mail" />
+                                <flux:checkbox wire:model="scheduler" :label="__('Scheduler')" :description="__('A messenger:consume worker for each schedule of the app (#[AsSchedule], symfony/scheduler; the first is scheduler_default). On by default; an app with no schedule has none.')" />
+                                <flux:input wire:model="queues" :label="__('Messenger transports')" :description="__('One messenger:consume worker per transport of config/packages/messenger.yaml, comma separated: default is the async one of Symfony\'s recipe. A transport the app does not have gets no worker.')" placeholder="async, mail" />
                             @elseif ($stack === \App\Enums\Framework::WordPress)
                                 <flux:checkbox wire:model="scheduler" :label="__('WP-Cron on time')" :description="__('wp cron event run --due-now every minute, from cron. Off, WordPress looks at each visit whether something is due.')" />
                             @endif
@@ -217,7 +217,7 @@
                         <flux:select wire:model="timezone" :label="__('Project timezone')" :description="match ($stack) {
                             \App\Enums\Framework::Laravel => __('APP_TIMEZONE in the .env of the site and of every preview, TZ in the workspaces where Claude and the terminal run. Laravel reads it when config/app.php has env(\'APP_TIMEZONE\'), as projects created by Studio do.'),
                             \App\Enums\Framework::WordPress => __('TZ in the workspaces, where Claude and the terminal run. The site\'s own is in WordPress, Settings → General.'),
-                            \App\Enums\Framework::Symfony => __('APP_TIMEZONE in the .env.local of the site and of every preview, for the code that reads it; TZ in the workspaces where Claude and the terminal run.'),
+                            \App\Enums\Framework::Symfony => __('PHP\'s date.timezone for the site, every preview and their workers, APP_TIMEZONE in their .env.local; TZ in the workspaces where Claude and the terminal run.'),
                             \App\Enums\Framework::Php => __('The timezone of the pages, and APP_TIMEZONE in the .env of the site and of every preview; TZ in the workspaces where Claude and the terminal run.'),
                         }">
                             @foreach ($timezones as $zone)
@@ -229,9 +229,9 @@
                     @if ($tab === 'access')
                         <div>
                             <flux:heading size="lg">{{ __('Who opens the hosts') }}</flux:heading>
-                            <flux:text class="mt-1">{{ __('Every address of the project (the site, :dashboard dashboard, every workspace preview) asks for a person logged in to Studio who is on the project, in any role, or an administrator, and the public address of the site (Server → Addresses): public, nobody signs in there; not public, the browser asks for a Studio email and password. An address list narrows every one of them, public or not: one IP or CIDR per line, and from anywhere else nobody gets in. HTTPS is automatic on every host, previews included.', ['dashboard' => $project->stack()->dashboardPath() ?? __('no')]) }}</flux:text>
+                            <flux:text class="mt-1">{{ __('Every address of the project (:addresses) asks for a person logged in to Studio who is on the project, in any role, or an administrator, and the public address of the site (Server → Addresses): public, nobody signs in there; not public, the browser asks for a Studio email and password. An address list narrows every one of them, public or not: one IP or CIDR per line, and from anywhere else nobody gets in. HTTPS is automatic on every host, previews included.', ['addresses' => $project->stack()->hasToolkit() ? __('the site, its :path dashboard, every workspace preview', ['path' => $project->stack()->dashboardPath()]) : __('the site, every workspace preview')]) }}</flux:text>
                             @if ($project->stack() === \App\Enums\Framework::Symfony)
-                                <flux:text class="text-sm">{{ __('Partitura is not served in prod. The site has its dashboard at /partitura only when the repository has a staging environment with Partitura enabled; create its first administrator in the Develop shell with php bin/console partitura:dashboard-user add <name> --role=admin.') }}</flux:text>
+                                <flux:text class="text-sm">{{ __('Partitura is not served in prod: the site has its dashboard at /partitura when the repository has a staging environment with Partitura on. Create its first administrator in the Terminal\'s Develop shell, with php bin/console partitura:dashboard-user add <name> --role=admin.') }}</flux:text>
                             @endif
                         </div>
                         <div class="grid gap-4 sm:grid-cols-2">
