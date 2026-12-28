@@ -13,6 +13,7 @@ return [
 <h3>New in 2.6</h3>
 <div class="defs">
   <dl><dt>Symfony, with Partitura</dt><dd>A project may be a Symfony app: Studio creates it or takes an existing one, recognises it from its files, and gives it what a Laravel project has, with <a href="https://partitura.web.ap.it/">Partitura</a>'s skills in the chat and its dashboard on the site. See <a href="/docs/projects/#setup-symfony">Symfony projects</a>.</dd></dl>
+  <dl><dt>Hub</dt><dd>A fifth git host, on a server of yours: <a href="https://hub.web.ap.it">Hub</a>. Projects live on it, deploy at every push and commit as you; <em>Tools → Git</em> and a project's <em>Repository</em> tab show its pipelines with what every step printed, branches, commits, webhooks and deploy tokens. See <a href="/docs/git/#git-hub">Hub in Tools → Git</a>.</dd></dl>
   <dl><dt>Local inference</dt><dd>Open models on the server itself, installed with Studio or from <em>Administration → Local inference</em>: an agent with no account anywhere, and nothing that leaves the machine. A list of coding models from a small VPS to a GPU server, each with the CPU, GPU and RAM it takes and how it would run on yours. See <a href="/docs/local-inference/">Local inference</a>.</dd></dl>
   <dl><dt>Local, directly</dt><dd>Not only for emergencies: with nothing connected the local model is simply your agent; with a provider connected it is one click away (<em>New → Conversation on the local model</em>, <em>Go local</em> under a chat), your default in <em>Settings → Accounts</em>, or the whole installation's with one switch.</dd></dl>
   <dl><dt>A model server elsewhere</dt><dd>The models on another machine: an address and a token in <em>Administration → Local inference</em>. A Studio on an ordinary VPS gets a GPU that way: the machine in the office, a rented server, a GPU by the hour. See <a href="/docs/local-inference/#local-remote">A model server elsewhere</a>.</dd></dl>
@@ -121,7 +122,7 @@ return [
 <div class="defs">
   <dl><dt>Settings → Accounts</dt><dd>Your Claude, Git and SSH keys in one page, three tabs. Add, check and remove
     your git accounts there, as many as you work with. See <a href="/docs/accounts/">Your accounts</a>.</dd></dl>
-  <dl><dt>Every git host, always</dt><dd>GitHub, GitLab, Bitbucket Cloud and Azure DevOps are all there for everyone,
+  <dl><dt>Every git host, always</dt><dd>GitHub, GitLab, Bitbucket Cloud, Azure DevOps and, from 2.6, Hub are all there for everyone,
     and a project may live on any of them. A workspace commits with your account on the host of its repository, with
     that account's name and email. See <a href="/docs/git-hosts/">The git hosts</a>.</dd></dl>
   <dl><dt>Service accounts</dt><dd>The team's own tokens, in <em>Administration → Connectors → Git hosting</em>,

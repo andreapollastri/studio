@@ -39,7 +39,7 @@ return [
 <?= shot('admin-project-new-repository', 'The New project form with Create it now selected: owner, repository name and private, under the git account', ['caption' => '<strong>Create it now.</strong> Pick where it goes, a name and whether it is private. Studio creates the empty repository on the git host with the account chosen; the server installs the latest Laravel, Laravel Boost and Larapilot, commits, pushes the deploy branch, then provisions the site as for any other project.']) ?>
 <p>Where a new repository can go depends on the host: the account or one of its organizations on GitHub, its
   namespace or a group on GitLab, a workspace or one of its projects on Bitbucket, a project of the organization on
-  Azure DevOps. The chosen account's token needs the right to create repositories there; the scopes are in
+  Azure DevOps, a project of the Hub on Hub. The chosen account's token needs the right to create repositories there; the scopes are in
   <a href="/docs/git-hosts/">The git hosts</a>. What lands in the new repository: <code>composer create-project
   laravel/laravel</code> at its current release; <code>laravel/boost</code> and <code>andreapollastri/larapilot</code>
   as dev dependencies, with <code>larapilot:install</code> and <code>boost:install</code> run (Boost is always there:

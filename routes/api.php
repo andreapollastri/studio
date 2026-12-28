@@ -7,7 +7,7 @@ use App\Http\Controllers\Api\TlsAskController;
 use App\Http\Controllers\SiteAuthController;
 use Illuminate\Support\Facades\Route;
 
-// The push webhook of the git provider (GitHub, GitLab, Bitbucket or Azure DevOps): the one
+// The push webhook of the git provider (GitHub, GitLab, Bitbucket, Azure DevOps or Hub): the one
 // endpoint here the outside world calls, with the project's secret.
 Route::post('git/webhook/{project:slug}', GitWebhookController::class)
     ->name('api.git.webhook');

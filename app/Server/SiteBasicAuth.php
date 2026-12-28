@@ -51,7 +51,7 @@ final class SiteBasicAuth
         $user = User::query()->where('email', $email)->first();
         $remembered = $user ? 'site-basic-ok|'.hash('sha256', $user->id.'|'.$password.'|'.$user->password) : null;
 
-        if ($user && $remembered && Cache::get($remembered) === $user->id) {
+        if ($user && Cache::get($remembered) === $user->id) {
             return $user;
         }
 

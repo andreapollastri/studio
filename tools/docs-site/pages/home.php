@@ -3,8 +3,8 @@
 $faq = [
     ['Is Studio free?', 'Yes. Studio is open source under the MIT license: install it on as many servers as you like. You pay for the server, and each person who chats brings their own Claude subscription or API key.'],
     ['Does the team share one Claude account?', 'No, and it must not. Every conversation drives the Claude Code signed in with that person’s own plan or key, inside that person’s workspace, billed to that person; a subscription is never shared between people. Running Claude Code for a team on your server is covered by Anthropic’s Commercial Terms, which the operator of the installation accepts. See <a href="/docs/accounts/#setup-claude-terms">Anthropic’s terms</a>. The same holds for Cursor: each person signs in with their own subscription, never shared (<a href="/docs/accounts/#setup-cursor-terms">Cursor’s terms</a>).'],
-    ['What do I need to install it?', 'A fresh Ubuntu 24.04 or 26.04 server (amd64 or arm64, 4 GB of memory or more), a domain with one wildcard record pointing at it, and an account on GitHub, GitLab, Bitbucket Cloud or Azure DevOps. One script asks six questions and installs the rest in about ten minutes.'],
-    ['Which git hosts does it work with?', 'All four, for everyone: GitHub, GitLab (gitlab.com or self-managed), Bitbucket Cloud and Azure DevOps. A project may live on any of them, and a workspace commits with your own account on the host of its repository.'],
+    ['What do I need to install it?', 'A fresh Ubuntu 24.04 or 26.04 server (amd64 or arm64, 4 GB of memory or more), a domain with one wildcard record pointing at it, and an account on GitHub, GitLab, Bitbucket Cloud, Azure DevOps or a Hub of your own. One script asks six questions and installs the rest in about ten minutes.'],
+    ['Which git hosts does it work with?', 'All five, for everyone: GitHub, GitLab (gitlab.com or self-managed), Bitbucket Cloud, Azure DevOps and <a href="https://hub.web.ap.it">Hub</a>, the git platform on a server of yours. A project may live on any of them, and a workspace commits with your own account on the host of its repository.'],
     ['Can someone use Cursor instead of Claude?', 'Yes. Each conversation chooses its agent in <em>Model &amp; mode</em>: Claude Code, with its permission cards, or Cursor’s CLI on the person’s own subscription, signed in with Cursor’s own <code>agent login</code>. The conversation keeps its messages when you switch. See <a href="/docs/accounts/#setup-cursor-terms">Cursor’s terms</a>.'],
     ['Does a client see the code?', 'No. A client follows the project site, the deploy branch as it runs today, with its Larapilot dashboard behind the same login, and only what the team shares with the project’s clients: no chat, no workspace, no repository.'],
     ['Laravel only, or Symfony too?', 'Both. A project is a Laravel app with <a href="https://larapilot.web.ap.it/">Larapilot</a> or a Symfony app with <a href="https://partitura.web.ap.it/">Partitura</a>: the agents read the PRD and the backlog through its skills, and the PM watches its dashboard on the project site. The server recognises the framework from the repository, and Studio installs the toolkit in the repositories it creates.'],
@@ -45,7 +45,7 @@ return [
     </div>
     <div class="agents">
       Each person with their own agent, on the git host of each project
-      <ul><li>Claude Code</li><li>Cursor</li><li>GitHub</li><li>GitLab</li><li>Bitbucket</li><li>Azure DevOps</li><li>Larapilot</li><li>Partitura</li></ul>
+      <ul><li>Claude Code</li><li>Cursor</li><li>GitHub</li><li>GitLab</li><li>Bitbucket</li><li>Azure DevOps</li><li>Hub</li><li>Larapilot</li><li>Partitura</li></ul>
     </div>
   </div>
 </section>
@@ -233,7 +233,7 @@ return [
     </div>
     <div class="grid-shots">
       <?php foreach ([
-          ['git', 'Git', 'Pull requests waiting for your review, issues, pipelines and releases, on all four hosts.', '/docs/git/'],
+          ['git', 'Git', 'Pull requests waiting for your review, issues, pipelines and releases, on all five hosts.', '/docs/git/'],
           ['database-data', 'Databases', 'MySQL, MariaDB, PostgreSQL, SQLite, Redis and Valkey: rows, structure, SQL, import and export.', '/docs/databases/'],
           ['ssh-files', 'SSH terminal', 'Real terminals in the browser, with the server’s files over SFTP and sessions that stay open.', '/docs/ssh/'],
           ['vault', 'Password manager', 'Encrypted on the server, shared on purpose: by project, by role, or with one person.', '/docs/passwords-and-drive/'],

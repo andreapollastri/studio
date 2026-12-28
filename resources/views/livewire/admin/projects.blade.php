@@ -122,11 +122,19 @@
                         @endforeach
                     </flux:select>
                     <flux:input wire:model="new_name" :label="__('Repository name')" :placeholder="Str::slug($name) ?: 'my-app'" />
-                    <flux:field class="self-end pb-2">
-                        <flux:checkbox wire:model="new_private" :label="__('Private')" />
-                    </flux:field>
+                    @if ($git?->hasPublicRepositories() ?? true)
+                        <flux:field class="self-end pb-2">
+                            <flux:checkbox wire:model="new_private" :label="__('Private')" />
+                        </flux:field>
+                    @endif
                 </div>
-                <flux:text class="text-xs">{{ __('The repository is created empty on :provider, then the server installs the latest :stack, turns on :toolkit\'s :provider integration, commits and pushes the deploy branch. The token of the account chosen needs the right to create repositories there.', ['provider' => $providerLabel, 'stack' => $newFramework->stack(), 'toolkit' => $newFramework->toolkit()]) }}</flux:text>
+                <flux:text class="text-xs">
+                    @if ($git?->hasToolkitIntegration() ?? true)
+                        {{ __('The repository is created empty on :provider, then the server installs the latest :stack, turns on :toolkit\'s :provider integration, commits and pushes the deploy branch. The token of the account chosen needs the right to create repositories there.', ['provider' => $providerLabel, 'stack' => $newFramework->stack(), 'toolkit' => $newFramework->toolkit()]) }}
+                    @else
+                        {{ __('The repository is created empty on :provider, then the server installs the latest :stack, commits and pushes the deploy branch. The projects listed are the ones the account chosen owns or maintains.', ['provider' => $providerLabel, 'stack' => $newFramework->stack()]) }}
+                    @endif
+                </flux:text>
             @endif
             <div class="grid gap-4 sm:grid-cols-3">
                 <flux:input wire:model="default_branch" :label="__('Deploy branch')" />

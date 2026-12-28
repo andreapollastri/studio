@@ -63,11 +63,12 @@ return [
     [
         'title' => 'Step 4 — Your git host',
         'label' => 'Connect your git host',
-        'text' => 'GitHub, GitLab, Bitbucket Cloud or Azure DevOps: the host of your first token, checked with it. The other three stay available to everyone.',
+        'text' => 'GitHub, GitLab, Bitbucket Cloud, Azure DevOps or a Hub of your own: the host of your first token, checked with it. The other four stay available to everyone.',
         'where' => '',
         'script' => [
             $say('4/6 · The git provider', 200),
             $note('  1) GitHub      2) GitLab (gitlab.com or self-managed)      3) Bitbucket Cloud      4) Azure DevOps'),
+            $note('  5) Hub, your own git platform (https://hub.web.ap.it)'),
             ['ask' => 'Provider [1]:', 'a' => '1'],
             $say('5/6 · Your GitHub token', 400),
             $note('Create a fine-grained personal access token:'),

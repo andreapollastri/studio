@@ -624,9 +624,10 @@ class Console extends Component
             return ['options' => $field->options, 'error' => null];
         }
 
+        $list = $field->options;
         $account = $this->currentAccount();
 
-        if ($field->options === null || $account === null) {
+        if ($list === null || $account === null) {
             return ['options' => [], 'error' => null];
         }
 
@@ -634,7 +635,7 @@ class Console extends Component
             $sealed = Cache::remember(
                 $account->cacheKey('options', $this->section()->key, (string) $this->formAction, $field->name, (string) json_encode($this->context())),
                 self::FRESH * 5,
-                fn () => encrypt(($field->options)($account->client(), $this->context())),
+                fn () => encrypt($list($account->client(), $this->context())),
             );
             $options = decrypt($sealed);
 

@@ -31,9 +31,9 @@ function deliver(Project $project, array $payload, array $headers, ?string $body
     return test()->call('POST', route('api.git.webhook', $project), [], [], [], test()->transformHeadersToServerVars([...$headers, 'Content-Type' => 'application/json']), $body);
 }
 
-test('the installation has exactly the forges Larapilot integrates with', function () {
-    expect(array_keys(GitProvider::PROVIDERS))->toBe(['github', 'gitlab', 'bitbucket', 'azure'])
-        ->and(GitProvider::labels())->toBe(['github' => 'GitHub', 'gitlab' => 'GitLab', 'bitbucket' => 'Bitbucket', 'azure' => 'Azure DevOps'])
+test('the hosts are the four Larapilot integrates with, and Hub', function () {
+    expect(array_keys(GitProvider::PROVIDERS))->toBe(['github', 'gitlab', 'bitbucket', 'azure', 'hub'])
+        ->and(GitProvider::labels())->toBe(['github' => 'GitHub', 'gitlab' => 'GitLab', 'bitbucket' => 'Bitbucket', 'azure' => 'Azure DevOps', 'hub' => 'Hub'])
         ->and(useProvider('github'))->toBeInstanceOf(GitHub::class)
         ->and(useProvider('gitlab')->baseUrl())->toBe('https://gitlab.com')
         ->and(useProvider('gitlab', 'https://git.acme.test/')->baseUrl())->toBe('https://git.acme.test')
@@ -60,6 +60,13 @@ test('each provider recognises its own repository addresses and nothing else', f
     ['azure', 'https://dev.azure.com/acme', 'https://acme@dev.azure.com/acme/Web%20Shop/_git/shop', 'acme/Web Shop/shop'],
     ['azure', 'https://dev.azure.com/acme', 'https://acme.visualstudio.com/DefaultCollection/Web/_git/shop', 'acme/Web/shop'],
     ['azure', 'https://dev.azure.com/acme', 'https://dev.azure.com/other/Web/_git/shop', null],
+    ['hub', 'https://hub.acme.test', 'https://hub.acme.test/git/acme-shop/shop-api.git', 'acme-shop/shop-api'],
+    ['hub', 'https://hub.acme.test', 'https://maria@HUB.acme.test/git/acme-shop/shop-api.git', 'acme-shop/shop-api'],
+    ['hub', 'https://tools.acme.test/hub', 'https://tools.acme.test/hub/git/acme-shop/shop-api.git', 'acme-shop/shop-api'],
+    // the page of a repository is not where git finds it
+    ['hub', 'https://hub.acme.test', 'https://hub.acme.test/projects/acme-shop/shop-api', null],
+    ['hub', 'https://hub.acme.test', 'https://hub.acme.test/git/acme-shop/shop-api', null],
+    ['hub', 'https://hub.acme.test', 'https://hub.other.test/git/acme-shop/shop-api.git', null],
 ]);
 
 test('GitLab: an account on a self-managed instance gives git and the agent that instance, whatever the installation\'s host', function () {
@@ -298,4 +305,103 @@ test('site provisioning hands the helper the git user name and the host of the r
 
     unset($_ENV['FAKE_STUDIO_ADMIN_LOG'], $_SERVER['FAKE_STUDIO_ADMIN_LOG']);
     @unlink($log);
+});
+
+test('Hub: an account gives git, the agent and its scripts the Hub it is on', function () {
+    useProvider('github');
+    $user = User::factory()->withGit('hub_pat_x', 'hub', 'hub.acme.test', ['login' => 'maria@acme.test', 'credentials' => ['url' => 'https://hub.acme.test']])->create();
+    $git = new GitAccount($user->gitAccounts()->sole());
+
+    expect($git->provider()->baseUrl())->toBe('https://hub.acme.test')
+        ->and($git->provider()->cli())->toBeNull()
+        ->and($git->workspaceInput())->toMatchArray([
+            'git_token' => 'hub_pat_x',
+            'git_username' => 'studio',
+            'git_env' => ['HUB_TOKEN' => 'hub_pat_x', 'HUB_URL' => 'https://hub.acme.test'],
+        ]);
+
+    // no public Hub to fall back on, and an address of nobody's is on no host
+    expect(fn () => GitProvider::make('hub')->whoAmI('hub_pat_x'))->toThrow(RuntimeException::class, 'say where yours is')
+        ->and(Project::factory()->make(['repo_url' => 'https://hub.other.test/git/acme/shop.git'])->gitProvider())->toBeNull();
+
+    // the helper takes out of a workspace what another host put in
+    $script = (string) file_get_contents(base_path('installer/studio-admin'));
+    preg_match('/^GIT_AGENT_VARS=\((.*)\)$/m', $script, $match);
+    expect(explode(' ', $match[1]))->toBe(GitProvider::AGENT_VARIABLES);
+});
+
+test('Hub: a new repository goes to a project the person manages, and is private without being asked', function () {
+    Queue::fake();
+    $admin = User::factory()->admin()->withGit('hub_pat_admin_0000000000', 'hub', 'hub.acme.test', ['login' => 'andrea@acme.test', 'credentials' => ['url' => 'https://hub.acme.test']])->create(['handle' => 'andrea']);
+
+    Http::fake([
+        'https://hub.acme.test/api/v1/projects' => Http::response(['data' => [
+            ['slug' => 'acme-shop', 'name' => 'Acme Shop', 'role' => 'maintainer', 'can' => ['write' => true, 'manage' => true]],
+            ['slug' => 'intranet', 'name' => 'Intranet', 'role' => 'developer', 'can' => ['write' => true, 'manage' => false]],
+        ]]),
+        'https://hub.acme.test/api/v1/projects/acme-shop/repositories' => Http::sequence()
+            ->push(['message' => 'The name has already been taken.', 'errors' => ['name' => ['A repository of this project already has this name.']]], 422)
+            ->push(['data' => ['full_name' => 'acme-shop/shop-next', 'clone_url' => 'https://hub.acme.test/git/acme-shop/shop-next.git', 'html_url' => 'https://hub.acme.test/projects/acme-shop/shop-next', 'default_branch' => 'main']], 201),
+    ]);
+
+    $form = Livewire::actingAs($admin->fresh())
+        ->test(Projects::class)
+        ->call('create')
+        ->assertSet('owners', [['value' => 'acme-shop', 'label' => 'Acme Shop']])
+        ->set('source', 'new')
+        ->assertDontSee('new_private')
+        ->assertDontSee('integration, commits and pushes')
+        ->set('name', 'Shop Next')
+        ->call('save')
+        ->assertHasErrors(['new_owner'])
+        ->set('new_owner', 'acme-shop')
+        ->call('save')
+        ->assertHasErrors(['new_name'])
+        ->assertSee('A repository of this project already has this name.');
+
+    $form->call('save')->assertHasNoErrors();
+
+    $project = Project::query()->where('name', 'Shop Next')->firstOrFail();
+    expect($project->repo_url)->toBe('https://hub.acme.test/git/acme-shop/shop-next.git')
+        ->and($project->settings['repository'])->toBe('https://hub.acme.test/projects/acme-shop/shop-next')
+        ->and($project->repositoryPath())->toBe('acme-shop/shop-next');
+
+    Http::assertSent(fn (Request $request) => $request->method() === 'POST' && $request['name'] === 'shop-next' && $request['readme'] === false
+        && $request->hasHeader('Authorization', 'Bearer hub_pat_admin_0000000000'));
+});
+
+test('Hub: the webhook hears of the branch alone, and one left behind at the same address gives way', function () {
+    Http::fake([
+        'https://hub.acme.test/api/v1/repositories/acme-shop/shop-api/webhooks/7' => Http::response(null, 204),
+        'https://hub.acme.test/api/v1/repositories/acme-shop/shop-api/webhooks' => fn (Request $request) => $request->method() === 'GET'
+            ? Http::response(['data' => [['id' => 7, 'url' => 'https://studio.test/api/git/webhook/shop'], ['id' => 8, 'url' => 'https://ci.acme.test/hook']]])
+            : Http::response(['data' => ['id' => 9]], 201),
+    ]);
+
+    expect(useProvider('hub', 'https://hub.acme.test')->createPushWebhook('hub_pat_x', 'acme-shop/shop-api', 'https://studio.test/api/git/webhook/shop', str_repeat('s', 40), 'develop'))->toBe('9');
+
+    Http::assertSent(fn (Request $request) => $request->method() === 'POST' && $request->data() === ['url' => 'https://studio.test/api/git/webhook/shop', 'secret' => str_repeat('s', 40), 'branch' => 'develop']);
+    Http::assertSent(fn (Request $request) => $request->method() === 'DELETE' && str_ends_with($request->url(), '/webhooks/7'));
+    Http::assertNotSent(fn (Request $request) => str_ends_with($request->url(), '/webhooks/8'));
+});
+
+test('Hub: a signed push to the branch deploys; a deleted branch, another branch and a wrong signature do not', function () {
+    Queue::fake();
+    useProvider('hub', 'https://hub.acme.test');
+    $admin = User::factory()->admin()->withGit('hub_pat_x', 'hub', 'hub.acme.test', ['credentials' => ['url' => 'https://hub.acme.test']])->create();
+    $project = Project::factory()->create(['slug' => 'shop', 'repo_url' => 'https://hub.acme.test/git/acme-shop/shop-api.git', 'default_branch' => 'develop', 'webhook_secret' => 'hook-secret', 'site_status' => SiteStatus::Ready, 'git_account_id' => $admin->gitAccounts()->sole()->id]);
+    $signed = function (array $payload, string $secret = 'hook-secret', string $event = 'push') use ($project) {
+        $body = json_encode($payload);
+
+        return deliver($project, $payload, ['X-Hub-Event' => $event, 'X-Hub-Signature-256' => 'sha256='.hash_hmac('sha256', $body, $secret)], $body);
+    };
+
+    $signed(['zen' => 'It works.', 'hook_id' => 9], event: 'ping')->assertJson(['pong' => true]);
+    $signed(['ref' => 'refs/heads/develop', 'deleted' => false])->assertStatus(202);
+    $signed(['ref' => 'refs/heads/develop', 'deleted' => true])->assertJson(['ignored' => true]);
+    $signed(['ref' => 'refs/heads/main', 'deleted' => false])->assertJson(['ignored' => true]);
+    $signed(['ref' => 'refs/tags/develop', 'deleted' => false])->assertJson(['ignored' => true]);
+    $signed(['ref' => 'refs/heads/develop'], 'wrong')->assertForbidden();
+
+    Queue::assertPushed(DeployProjectSite::class, 1);
 });

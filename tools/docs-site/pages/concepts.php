@@ -56,7 +56,7 @@ return [
     <tbody>
       <tr><td><strong>Browser</strong></td><td>Studio's interface: Home, the projects with their tabs, the chat, and next to it the preview, the changes and the history, a terminal and an editor; the tools; the administration</td><td>Nothing but the session cookie</td></tr>
       <tr><td><strong>The server</strong></td><td>Caddy, Studio (Laravel 13 + Reverb), PHP-FPM pools, MariaDB and PostgreSQL, redis; one Linux user per person for their workspaces, one per project for its site; a bridge service per workspace</td><td>Accounts, projects, transcripts, permission decisions, encrypted tokens; the clones, the databases, each person's Claude login in their home</td></tr>
-      <tr><td><strong>Outside</strong></td><td>The git hosts: GitHub, GitLab, Bitbucket Cloud and Azure DevOps (repositories, pull requests, the push webhook); Anthropic (Claude Code with each person's subscription or key); the clouds and services of the <a href="/docs/connectors/">connectors</a></td><td>Code, the tokens each person created, the servers</td></tr>
+      <tr><td><strong>Outside</strong></td><td>The git hosts: GitHub, GitLab, Bitbucket Cloud, Azure DevOps and Hub (repositories, pull requests, the push webhook); Anthropic (Claude Code with each person's subscription or key); the clouds and services of the <a href="/docs/connectors/">connectors</a></td><td>Code, the tokens each person created, the servers</td></tr>
     </tbody>
   </table>
 </div>
