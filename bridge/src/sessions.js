@@ -30,7 +30,7 @@ export class SessionManager {
     const session = this.#sessions.get(key);
     if (!session) return false;
     this.#sessions.delete(key);
-    await session.close();
+    await session.forget();
     return true;
   }
 

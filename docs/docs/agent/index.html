@@ -39,7 +39,7 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="header-in">
-    <a class="brand" href="/" aria-label="Studio — home"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" class="logo-bg"/><g class="logo-fg"><circle cx="10.5" cy="17.5" r="5.5"/><circle cx="17" cy="13" r="7"/><circle cx="23.5" cy="17.5" r="5"/><rect x="5" y="18.5" width="23.5" height="6.5" rx="3.25"/></g><g class="logo-bg"><circle cx="17" cy="9.2" r="1.1"/><rect x="16.4" y="10" width="1.2" height="2.2" rx=".6"/><rect x="9.9" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="22.3" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="11.8" y="12" width="10.4" height="9.2" rx="2.4"/></g><g class="logo-fg"><circle cx="14.9" cy="15.6" r="1.25"/><circle cx="19.1" cy="15.6" r="1.25"/><rect x="14.6" y="18.4" width="4.8" height="1.15" rx=".575"/></g></svg><span>Studio</span><span class="ver">v2.6.0</span></a>
+    <a class="brand" href="/" aria-label="Studio — home"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" class="logo-bg"/><g class="logo-fg"><circle cx="10.5" cy="17.5" r="5.5"/><circle cx="17" cy="13" r="7"/><circle cx="23.5" cy="17.5" r="5"/><rect x="5" y="18.5" width="23.5" height="6.5" rx="3.25"/></g><g class="logo-bg"><circle cx="17" cy="9.2" r="1.1"/><rect x="16.4" y="10" width="1.2" height="2.2" rx=".6"/><rect x="9.9" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="22.3" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="11.8" y="12" width="10.4" height="9.2" rx="2.4"/></g><g class="logo-fg"><circle cx="14.9" cy="15.6" r="1.25"/><circle cx="19.1" cy="15.6" r="1.25"/><rect x="14.6" y="18.4" width="4.8" height="1.15" rx=".575"/></g></svg><span>Studio</span><span class="ver">v2.7.0</span></a>
     <nav class="main-nav" aria-label="Main">
       <a href="/docs/" aria-current="page">Docs</a><a href="/docs/quickstart/">Quickstart</a><a href="/docs/how-it-works/">How it works</a><a href="/docs/connectors/">Infrastructure</a><a href="/docs/whats-new/">What’s new</a>    </nav>
     <div class="header-actions">
@@ -75,23 +75,27 @@
 <figure class="shot"><div class="frame"><div class="frame-bar" aria-hidden="true"><i></i><i></i><i></i><span>studio.dev.agency.test/p/shop-acme</span></div><a href="/img/shots/chat-plan.webp?v=3b82bd7d34" data-zoom aria-label="Open the full screenshot: A Plan only conversation: two subagent cards side by side, one on the backlog and one on the open branches, then Claude&#039;s answer as a table"><img src="/img/shots/chat-plan.webp?v=3b82bd7d34" srcset="/img/shots/chat-plan-1080.webp?v=703a6b9c5c 1080w, /img/shots/chat-plan.webp?v=3b82bd7d34 2880w" sizes="(max-width: 980px) 100vw, 780px" width="2880" height="1920" alt="A Plan only conversation: two subagent cards side by side, one on the backlog and one on the open branches, then Claude&#039;s answer as a table" loading="lazy" decoding="async"></a></div><figcaption><strong>Plan only, with subagents.</strong> "What is still missing for release 1.4?" Claude starts two subagents at once, one on the backlog and one on the open branches and pull requests: two cards side by side, each with its status, steps, time and report. The answer is a plan; nothing was changed.</figcaption></figure><div class="defs">
   <dl><dt>Subagents</dt><dd>Each subagent Claude starts is a card: what it was asked, its type, whether it is
     running, done, failed or stopped, its steps and time, the screenshots it took and its report. Those started
-    together sit side by side. <em>Details</em> opens each step. The personas and the autopilot worker of Larapilot
-    and Partitura use them.</dd></dl>
+    together sit side by side. <em>Details</em> opens each step. Larapilot's personas and the autopilot worker use
+    them.</dd></dl>
   <dl><dt>Studio's own</dt><dd>Every chat also gets <code>code-reviewer</code>, which reviews the diff, and, with the
     <a href="#work-browser">browser</a>, <code>browser-qa</code>, which checks a flow in the running app like a tester
     would (one per flow, in parallel). A short paragraph tells Claude about the preview and the sandbox it works in.
     The repository's own <code>.claude/agents</code> still apply.</dd></dl>
   <dl><dt>Plan mode</dt><dd><em>Plan only</em> in <a href="/docs/chat/#work-settings">Model &amp; mode</a>: Claude reads and
-    proposes, touches nothing. Switch to another mode when the plan looks right.</dd></dl>
-  <dl><dt>Skills and slash commands</dt><dd>Every <code>/larapilot-*</code> skill (<code>/mate-partitura-*</code> on Symfony),
-    the project's custom skills and any other skill in the repository: type the command.</dd></dl>
+    proposes, touches nothing. The plan comes as a card: <em>approve</em> it and the
+    work starts in the mode you pick there, or say what to change and Claude plans again.</dd></dl>
+  <dl><dt>Skills and slash commands</dt><dd>Every <code>/larapilot-*</code> skill, the project's custom skills and
+    any other skill in the repository: type the command.</dd></dl>
   <dl><dt>MCP servers</dt><dd>Those in the repository's <code>.mcp.json</code> are loaded, with secrets from the
-    workspace environment, Laravel Boost and Larapilot's own server included, or Symfony AI Mate and Partitura's; plus the remote servers added in the
+    workspace environment, Laravel Boost and Larapilot's own server included; plus the remote servers added in the
     project's settings (see <a href="/docs/project-settings/#setup-mcp">MCP servers</a>) and Studio's <code>browser</code>.</dd></dl>
-  <dl><dt>Hooks</dt><dd>The workflow hooks of Larapilot and Partitura and Claude Code hooks run as they would in an editor; their output
+  <dl><dt>Hooks</dt><dd>Larapilot's workflow hooks and Claude Code hooks run as they would in an editor; their output
     is kept out of the chat.</dd></dl>
-  <dl><dt>Not available</dt><dd>What needs a screen: images pasted into the prompt, the interactive command palette,
-    voice. Interrupt replaces Escape.</dd></dl>
+  <dl><dt>What the project is</dt><dd>Claude and Codex are told the framework, the folder served and which file holds this copy's
+    settings, and the reviewers look for what goes wrong there: an N+1 in Laravel, a missing voter in Symfony, a nonce in
+    WordPress. Your <code>CLAUDE.md</code> and <code>AGENTS.md</code> still say the rest.</dd></dl>
+  <dl><dt>Not available</dt><dd>What needs a terminal's screen: the interactive command palette (<code>/config</code>,
+    <code>/login</code>), voice.</dd></dl>
 </div>
 <h2 id="work-browser">The agent's browser<a class="anchor" href="#work-browser" aria-label="Link to this section">#</a></h2>
 <p>Claude can look at what it builds. Every chat gets a headless Chromium on the server, signed in to the preview it works on as you.</p>

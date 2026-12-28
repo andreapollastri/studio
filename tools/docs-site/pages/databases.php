@@ -16,7 +16,8 @@ return [
 <ol>
   <li><strong>A connection.</strong> <em>New connection</em>: the engine, host and port, user and password (stored
     encrypted, never shown again), the database, TLS. Or <strong>paste a link</strong> as TablePlus writes it, or the
-    <code>DB_</code> / <code>REDIS_</code> lines of a Laravel <code>.env</code>, and <em>Fill in</em>.</li>
+    <code>DB_</code> / <code>REDIS_</code> lines of a Laravel <code>.env</code>, Symfony's <code>DATABASE_URL</code>, a
+    <code>wp-config.php</code>, and <em>Fill in</em>.</li>
   <li><strong>Through SSH.</strong> <em>Through an SSH tunnel</em> picks one of the SSH page's connections (or the
     one a <code>+ssh</code> link brings, created when you save); the host is the database's address as that machine
     sees it, usually <code>127.0.0.1</code>. <em>Test</em> shows a new host's key to accept first.</li>

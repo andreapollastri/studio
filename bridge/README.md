@@ -28,7 +28,7 @@ Zero dependencies, Node 20+.
 ## Run
 
 ```bash
-BRIDGE_TOKEN=secret WORKSPACE_DIR=/path/to/laravel-project node bin/bridge.js
+BRIDGE_TOKEN=secret WORKSPACE_DIR=/path/to/project node bin/bridge.js
 # optional: CLAUDE_BIN, CODEX_BIN, BRIDGE_PORT (4455), BRIDGE_IDLE_TTL (600s), BRIDGE_FLUSH_MS (100),
 # BRIDGE_BROWSER_MCP (playwright-mcp), BRIDGE_BROWSER_EXECUTABLE, BRIDGE_BROWSER_NO_SANDBOX, BRIDGE_SANDBOX_ROOT
 ```
@@ -42,10 +42,17 @@ Studio in advance.
 | --- | --- | --- | --- |
 | GET | `/health` | | version, uptime (open) |
 | GET | `/info` | | version, workspace, sessions |
-| POST | `/conversations/{key}/turns` | `{text, agent?, session_id?, permission_mode?, model?, callback: {url, token}}`; with `agent: codex` also `codex_dir`, `api_key?`; with `agent: local` also `inference: {url, context_window}` and a `model` | 202, session snapshot; 409 while a turn runs |
+| POST | `/conversations/{key}/turns` | `{text, agent?, session_id?, permission_mode?, model?, stack?, attachments?, callback: {url, token}}` (`stack`: `{framework, public_dir, env_file}`, what the project is made with, for the agent's context); with `agent: codex` also `codex_dir`, `api_key?`; with `agent: local` also `inference: {url, context_window}` and a `model` | 202, session snapshot; 409 while a turn runs |
 | POST | `/conversations/{key}/warm` | the turn's settings, without `text` | starts the CLI for the next turn (`warmed`), reused when nothing changed; ends after `BRIDGE_IDLE_TTL` unused |
 | POST | `/conversations/{key}/permissions/{request_id}` | `{behavior: allow\|deny, message?, answers?, rules?}` | snapshot; `rules` ("Always allow") apply to the session at once |
-| POST | `/conversations/{key}/interrupt` | | snapshot |
+| POST | `/conversations/{key}/interrupt` | | snapshot; Claude Code is asked to stop and keeps its session, the others end with their process |
+| POST | `/conversations/{key}/steer` | `{text, uuid, attachments?}` | 202; one more message for the turn that is running, read at its next step (Claude Code) |
+| POST | `/conversations/{key}/mode` | `{permission_mode}` | another mode from now on, without a new process |
+| PUT | `/conversations/{key}/attachments?name=` | the file | 201; kept outside the repository, under a name of its own, until the conversation is forgotten |
+| GET | `/conversations/{key}/context` | | what fills the model's context |
+| POST | `/conversations/{key}/rewind` | `{uuid, dry_run?}` | the files as they were before that message |
+| POST | `/conversations/{key}/tasks/{id}/stop` | | stops one background task |
+| GET | `/files/search?q=` | | the files whose name matches |
 | GET | `/conversations[/{key}]` | | snapshots |
 | GET | `/skills` | | `{skills: [{name, description, source}]}` |
 | GET | `/git` | | `{branch, status[], stat, diff}` |

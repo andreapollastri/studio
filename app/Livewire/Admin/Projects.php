@@ -9,6 +9,7 @@ use App\Git\GitAccount;
 use App\Jobs\DeployProjectSite;
 use App\Jobs\DestroyProjectSite;
 use App\Jobs\ProvisionProjectSite;
+use App\Livewire\Projects\ChoosesFramework;
 use App\Livewire\Projects\Settings;
 use App\Models\ConnectorAccount;
 use App\Models\Project;
@@ -28,15 +29,16 @@ use RuntimeException;
 
 /**
  * Every project of the installation, for the administrators: create one (from a
- * repository on any git host, or a new repository with Laravel, Boost and
- * Larapilot in it, or Symfony, AI Mate and Partitura), deploy its site, delete
- * it. Its settings, members and roles are on the project's own Settings page.
+ * repository on any git host, or a new repository with Laravel, Symfony, WordPress
+ * or a small PHP app in it), deploy its site, delete it. Its settings, members and roles
+ * are on the project's own Settings page.
  */
 #[Layout('layouts::app')]
 #[Title('Projects · Administration')]
 class Projects extends Component
 {
     use AuthorizesRequests;
+    use ChoosesFramework;
 
     public string $name = '';
 
@@ -58,11 +60,8 @@ class Projects extends Component
      */
     public string $git_account = '';
 
-    /** "existing" points at a repository; "new" creates one on the git host with the framework chosen and its toolkit in it. */
+    /** "existing" points at a repository; "new" creates one on the git host with a new app of the chosen kind in it. */
     public string $source = 'existing';
-
-    /** What a new repository is filled with: laravel (with Larapilot) or symfony (with Partitura). An existing one is recognised by the server. */
-    public string $framework = 'laravel';
 
     public string $new_owner = '';
 
@@ -94,6 +93,7 @@ class Projects extends Component
     public function create(): void
     {
         $this->resetForm();
+        $this->framework = Framework::Laravel->value;
 
         // a service account first, else the administrator's oldest
         $this->git_account = (string) $this->gitAccounts()->first()?->uuid;
@@ -101,6 +101,14 @@ class Projects extends Component
         $this->loadOwners();
 
         Flux::modal('project-form')->show();
+    }
+
+    /** A new repository starts from something: Laravel until another is chosen. An existing one speaks for itself. */
+    public function updatedSource(): void
+    {
+        $this->framework = $this->source === 'new' ? Framework::Laravel->value : '';
+        $this->public_dir = '';
+        $this->resetValidation(['framework', 'public_dir']);
     }
 
     public function updatedGitAccount(): void
@@ -166,24 +174,25 @@ class Projects extends Component
 
         $account = $this->selectedAccount();
         $git = $account?->provider();
+        $this->tidyPublicDir();
 
         $validated = $this->validate([
             'git_account' => ['required', Rule::in($this->gitAccounts()->pluck('uuid')->all())],
             'name' => ['required', 'string', 'max:120'],
             'repo_url' => [Rule::requiredIf(! $creatingRepository), 'nullable', 'string', 'max:255', function (string $attribute, mixed $value, \Closure $fail) use ($git, $account): void {
-                if (is_string($value) && $value !== '' && ($account === null || $git->repositoryPath($value) === null || ! $account->account->matchesRemote($value))) {
+                if (is_string($value) && $value !== '' && ($account === null || $git?->repositoryPath($value) === null || ! $account->account->matchesRemote($value))) {
                     $fail(__('Use the HTTPS address of a repository on :host, the host of the account chosen, like :example', ['host' => $account?->host() ?? __('its host'), 'example' => $git?->repositoryExample() ?? 'https://github.com/acme/shop.git']));
                 }
             }],
             'new_owner' => [Rule::requiredIf($creatingRepository && $git !== null && ! $git->hasPersonalNamespace()), 'nullable', 'string', 'max:200', Rule::in(['', ...array_column($this->owners, 'value')])],
             'new_name' => [Rule::requiredIf($creatingRepository), 'nullable', 'string', 'max:100', 'regex:/^[A-Za-z0-9_.-]+$/'],
             'default_branch' => ['required', 'string', 'max:200', 'regex:#^[A-Za-z0-9][A-Za-z0-9._/-]*$#', 'not_regex:#(\.\.|\.lock$)#'],
-            'framework' => [Rule::requiredIf($creatingRepository), Rule::enum(Framework::class)],
             'php_version' => ['required', Rule::in((array) config('studio.php_versions'))],
-            'db_engine' => ['required', Rule::in(['mariadb', 'pgsql'])],
+            ...$this->frameworkRules(mayDetect: ! $creatingRepository),
             'roles' => ['array'],
             'roles.*' => ['nullable', Rule::in(['', ...array_map(fn (UserRole $r) => $r->value, UserRole::projectRoles())])],
         ], [
+            ...$this->frameworkMessages(),
             'git_account.required' => __('Add a git account on the repository\'s host first: a service account in Administration → Connectors, or yours in Settings → Accounts.'),
             'git_account.in' => __('Add a git account on the repository\'s host first: a service account in Administration → Connectors, or yours in Settings → Accounts.'),
             'new_owner.required' => __('Choose where the repository goes: :what.', ['what' => Str::lower((string) $git?->ownerLabel())]),
@@ -194,11 +203,14 @@ class Projects extends Component
         $attributes = [
             ...Arr::only($validated, ['name', 'repo_url', 'default_branch', 'php_version', 'db_engine']),
             'slug' => $key,
+            'framework' => Framework::tryFrom($this->framework),
+            // a new app has its folder where its kind has it
+            'public_dir' => $creatingRepository ? null : ($this->public_dir ?: null),
             'git_account_id' => $account?->account->id,
         ];
         $settings = null;
 
-        if ($creatingRepository && $account) {
+        if ($creatingRepository && $account && $git) {
             try {
                 $repo = $git->createRepository($account->token(), $this->new_owner ?: null, $this->new_name, $this->new_private);
             } catch (RuntimeException $e) {
@@ -208,7 +220,6 @@ class Projects extends Component
             }
 
             $attributes['repo_url'] = $repo['clone_url'];
-            $attributes['framework'] = Framework::from($this->framework);
             $settings = ['bootstrap' => true, 'repository' => $repo['html_url']];
         }
 
@@ -227,7 +238,7 @@ class Projects extends Component
 
         Flux::modal('project-form')->close();
         Flux::toast(variant: 'success', text: $creatingRepository
-            ? __('Project :key created. :stack are being installed and pushed; the site follows.', ['key' => $project->slug, 'stack' => $project->framework->stack()])
+            ? __('Project :key created. Its repository is being filled and pushed (:starter); the site follows.', ['key' => $project->slug, 'starter' => $project->stack()->starterName()])
             : __('Project :key created. The site is being set up.', ['key' => $project->slug]));
 
         $this->resetForm();
@@ -278,7 +289,7 @@ class Projects extends Component
 
     private function resetForm(): void
     {
-        $this->reset(['name', 'repo_url', 'default_branch', 'db_engine', 'roles', 'source', 'new_owner', 'new_name', 'new_private', 'framework', 'git_account', 'owners']);
+        $this->reset(['name', 'repo_url', 'default_branch', 'db_engine', 'framework', 'public_dir', 'roles', 'source', 'new_owner', 'new_name', 'new_private', 'git_account', 'owners']);
         $this->php_version = self::defaultPhp();
         $this->resetValidation();
     }
@@ -292,9 +303,9 @@ class Projects extends Component
                 ->when(trim($this->search) !== '', fn ($q) => $q->where(fn ($q) => $q->where('name', 'like', '%'.trim($this->search).'%')->orWhere('slug', 'like', '%'.trim($this->search).'%')->orWhere('repo_url', 'like', '%'.trim($this->search).'%')))
                 ->orderBy('name')->get(),
             'people' => User::query()->where('role', '!=', UserRole::Admin->value)->orderBy('name')->get(),
+            'frameworks' => Framework::cases(),
             'domain' => config('studio.domain'),
             'phpVersions' => (array) config('studio.php_versions'),
-            'newFramework' => Framework::tryFrom($this->framework) ?? Framework::Laravel,
             'gitAccounts' => $this->gitAccounts(),
             'git' => $git,
             'providerLabel' => $git?->label() ?? __('the git host'),

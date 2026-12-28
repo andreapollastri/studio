@@ -13,6 +13,7 @@ use App\Infrastructure\Git\Forges;
 use App\Models\Concerns\HasPublicUuid;
 use Database\Factories\ProjectFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -33,14 +34,16 @@ use Throwable;
  * @property int|null $site_domain_id
  * @property string $repo_url
  * @property string $default_branch
+ * @property Framework|null $framework what it is made with; null = the server reads it from the repository
+ * @property string|null $public_dir the folder served; null = the one that kind of app has
+ * @property bool $has_dashboard whether the project's toolkit dashboard is enabled on its site
  * @property string $php_version
- * @property Framework $framework recognised from the repository by the server helper; chosen for a new one
- * @property bool $has_dashboard the site serves the toolkit's dashboard (not a Symfony site that runs as prod)
  * @property string $db_engine
  * @property int|null $deploy_user_id
  * @property int|null $git_account_id the administrator's git account the repository was created or imported with
  * @property SiteStatus $site_status
  * @property string|null $larapilot_api_token
+ * @property string|null $admin_password WordPress: the password of the "studio" administrator it was installed with
  * @property string|null $webhook_secret
  * @property string|null $webhook_id
  * @property string|null $deployed_sha
@@ -53,13 +56,17 @@ use Throwable;
  * @property-read Collection<int, ProjectMcpServer> $mcpServers
  * @property-read ProjectMember|null $membership the person's membership, when read through User::projects()
  */
+#[Hidden(['larapilot_api_token', 'admin_password', 'webhook_secret'])]
 #[Fillable([
-    'name', 'slug', 'site_host', 'site_domain_id', 'repo_url', 'default_branch', 'php_version', 'framework', 'has_dashboard', 'db_engine', 'deploy_user_id', 'git_account_id',
-    'site_status', 'larapilot_api_token', 'webhook_secret', 'webhook_id', 'deployed_sha', 'deployed_at', 'last_error', 'settings',
+    'name', 'slug', 'site_host', 'site_domain_id', 'repo_url', 'default_branch', 'framework', 'public_dir', 'has_dashboard', 'php_version', 'db_engine', 'deploy_user_id', 'git_account_id',
+    'site_status', 'larapilot_api_token', 'admin_password', 'webhook_secret', 'webhook_id', 'deployed_sha', 'deployed_at', 'last_error', 'settings',
 ])]
 class Project extends Model
 {
     use Audited;
+
+    /** @var array<string, mixed> */
+    protected $attributes = ['has_dashboard' => true];
 
     /**
      * What changes by itself (checks, runs, deploys) stays out of the audit log.
@@ -68,14 +75,11 @@ class Project extends Model
      */
     public function auditExcept(): array
     {
-        return ['deployed_sha', 'deployed_at', 'last_error', 'site_status', 'webhook_id', 'uuid', 'framework', 'has_dashboard'];
+        return ['deployed_sha', 'deployed_at', 'last_error', 'site_status', 'webhook_id', 'uuid', 'has_dashboard'];
     }
 
     /** @use HasFactory<ProjectFactory> */
     use HasFactory;
-
-    /** @var array<string, mixed> as the columns' defaults: a project just created is read before it is loaded again */
-    protected $attributes = ['framework' => 'laravel', 'has_dashboard' => true];
 
     use HasPublicUuid;
 
@@ -86,9 +90,10 @@ class Project extends Model
     {
         return [
             'settings' => 'array',
-            'site_status' => SiteStatus::class,
             'framework' => Framework::class,
             'has_dashboard' => 'boolean',
+            'admin_password' => 'encrypted',
+            'site_status' => SiteStatus::class,
             'larapilot_api_token' => 'encrypted',
             'webhook_secret' => 'encrypted',
             'deployed_at' => 'datetime',
@@ -302,10 +307,55 @@ class Project extends Model
         return $this->site_status === SiteStatus::Ready || $this->site_status === SiteStatus::Deploying;
     }
 
-    /** Larapilot's or Partitura's pages on the project's site; null while there is none to open. */
+    /** What the project is made with; a plain PHP application until the server has read the repository. */
+    public function stack(): Framework
+    {
+        return $this->framework ?? Framework::Php;
+    }
+
+    /** The folder the site is served from: the one chosen, the one the server found, or that framework's. */
+    public function webRoot(): string
+    {
+        return $this->public_dir ?: ((string) ($this->settings['web_root'] ?? '') ?: $this->stack()->publicDir());
+    }
+
+    /**
+     * What the server found out by itself of the project, from the answer to a command that
+     * read its repository: what it is made with, the folder served, and the administrator a
+     * new WordPress was installed with.
+     *
+     * @param  array<string, mixed>  $result
+     */
+    public function learn(array $result): static
+    {
+        $found = Framework::tryFrom((string) ($result['framework'] ?? ''));
+        $root = (string) ($result['public_dir'] ?? '');
+
+        if ($found !== null) {
+            $this->framework = $found;
+        }
+
+        if ($root !== '' && $root !== ($this->settings['web_root'] ?? null)) {
+            $this->settings = array_merge($this->settings ?? [], ['web_root' => $root]);
+        }
+
+        if (filled($result['admin_password'] ?? null)) {
+            $this->admin_password = (string) $result['admin_password'];
+        }
+
+        if (array_key_exists('has_dashboard', $result)) {
+            $this->has_dashboard = (bool) $result['has_dashboard'];
+        }
+
+        return $this;
+    }
+
+    /** The project's Larapilot dashboard, on its site; null when it has none, or is not online. */
     public function dashboardUrl(): ?string
     {
-        return $this->isOnline() && $this->has_dashboard ? rtrim($this->siteUrl(), '/').$this->framework->dashboardPath() : null;
+        $path = $this->stack()->dashboardPath();
+
+        return $this->isOnline() && $this->has_dashboard && $path !== null ? rtrim($this->siteUrl(), '/').$path : null;
     }
 
     /** `<handle>-<slug>--c<id>`: the preview of one sandboxed conversation, cut to fit a host label (63). */
@@ -348,8 +398,6 @@ class Project extends Model
      * Server features of this project's hosts: the scheduler (cron every
      * minute), one queue worker per queue (or Horizon in their place), Reverb,
      * Pulse. Each is applied to the project site and to every workspace preview.
-     * A Symfony project has the first two, as Messenger workers: its schedules, and
-     * its transports by name ("default" is `async`); the other three are Laravel's.
      *
      * @return array{scheduler: bool, queues: list<string>, reverb: bool, horizon: bool, pulse: bool}
      */
@@ -358,14 +406,12 @@ class Project extends Model
         $stored = (array) ($this->settings['features'] ?? []);
         $queues = array_values(array_unique(array_filter(array_map(fn ($q) => trim((string) $q), (array) ($stored['queues'] ?? self::FEATURE_DEFAULTS['queues'])), fn (string $q) => $q !== '')));
 
-        $laravel = $this->framework === Framework::Laravel;
-
         return [
             'scheduler' => (bool) ($stored['scheduler'] ?? self::FEATURE_DEFAULTS['scheduler']),
             'queues' => $queues === [] ? ['default'] : $queues,
-            'reverb' => $laravel && ($stored['reverb'] ?? self::FEATURE_DEFAULTS['reverb']),
-            'horizon' => $laravel && ($stored['horizon'] ?? self::FEATURE_DEFAULTS['horizon']),
-            'pulse' => $laravel && ($stored['pulse'] ?? self::FEATURE_DEFAULTS['pulse']),
+            'reverb' => (bool) ($stored['reverb'] ?? self::FEATURE_DEFAULTS['reverb']),
+            'horizon' => (bool) ($stored['horizon'] ?? self::FEATURE_DEFAULTS['horizon']),
+            'pulse' => (bool) ($stored['pulse'] ?? self::FEATURE_DEFAULTS['pulse']),
         ];
     }
 
@@ -381,15 +427,52 @@ class Project extends Model
     }
 
     /**
-     * The feature switches and the timezone as the server helper reads them.
+     * The project's own commands, whatever it is made with: after every build (a theme's
+     * assets, a cache to warm), every minute, and always running. One shell script each.
      *
-     * @return array{scheduler: string, queues: string, reverb: string, reverb_port: int, horizon: string, pulse: string, timezone: string, public: string}
+     * @return array{release: string, schedule: string, worker: string}
+     */
+    public function commands(): array
+    {
+        $stored = (array) ($this->settings['commands'] ?? []);
+        $text = fn (string $key): string => trim(str_replace("\r\n", "\n", (string) ($stored[$key] ?? '')));
+
+        return ['release' => $text('release'), 'schedule' => $text('schedule'), 'worker' => $text('worker')];
+    }
+
+    /**
+     * What the server helper needs to know to build and serve any copy of the project: the
+     * site, a workspace or a sandbox. An empty framework or folder is for it to find.
+     *
+     * @return array{framework: string, public_dir: string, db_engine: string, release: string, admin_password: string}
+     */
+    public function stackInput(): array
+    {
+        return [
+            'framework' => $this->framework->value ?? '',
+            'public_dir' => (string) $this->public_dir,
+            'db_engine' => $this->db_engine,
+            'release' => $this->commands()['release'],
+            // the administrator of a WordPress installed on an empty database is the same everywhere
+            'admin_password' => (string) $this->admin_password,
+        ];
+    }
+
+    /**
+     * What the project is made with, its feature switches, its commands and the timezone, as
+     * the server helper reads them.
+     *
+     * @return array{framework: string, public_dir: string, db_engine: string, release: string, admin_password: string, schedule_command: string, worker_command: string, scheduler: string, queues: string, reverb: string, reverb_port: int, horizon: string, pulse: string, timezone: string, public: string}
      */
     public function serviceInput(): array
     {
         $features = $this->features();
+        $commands = $this->commands();
 
         return [
+            ...$this->stackInput(),
+            'schedule_command' => $commands['schedule'],
+            'worker_command' => $commands['worker'],
             'scheduler' => $features['scheduler'] ? '1' : '0',
             'queues' => implode(',', $features['queues']),
             'reverb' => $features['reverb'] ? '1' : '0',

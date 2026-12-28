@@ -5,6 +5,7 @@ namespace App\Livewire\Projects;
 use App\Audit\Audit;
 use App\Infrastructure\Cipi\Anonymization;
 use App\Infrastructure\Cipi\CipiApp;
+use App\Infrastructure\Cipi\Feature;
 use App\Infrastructure\ConnectorException;
 use App\Infrastructure\Summary;
 use App\Mcp\NativeServers;
@@ -13,6 +14,7 @@ use App\Models\SshConnection;
 use App\Models\SshKey;
 use App\Ssh\RemoteFiles;
 use Flux\Flux;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -21,6 +23,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Attributes\Url;
 use Livewire\Component;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -28,12 +31,15 @@ use Throwable;
 
 /**
  * A Cipi app attached to a project, as one place: what runs now and the releases before it,
- * a live deploy status (whoever started it), deploy and roll back, the logs, the .env, the
- * server's load and the app's disk, the cipi.yml of the repository (its plan, apply it, apply
- * it after every deploy), the database (a backup on the server, an anonymized copy for
- * developers and the anonymizer's config), the Cipi agent's MCP servers the project's chats
- * get, and every other action of the connector.
- * Each part shows to whom the resource's actions allow it; administrators see everything.
+ * a live deploy status (whoever started it), deploy and roll back, its health and figures over
+ * time, the logs, the .env, the server's load and the app's disk, the cipi.yml of the repository
+ * (its plan, apply it, apply it after every deploy), the repository's side (deploy key, webhook,
+ * deploy steps, previews), what makes it faster (caches, PHP, nginx, the Optimizer), its security,
+ * the database (a backup on the server, a moment of the past, an anonymized copy for developers
+ * and the anonymizer's config), the Cipi agent's MCP servers the project's chats get, and every
+ * other action of the connector.
+ * Each part shows to whom the resource's actions allow it; administrators see everything. What
+ * recent servers add is made of cards of its own (App\Livewire\Projects\Cipi), read when seen.
  *
  * @property-read array{enabled: bool, token: string|null, url: string, users_table: string, ttl: int, reason: string|null} $anonymizer
  * @property-read Collection<int, SshConnection> $sshConnections
@@ -47,7 +53,7 @@ class CipiAppHub extends Component
     /** Seconds a live deploy status is kept: a little less than the page reads it again. */
     private const DEPLOY_STATUS_FRESH = 4;
 
-    public const TABS = ['deploys', 'logs', 'env', 'yml', 'database', 'agent', 'actions'];
+    public const TABS = ['deploys', 'health', 'logs', 'env', 'yml', 'git', 'performance', 'security', 'database', 'agent', 'actions'];
 
     #[Locked]
     public string $resource = '';
@@ -56,7 +62,12 @@ class CipiAppHub extends Component
     public string $tab = 'deploys';
 
     /** @var array{id: string, label: string, status: string, type: string, output: string, result: mixed}|null the job of the server being watched */
+    #[Locked]
     public ?array $job = null;
+
+    /** @var list<array{id: string, label: string}> jobs of the cards that started while another ran: each is followed after it */
+    #[Locked]
+    public array $jobsAfter = [];
 
     // ---- logs
 
@@ -75,6 +86,9 @@ class CipiAppHub extends Component
     public string $envSet = '';
 
     public string $envUnset = '';
+
+    /** The whole .env as text, comments and order included; null while its editor is closed. */
+    public ?string $envText = null;
 
     // ---- database
 
@@ -135,6 +149,13 @@ class CipiAppHub extends Component
         $this->mcpApp = (bool) $item->setting('mcp_app', true);
         $this->mcpServer = (bool) $item->setting('mcp_server', false);
         $this->appUrl = (string) $item->setting('app_url', '');
+        $this->logType = CipiApp::OWN_LOG[$this->kind()] ?? 'nginx';
+    }
+
+    /** laravel, wordpress, symfony, node, laravel-rust, laravel-go or custom: not every part is for every kind. */
+    public function kind(): string
+    {
+        return CipiApp::kind(isset($this->details['error']) ? [] : $this->details);
     }
 
     protected function item(): ProjectResource
@@ -165,8 +186,40 @@ class CipiAppHub extends Component
             'logs' => $this->can('logs'),
             'env' => $this->can('env') || $this->can('env-set'),
             'yml' => $this->can('yml') || $this->can('yml-apply') || $this->can('yml-auto'),
-            'database' => $this->can('db-backup') || $this->can('anonymize') || $this->can('anonymizer-config') || $this->can('anonymizer-audit'),
+            'performance', 'security' => $this->cards($tab) !== [],
+            'database' => $this->can('db-backup') || $this->can('recover') || $this->can('anonymize') || $this->can('anonymizer-config') || $this->can('anonymizer-audit'),
             default => true,
+        }));
+    }
+
+    /**
+     * The cards of a tab this person may use on this kind of app, in the order they show. Each reads
+     * the server by itself, once it is on the screen.
+     *
+     * @return list<string>
+     */
+    public function cards(string $tab): array
+    {
+        $php = CipiApp::runsPhp(['kind' => $this->kind()]);
+        $custom = $this->kind() === 'custom';
+
+        return array_keys(array_filter(match ($tab) {
+            'health' => ['health-card' => true, 'metrics-card' => true],
+            'git' => ['repository-card' => $this->can('git'), 'previews-card' => true, 'deploy-config-card' => ! $custom && $this->can('deploy-config')],
+            'performance' => [
+                'cache-card' => $php && ($this->can('cache') || $this->can('cache-clear')),
+                'php-card' => $php && ($this->can('php-settings') || $this->can('octane-restart')),
+                'optimizer-card' => $this->can('optimizer'),
+                'nginx-card' => $this->can('nginx'),
+            ],
+            'security' => [
+                'scanner-card' => $this->can('scanner'),
+                'shield-card' => $this->can('shield'),
+                'certificate-card' => $this->can('certificate'),
+                'components-card' => $this->can('components'),
+            ],
+            'database' => ['recovery-card' => $this->can('recover')],
+            default => [],
         }));
     }
 
@@ -348,13 +401,52 @@ class CipiAppHub extends Component
 
         if (in_array($status['status'], ['completed', 'failed'], true)) {
             $this->forget();
+            $this->dispatch('cipi-changed');
             Flux::toast(variant: $status['status'] === 'completed' ? 'success' : 'danger', text: $this->job['label'].': '.($status['status'] === 'completed' ? __('done.') : __('failed on the server.')));
+
+            // one that failed stays until it is closed: what it printed says why
+            if ($status['status'] === 'completed' && $this->jobsAfter !== []) {
+                $this->nextJob();
+            }
         }
     }
 
     public function closeJob(): void
     {
-        $this->job = null;
+        $this->nextJob();
+    }
+
+    private function nextJob(): void
+    {
+        $next = array_shift($this->jobsAfter);
+        $this->job = $next === null ? null : [...$next, 'status' => 'pending', 'type' => '', 'output' => '', 'result' => null];
+    }
+
+    /**
+     * A job one of the cards started: followed here like the others. The ticket was encrypted by the
+     * card, so the browser that carries it cannot name a job of its own.
+     */
+    #[On('cipi-job')]
+    public function follow(string $ticket): void
+    {
+        try {
+            $job = decrypt($ticket);
+        } catch (DecryptException) {
+            abort(403);
+        }
+
+        abort_unless(is_array($job) && ($job['resource'] ?? null) === $this->resource, 403);
+
+        $next = ['id' => (string) $job['id'], 'label' => (string) $job['label']];
+        $this->forget();
+
+        if ($this->job !== null && in_array($this->job['status'], ['pending', 'running'], true)) {
+            $this->jobsAfter[] = $next;
+
+            return;
+        }
+
+        $this->job = [...$next, 'status' => 'pending', 'type' => '', 'output' => '', 'result' => null];
     }
 
     private function forget(): void
@@ -412,6 +504,50 @@ class CipiAppHub extends Component
         }
 
         return $this->read(fn () => $this->app()->env());
+    }
+
+    /** The .env as the server has it, to be edited as a text: from Cipi 5.19.2. */
+    public function openEnvText(): void
+    {
+        abort_unless($this->can('env') && $this->can('env-set'), 403);
+
+        $file = $this->read(fn () => $this->app()->feature(Feature::EnvFile) ?? ['error' => Feature::EnvFile->missing()]);
+
+        if (! is_string($file['text'] ?? null)) {
+            Flux::toast(variant: 'warning', duration: 8000, text: (string) ($file['error'] ?? __('The server did not send the file.')));
+
+            return;
+        }
+
+        $this->envText = $file['text'];
+        $this->resetValidation();
+    }
+
+    public function closeEnvText(): void
+    {
+        $this->envText = null;
+    }
+
+    public function saveEnvText(): void
+    {
+        abort_unless($this->can('env') && $this->can('env-set'), 403);
+
+        $this->validate(['envText' => ['required', 'string', 'max:65536']], [], ['envText' => '.env']);
+
+        try {
+            $this->app()->change(Feature::EnvFile, 'PUT', '', ['text' => $this->envText]);
+        } catch (ConnectorException $e) {
+            $this->addError('envText', $e->getMessage());
+
+            return;
+        }
+
+        Log::info('infrastructure', ['user' => auth()->id(), 'connector' => 'cipi', 'action' => 'env-set', 'row' => $this->item()->resource_id, 'whole' => true, 'project_resource' => $this->item()->uuid]);
+        Audit::action('infrastructure.env-set', null, ['connector' => 'cipi', 'row' => $this->item()->resource_id, 'whole' => true, 'project_resource' => $this->item()->uuid]);
+        $this->envText = null;
+        $this->forget();
+        unset($this->env);
+        Flux::toast(variant: 'success', text: __('.env saved: deploy, or clear the config cache, to apply it.'));
     }
 
     public static function isSecret(string $key): bool

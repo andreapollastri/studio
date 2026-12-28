@@ -25,6 +25,7 @@ class ProjectFactory extends Factory
             'slug' => Str::slug($name),
             'repo_url' => 'https://github.com/acme/'.Str::slug($name).'.git',
             'default_branch' => 'develop',
+            'framework' => Framework::Laravel,
             'php_version' => '8.6',
             'db_engine' => 'mariadb',
             'site_status' => SiteStatus::New,

@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -28,14 +29,26 @@ class Files extends Component
     #[Locked]
     public ?string $sandbox = null;
 
-    public function mount(Workspace $workspace, ?string $sandbox = null): void
+    /** The file to open as the tab appears: one named in the chat. */
+    #[Locked]
+    public ?string $opens = null;
+
+    public function mount(Workspace $workspace, ?string $sandbox = null, ?string $opens = null): void
     {
+        $this->opens = $opens;
         $this->workspace = $workspace;
         $this->sandbox = $sandbox;
 
         abort_unless(self::allows(auth()->user(), $workspace), 403);
 
         $this->load('');
+    }
+
+    /** The same, once the tab is there. */
+    #[On('files-open-path')]
+    public function openNamed(string $path): void
+    {
+        $this->open($path);
     }
 
     /** Who may use this file manager: a project member who chats, on their own workspace (an administrator on any). */

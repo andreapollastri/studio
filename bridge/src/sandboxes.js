@@ -17,7 +17,7 @@ const BRANCH = /^[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$/;
  * any other: the commits are already in the one repository both share.
  *
  * The bridge creates and removes the worktree; on a server, the helper then
- * gives it its .env (or .env.local), database, build and preview host (studio-admin sandbox-*).
+ * gives it its .env, database, build and preview host (studio-admin sandbox-*).
  */
 export class Sandboxes {
   constructor(workspaceDir, root = null) {
@@ -69,8 +69,8 @@ export class Sandboxes {
       const exists = await this.#succeeds(this.workspaceDir, ['rev-parse', '-q', '--verify', `refs/heads/${ref}`]);
       await this.#git(this.workspaceDir, exists ? ['worktree', 'add', '-q', dir, ref] : ['worktree', 'add', '-q', '-b', ref, dir, from]);
 
-      // the workspace's settings, so artisan or bin/console and the tests run here too; on a server the
-      // helper rewrites them. Laravel's are in .env, Symfony's in .env.local and .env.<environment>.local
+      // the workspace's settings (.env.local is Symfony's), so the console and the tests run here too; on a
+      // server the helper rewrites them
       const settings = (await readdir(this.workspaceDir)).filter((file) => /^\.env(\.[a-z]+)?\.local$|^\.env$/.test(file));
       for (const file of settings) {
         if (!existsSync(join(dir, file))) await copyFile(join(this.workspaceDir, file), join(dir, file));

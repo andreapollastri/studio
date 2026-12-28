@@ -3,11 +3,12 @@
 $faq = [
     ['Is Studio free?', 'Yes. Studio is open source under the MIT license: install it on as many servers as you like. You pay for the server, and each person who chats brings their own Claude subscription or API key.'],
     ['Does the team share one Claude account?', 'No, and it must not. Every conversation drives the Claude Code signed in with that person’s own plan or key, inside that person’s workspace, billed to that person; a subscription is never shared between people. Running Claude Code for a team on your server is covered by Anthropic’s Commercial Terms, which the operator of the installation accepts. See <a href="/docs/accounts/#setup-claude-terms">Anthropic’s terms</a>. The same holds for Cursor: each person signs in with their own subscription, never shared (<a href="/docs/accounts/#setup-cursor-terms">Cursor’s terms</a>).'],
-    ['What do I need to install it?', 'A fresh Ubuntu 24.04 or 26.04 server (amd64 or arm64, 4 GB of memory or more), a domain with one wildcard record pointing at it, and an account on GitHub, GitLab, Bitbucket Cloud, Azure DevOps or a Hub of your own. One script asks six questions and installs the rest in about ten minutes.'],
-    ['Which git hosts does it work with?', 'All five, for everyone: GitHub, GitLab (gitlab.com or self-managed), Bitbucket Cloud, Azure DevOps and <a href="https://hub.web.ap.it">Hub</a>, the git platform on a server of yours. A project may live on any of them, and a workspace commits with your own account on the host of its repository.'],
+    ['What do I need to install it?', 'A fresh Ubuntu 24.04 or 26.04 server (amd64 or arm64, 4 GB of memory or more), a domain with one wildcard record pointing at it, and an account on GitHub, GitLab, Bitbucket Cloud or Azure DevOps. One script asks six questions and installs the rest in about ten minutes.'],
+    ['Which git hosts does it work with?', 'All four, for everyone: GitHub, GitLab (gitlab.com or self-managed), Bitbucket Cloud and Azure DevOps. A project may live on any of them, and a workspace commits with your own account on the host of its repository.'],
     ['Can someone use Cursor instead of Claude?', 'Yes. Each conversation chooses its agent in <em>Model &amp; mode</em>: Claude Code, with its permission cards, or Cursor’s CLI on the person’s own subscription, signed in with Cursor’s own <code>agent login</code>. The conversation keeps its messages when you switch. See <a href="/docs/accounts/#setup-cursor-terms">Cursor’s terms</a>.'],
     ['Does a client see the code?', 'No. A client follows the project site, the deploy branch as it runs today, with its Larapilot dashboard behind the same login, and only what the team shares with the project’s clients: no chat, no workspace, no repository.'],
-    ['Laravel only, or Symfony too?', 'Both. A project is a Laravel app with <a href="https://larapilot.web.ap.it/">Larapilot</a> or a Symfony app with <a href="https://partitura.web.ap.it/">Partitura</a>: the agents read the PRD and the backlog through its skills, and the PM watches its dashboard on the project site. The server recognises the framework from the repository, and Studio installs the toolkit in the repositories it creates.'],
+    ['Do my projects need Larapilot?', 'No. Any PHP repository works. Studio gives the most to Laravel projects with <a href="https://larapilot.web.ap.it/">Larapilot</a>: the agents read the PRD and the backlog through its skills, and the PM watches its dashboard on the project site. Studio installs it, with Laravel Boost, in the repositories it creates.'],
+    ['Only Laravel?', 'No. Laravel, Symfony, WordPress (whole, <code>wp-content</code> alone, or Bedrock) and any other PHP application, each built, served and run the way it wants: its migrations, its workers, its cron, its settings’ file. Studio reads which one it is from the repository. See <a href="/docs/projects/#setup-frameworks">What a project is made with</a>.'],
     ['How does it stay up to date?', 'Every night Studio installs the newest release of its channel, stable or beta, with whatever the server needs for it, and the server’s own packages an hour before. Each update backs up the database first and goes back to the previous release if a step fails.'],
     ['Can I try it on my Mac first?', 'Yes. The local driver points every workspace at one bridge on your machine, driving the <code>claude</code> you already use. The demo seeder gives you an agency with five projects, four people with a role on each, and a live conversation. See <a href="/docs/configuration/#deep-dive-local">Local development</a>.'],
 ];
@@ -16,7 +17,7 @@ return [
     'path' => '/',
     'title' => 'Studio — Your whole studio on one server',
     'seo_title' => 'Studio — Your whole studio on one server, with your AI agent',
-    'description' => 'One server, one script, one DNS record. Each person’s own AI agent writes, plans and ships the code of your Laravel and Symfony projects; administrators decide, project by project, who sees and approves what.',
+    'description' => 'One server, one script, one DNS record. Each person’s own AI agent writes, plans and ships the code of your Laravel, Symfony, WordPress and PHP projects; administrators decide, project by project, who sees and approves what.',
     'layout' => 'home',
     'og' => ['title' => 'Your AI agent does the work. {Your team decides.}', 'kicker' => 'Your whole studio on one server'],
     'faq' => $faq,
@@ -24,9 +25,9 @@ return [
 
 <section class="hero">
   <div class="wrap hero-in">
-    <a class="pill" href="/docs/whats-new/"><b>v<?= e(VERSION) ?></b><span>Single sign-on, passkeys and an audit log</span><?= icon('arrow') ?></a>
+    <a class="pill" href="/docs/whats-new/"><b>v<?= e(VERSION) ?></b><span>Symfony, WordPress and any PHP app; a chat that keeps up</span><?= icon('arrow') ?></a>
     <h1>Your whole studio<span class="line2"><span class="mark draw">on one server.</span></span></h1>
-    <p class="lede">One server, one script, one DNS record. Studio puts your team’s Laravel and Symfony projects in one place: <strong>each person’s own AI agent</strong> writes, plans and ships the code, and administrators decide, <strong>project by project</strong>, who sees and approves what. Previews, repositories, infrastructure, passwords and backups are there too — all you need is a browser.</p>
+    <p class="lede">One server, one script, one DNS record. Studio puts your team’s Laravel, Symfony, WordPress and PHP projects in one place: <strong>each person’s own AI agent</strong> writes, plans and ships the code, and administrators decide, <strong>project by project</strong>, who sees and approves what. Previews, repositories, infrastructure, passwords and backups are there too — all you need is a browser.</p>
     <div class="hero-cta">
       <a class="btn btn-primary" href="#quickstart">Install Studio <?= icon('arrow') ?></a>
       <a class="btn btn-ghost" href="#tour" data-play-clips="tour"><?= icon('play') ?> Watch it work</a>
@@ -45,7 +46,7 @@ return [
     </div>
     <div class="agents">
       Each person with their own agent, on the git host of each project
-      <ul><li>Claude Code</li><li>Cursor</li><li>GitHub</li><li>GitLab</li><li>Bitbucket</li><li>Azure DevOps</li><li>Hub</li><li>Larapilot</li><li>Partitura</li></ul>
+      <ul><li>Claude Code</li><li>Cursor</li><li>GitHub</li><li>GitLab</li><li>Bitbucket</li><li>Azure DevOps</li><li>Larapilot</li></ul>
     </div>
   </div>
 </section>
@@ -233,7 +234,7 @@ return [
     </div>
     <div class="grid-shots">
       <?php foreach ([
-          ['git', 'Git', 'Pull requests waiting for your review, issues, pipelines and releases, on all five hosts.', '/docs/git/'],
+          ['git', 'Git', 'Pull requests waiting for your review, issues, pipelines and releases, on all four hosts.', '/docs/git/'],
           ['database-data', 'Databases', 'MySQL, MariaDB, PostgreSQL, SQLite, Redis and Valkey: rows, structure, SQL, import and export.', '/docs/databases/'],
           ['ssh-files', 'SSH terminal', 'Real terminals in the browser, with the server’s files over SFTP and sessions that stay open.', '/docs/ssh/'],
           ['vault', 'Password manager', 'Encrypted on the server, shared on purpose: by project, by role, or with one person.', '/docs/passwords-and-drive/'],
@@ -268,7 +269,7 @@ return [
     <div class="cases">
       <?php foreach ([
           ['everywhere', 'Administrator', 'Creates projects and people, keeps the service accounts and the connectors, and runs everything — without being a member.', 'acceptEdits', '/docs/roles/'],
-          ['per project', 'PM', 'Asks in plain words, approves, watches the backlog on the Larapilot or Partitura dashboard. Claude asks before every edit.', 'default', '/docs/roles/'],
+          ['per project', 'PM', 'Asks in plain words, approves, watches the backlog on the Larapilot dashboard. Claude asks before every edit.', 'default', '/docs/roles/'],
           ['per project', 'Developer', 'Implements, tests and opens pull requests from a workspace of their own, with the project’s SSH connections.', 'acceptEdits', '/docs/roles/'],
           ['per project', 'Client', 'Follows the site as it runs today, and what the team shares with clients. No chat, no workspace, no code.', 'look', '/docs/workspaces/#work-clients'],
       ] as [$who, $h, $p, $preset, $href]): ?>
@@ -287,15 +288,14 @@ return [
 <?= mk_audiences(['Built for', 'One server,<br>the whole team', 'Whoever writes the code, whoever asks for it, whoever pays for it.'], [
     ['code', 'Developers', 'A workspace of your own with your agent, a terminal, the database and SSH — in the browser.', ['Your own branch and live preview', 'Git on four hosts, a SQL client, SSH with files', 'Sandboxes for parallel work']],
     ['building', 'Agencies', 'Every client project in one place, with the right role for each person on each project.', ['PMs ask in plain words and approve', 'Clients follow the preview, not the code', 'Passwords and drive shared per project']],
-    ['users', 'Product teams', 'From a request to a pull request, with the backlog of Larapilot or Partitura behind every story.', ['Stories, plans and pull requests', 'Four modes, from ask-first to plan only', 'Previews on every branch']],
+    ['users', 'Product teams', 'From a request to a pull request, with the backlog of Larapilot behind every story.', ['Stories, plans and pull requests', 'Four modes, from ask-first to plan only', 'Previews on every branch']],
     ['server', 'Sysadmins & IT', 'The servers, zones and buckets of each project attached, with only the actions each role is given.', ['AWS, DigitalOcean, Hetzner, Cloudflare', 'Cipi, Boogle, Hackly and Johnny', 'Audit log, SSO, self-updates']],
 ]) ?>
 
-<?= mk_family(['Works with', 'The hub of a family<br>of tools you host yourself', 'Studio connects to the rest of the family through their APIs, and to Larapilot and Partitura through their skills.'], [
+<?= mk_family(['Works with', 'The hub of a family<br>of tools you host yourself', 'Studio connects to the rest of the family through their APIs, and to Larapilot through its skills.'], [
     ['Cipi', '/docs/cipi/', 'Servers run with Cipi become cards of a project: apps, deploys, logs and the agent, through the same API the Cipi panel uses.', 'The Cipi connector'],
     ['Boogle & Hackly', '/docs/boogle-hackly-johnny/', 'The exceptions of Boogle and the findings of Hackly, beside the code that causes them, with only the actions each role is given.', 'Boogle, Hackly and Johnny'],
-    ['Larapilot', 'https://larapilot.web.ap.it/', 'On a Laravel project the agent in each workspace works with the Larapilot skills: PRD, stories, plans, proof and release.', 'Larapilot'],
-    ['Partitura', 'https://partitura.web.ap.it/', 'The same way of working on a Symfony project: its skills in the chat, its dashboard on the project site.', 'Partitura'],
+    ['Larapilot', 'https://larapilot.web.ap.it/', 'The agent in each workspace works with the Larapilot skills of the project: PRD, stories, plans, proof and release.', 'Larapilot'],
 ]) ?>
 
 <section class="section section-alt" id="quickstart">

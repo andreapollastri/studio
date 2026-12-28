@@ -39,7 +39,7 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="site-header">
   <div class="header-in">
-    <a class="brand" href="/" aria-label="Studio — home"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" class="logo-bg"/><g class="logo-fg"><circle cx="10.5" cy="17.5" r="5.5"/><circle cx="17" cy="13" r="7"/><circle cx="23.5" cy="17.5" r="5"/><rect x="5" y="18.5" width="23.5" height="6.5" rx="3.25"/></g><g class="logo-bg"><circle cx="17" cy="9.2" r="1.1"/><rect x="16.4" y="10" width="1.2" height="2.2" rx=".6"/><rect x="9.9" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="22.3" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="11.8" y="12" width="10.4" height="9.2" rx="2.4"/></g><g class="logo-fg"><circle cx="14.9" cy="15.6" r="1.25"/><circle cx="19.1" cy="15.6" r="1.25"/><rect x="14.6" y="18.4" width="4.8" height="1.15" rx=".575"/></g></svg><span>Studio</span><span class="ver">v2.6.0</span></a>
+    <a class="brand" href="/" aria-label="Studio — home"><svg class="logo " viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" class="logo-bg"/><g class="logo-fg"><circle cx="10.5" cy="17.5" r="5.5"/><circle cx="17" cy="13" r="7"/><circle cx="23.5" cy="17.5" r="5"/><rect x="5" y="18.5" width="23.5" height="6.5" rx="3.25"/></g><g class="logo-bg"><circle cx="17" cy="9.2" r="1.1"/><rect x="16.4" y="10" width="1.2" height="2.2" rx=".6"/><rect x="9.9" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="22.3" y="15.2" width="1.8" height="3.2" rx=".8"/><rect x="11.8" y="12" width="10.4" height="9.2" rx="2.4"/></g><g class="logo-fg"><circle cx="14.9" cy="15.6" r="1.25"/><circle cx="19.1" cy="15.6" r="1.25"/><rect x="14.6" y="18.4" width="4.8" height="1.15" rx=".575"/></g></svg><span>Studio</span><span class="ver">v2.7.0</span></a>
     <nav class="main-nav" aria-label="Main">
       <a href="/docs/" aria-current="page">Docs</a><a href="/docs/quickstart/">Quickstart</a><a href="/docs/how-it-works/">How it works</a><a href="/docs/connectors/">Infrastructure</a><a href="/docs/whats-new/">What’s new</a>    </nav>
     <div class="header-actions">
@@ -78,8 +78,8 @@
     <tbody>
       <tr><td><strong>Administrator</strong></td><td>Everything, on every project, without being a member: the projects and their <em>Settings</em> tab, members and roles, people, service accounts; a workspace on every project; the <a href="/docs/connectors/">infrastructure connectors</a>, whose pages no other role sees</td><td><code>acceptEdits</code></td></tr>
       <tr><td><strong>PM</strong></td><td>On the projects where they are PM: chat, approve; preview, changes and history, terminal and files of their own workspace; the <em>Repository</em> tab; what is shared with the project's PMs</td><td><code>default</code>: Claude asks before edits and before commands it may not run on its own</td></tr>
-      <tr><td><strong>Developer</strong></td><td>The same as a PM, with the developer's preset: implement, test, open pull requests; and the project's SSH connections</td><td><code>acceptEdits</code>: edits run, commands still ask</td></tr>
-      <tr><td><strong>Client</strong></td><td>Look: the project site as preview, its Larapilot or Partitura dashboard, and what is shared with the project's clients in its <em>Access</em> and <em>Infrastructure</em> tabs; no chat, no workspace, no repository</td><td>—</td></tr>
+      <tr><td><strong>Developer</strong></td><td>The same as a PM, with the developer's preset: implement, test, open pull requests; and the project's SSH connections</td><td><code>acceptEdits</code>: edits run, other commands ask</td></tr>
+      <tr><td><strong>Client</strong></td><td>Look: the project site as preview, its Larapilot dashboard, and what is shared with the project's clients in its <em>Access</em> and <em>Infrastructure</em> tabs; no chat, no workspace, no repository</td><td>—</td></tr>
     </tbody>
   </table>
 </div>
@@ -106,7 +106,7 @@
   had.</p>
 <p>Presets map to Claude Code's <code>--permission-mode</code> and are set per role in <code>config/studio.php</code>.
   A conversation starts with the preset of the person's role on the project; <a href="/docs/chat/#work-settings">Model &amp;
-  mode</a> switches it among the modes that role may use (all four for administrators, PMs and developers). The skills of Larapilot or Partitura and the repository's
+  mode</a> switches it among the modes that role may use (all four for administrators, PMs and developers). Larapilot's skills and the repository's
   own are typed as slash commands; see <a href="/docs/chat/#work-skills">Skills &amp; Claude's questions</a>.</p>
 <div class="callout note"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg><div><p><strong>One Claude per person.</strong> Every conversation drives the Claude Code signed in with that
           person's own plan or key, inside that person's workspace, billed to that person. Studio never holds a shared

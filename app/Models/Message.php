@@ -104,6 +104,30 @@ class Message extends Model
     }
 
     /**
+     * What the person attached to this message.
+     *
+     * @return list<array{name: string, kept: string, bytes: int, image: bool, file?: string}>
+     */
+    public function attachments(): array
+    {
+        $files = [];
+
+        foreach ((array) ($this->payload['attachments'] ?? []) as $file) {
+            if (is_array($file) && is_string($file['name'] ?? null) && is_string($file['kept'] ?? null)) {
+                $files[] = [
+                    'name' => $file['name'],
+                    'kept' => $file['kept'],
+                    'bytes' => (int) ($file['bytes'] ?? 0),
+                    'image' => (bool) ($file['image'] ?? false),
+                    ...(is_string($file['file'] ?? null) ? ['file' => $file['file']] : []),
+                ];
+            }
+        }
+
+        return $files;
+    }
+
+    /**
      * The images of a tool result that Studio kept (screenshots), with the address the chat shows them at.
      * The chat hands its conversation in, so drawing many results asks the database nothing.
      *

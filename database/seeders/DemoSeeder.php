@@ -192,7 +192,7 @@ class DemoSeeder extends Seeder
         // Maria's live conversation: a story written, a build about to run.
         $conversation = Conversation::query()->updateOrCreate(
             ['workspace_id' => $mariaShop->id, 'user_id' => $maria->id, 'title' => 'Date range filter on orders'],
-            ['status' => ConversationStatus::WaitingPermission, 'permission_mode' => 'default', 'model' => 'claude-sonnet-5-5', 'agent_session_id' => 'sess-demo-1', 'last_activity_at' => now()->subMinute(),
+            ['status' => ConversationStatus::WaitingPermission, 'permission_mode' => 'default', 'model' => 'claude-sonnet-5-6', 'agent_session_id' => 'sess-demo-1', 'last_activity_at' => now()->subMinute(),
                 'last_result' => ['total_cost_usd' => 0.18, 'duration_ms' => 61200, 'num_turns' => 6]],
         );
         $conversation->messages()->delete();
@@ -226,13 +226,13 @@ class DemoSeeder extends Seeder
 
         Conversation::query()->updateOrCreate(
             ['workspace_id' => $mariaShop->id, 'user_id' => $maria->id, 'title' => 'Triage of the client feedback on search'],
-            ['status' => ConversationStatus::Idle, 'permission_mode' => 'default', 'model' => 'claude-sonnet-5-5', 'last_activity_at' => now()->subHours(3), 'created_at' => now()->subHours(4), 'updated_at' => now()->subHours(3),
+            ['status' => ConversationStatus::Idle, 'permission_mode' => 'default', 'model' => 'claude-sonnet-5-6', 'last_activity_at' => now()->subHours(3), 'created_at' => now()->subHours(4), 'updated_at' => now()->subHours(3),
                 'last_result' => ['total_cost_usd' => 0.07, 'duration_ms' => 23000, 'num_turns' => 3]],
         );
         // A read-only check in Plan only mode: Claude hands two questions to subagents.
         $release = Conversation::query()->updateOrCreate(
             ['workspace_id' => $mariaShop->id, 'user_id' => $maria->id, 'title' => 'Release 1.4: what is missing'],
-            ['status' => ConversationStatus::Idle, 'permission_mode' => 'plan', 'model' => 'claude-opus-5-5', 'effort' => 'high', 'last_activity_at' => now()->subDay(), 'created_at' => now()->subDays(2), 'updated_at' => now()->subDay(),
+            ['status' => ConversationStatus::Idle, 'permission_mode' => 'plan', 'model' => 'claude-opus-5-6', 'effort' => 'high', 'last_activity_at' => now()->subDay(), 'created_at' => now()->subDays(2), 'updated_at' => now()->subDay(),
                 'last_result' => ['total_cost_usd' => 0.42, 'duration_ms' => 94000, 'num_turns' => 9]],
         );
         $release->messages()->delete();

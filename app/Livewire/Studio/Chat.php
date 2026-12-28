@@ -12,6 +12,9 @@ use App\Enums\ConversationStatus;
 use App\Events\ConversationUpdated;
 use App\Inference\Inference;
 use App\Inference\ModelCatalog;
+use App\Livewire\Studio\Concerns\AttachesFiles;
+use App\Livewire\Studio\Concerns\ShowsTheConversation;
+use App\Livewire\Studio\Concerns\SteersTheAgent;
 use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\PermissionRequest;
@@ -20,7 +23,6 @@ use App\Workspaces\Sandboxes;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Number;
 use Illuminate\Support\Str;
@@ -34,7 +36,10 @@ use Throwable;
 
 class Chat extends Component
 {
+    use AttachesFiles;
     use AuthorizesRequests;
+    use ShowsTheConversation;
+    use SteersTheAgent;
 
     public Conversation $conversation;
 
@@ -50,6 +55,10 @@ class Chat extends Component
     public string $effort = '';
 
     public string $mode = 'default';
+
+    /** The conversation's mode as last drawn: when it moves by itself, the choice above follows. */
+    #[Locked]
+    public string $savedMode = 'default';
 
     /**
      * Answers to Claude's questions (AskUserQuestion), by question index: a label, or labels for a multiple choice.
@@ -86,7 +95,7 @@ class Chat extends Component
         $this->conversation = $conversation;
         $this->model = (string) $conversation->model;
         $this->effort = (string) $conversation->effort;
-        $this->mode = $conversation->permission_mode;
+        $this->mode = $this->savedMode = $conversation->permission_mode;
         $this->agent = $conversation->runsOn()->value;
         $this->signal = $conversation->signal();
         $this->sandboxStatus = $conversation->sandboxStatus();
@@ -140,8 +149,13 @@ class Chat extends Component
             // Cursor encodes the effort in the model id when it matters.
             'effort' => $agent->hasEffort() && $this->effort !== '' ? $this->effort : null,
             'permission_mode' => $this->mode,
-            ...($switching ? ['agent_session_id' => null] : []),
+            // another agent starts fresh: how full the first one's memory was says nothing of it
+            ...($switching ? ['agent_session_id' => null, 'last_result' => null] : []),
         ])->save();
+
+        if (! $switching) {
+            $this->applyMode();
+        }
 
         Flux::modal('chat-settings')->close();
         Flux::toast(variant: 'success', text: __('Settings apply from the next message.'));
@@ -177,6 +191,7 @@ class Chat extends Component
             'model' => null,
             'effort' => null,
             'agent_session_id' => null,
+            'last_result' => null,
             'status' => ConversationStatus::Idle,
         ])->save();
 
@@ -275,12 +290,10 @@ class Chat extends Component
     {
         $this->authorize('update', $this->conversation);
 
-        $this->validate(['draft' => ['required', 'string', 'max:20000']]);
-
-        $queued = $this->conversation->isBusy();
+        $this->validate(['draft' => [$this->attached === [] ? 'required' : 'nullable', 'string', 'max:20000']]);
 
         try {
-            $start->handle($this->conversation, $this->draft);
+            $start->handle($this->conversation, $this->draft, $this->attached);
         } catch (InvalidArgumentException $e) {
             $this->addError('draft', $e->getMessage());
 
@@ -288,11 +301,8 @@ class Chat extends Component
         }
 
         $this->draft = '';
+        $this->attached = [];
         $this->reload();
-
-        if ($queued) {
-            Flux::toast(text: __('Queued: it will send when this turn ends. Interrupt to stop the turn first.'));
-        }
     }
 
     /** Drop the waiting follow-up without sending it. */
@@ -300,7 +310,7 @@ class Chat extends Component
     {
         $this->authorize('update', $this->conversation);
 
-        $this->conversation->forceFill(['follow_up' => null])->save();
+        $this->conversation->forceFill(['follow_up' => null, 'follow_up_files' => null])->save();
         $this->reload();
     }
 
@@ -315,7 +325,7 @@ class Chat extends Component
         $draft = trim($this->draft);
         $waiting = trim((string) $this->conversation->follow_up);
 
-        if ($draft === '' && $waiting === '') {
+        if ($draft === '' && $waiting === '' && $this->attached === []) {
             $this->addError('draft', __('The message is empty.'));
 
             return;
@@ -327,12 +337,13 @@ class Chat extends Component
             return;
         }
 
-        if ($draft !== '' && ! $start->queue($this->conversation, $draft)) {
+        if (($draft !== '' || $this->attached !== []) && ! $start->queue($this->conversation, $draft, files: $this->attached)) {
             $this->conversation->refresh();
-            $start->queue($this->conversation, $draft, force: true);
+            $start->queue($this->conversation, $draft, force: true, files: $this->attached);
         }
 
         $this->draft = '';
+        $this->attached = [];
 
         if ($this->conversation->isBusy()) {
             try {
@@ -417,7 +428,30 @@ class Chat extends Component
             return ['skills' => [], 'error' => __('The skills could not be read: :reason', ['reason' => $e->getMessage()])];
         }
 
-        return ['skills' => $skills, 'error' => null];
+        return ['skills' => [...$this->builtInCommands($skills), ...$skills], 'error' => null];
+    }
+
+    /**
+     * The commands Claude Code has of its own, among those its session says it takes: the ones that
+     * mean something here, each once (a skill of the repository with the same name wins).
+     *
+     * @param  list<array{name: string, description: string, source: string, argument_hint?: string}>  $skills
+     * @return list<array{name: string, description: string, source: string}>
+     */
+    private function builtInCommands(array $skills): array
+    {
+        if ($this->conversation->runsOn() !== Agent::Claude) {
+            return [];
+        }
+
+        $taken = array_column($skills, 'name');
+        $known = array_filter(
+            (array) config('studio.claude_commands', []),
+            fn (string $name) => in_array($name, (array) ($this->conversation->runtime['commands'] ?? []), true) && ! in_array($name, $taken, true),
+            ARRAY_FILTER_USE_KEY,
+        );
+
+        return array_map(fn (string $name, string $description) => ['name' => $name, 'description' => __($description), 'source' => 'Claude Code'], array_keys($known), array_values($known));
     }
 
     public function allow(string $permissionId, DecidePermission $decide): void
@@ -425,9 +459,12 @@ class Chat extends Component
         $this->decide($permissionId, true, $decide);
     }
 
-    public function deny(string $permissionId, DecidePermission $decide): void
+    /** Not allowed; with a reason, the agent reads it and goes on from there. */
+    public function deny(string $permissionId, DecidePermission $decide, string $because = ''): void
     {
-        $this->decide($permissionId, false, $decide);
+        $because = trim(Str::limit($because, 4000));
+
+        $this->decide($permissionId, false, $decide, message: $because !== '' ? $because : null);
     }
 
     /** Allowed, and never asked again on this project: the rule Claude Code suggested, or Studio's for the command. */
@@ -607,94 +644,20 @@ class Chat extends Component
         $this->reload();
     }
 
-    /**
-     * What the chat draws, in order: one row per message, except that the work of a subagent goes
-     * inside its card (see children) and subagents started together sit side by side.
-     *
-     * @return list<array{agents: bool, messages: non-empty-list<Message>}>
-     */
-    #[Computed]
-    public function rows(): array
-    {
-        $rows = [];
-        $agents = [];
-
-        foreach ($this->messages() as $message) {
-            if (filled($message->payload['parent_tool_use_id'] ?? null) || $message->kind === Message::KIND_TOOL_RESULT) {
-                continue;
-            }
-
-            if ($message->isAgentCall()) {
-                $agents[] = $message;
-
-                continue;
-            }
-
-            if ($agents !== []) {
-                $rows[] = ['agents' => true, 'messages' => $agents];
-                $agents = [];
-            }
-
-            $rows[] = ['agents' => false, 'messages' => [$message]];
-        }
-
-        if ($agents !== []) {
-            $rows[] = ['agents' => true, 'messages' => $agents];
-        }
-
-        return $rows;
-    }
-
-    /**
-     * The messages of each subagent, by the id of the call that started it.
-     *
-     * @return Collection<array-key, Collection<int, Message>>
-     */
-    #[Computed]
-    public function children(): Collection
-    {
-        return $this->messages()
-            ->filter(fn (Message $message) => filled($message->payload['parent_tool_use_id'] ?? null) && $message->kind !== Message::KIND_TOOL_RESULT)
-            ->groupBy(fn (Message $message) => (string) $message->payload['parent_tool_use_id']);
-    }
-
-    /** @return Collection<int, Message> */
-    #[Computed]
-    public function messages(): Collection
-    {
-        $hidden = $this->showTools ? ['raw'] : ['raw', Message::KIND_THINKING];
-
-        return $this->conversation->messages()
-            ->whereNotIn('kind', $hidden)
-            ->orderBy('id')
-            ->get();
-    }
-
-    /**
-     * Tool results by the id of the call that produced them, to fold under the call.
-     *
-     * @return Collection<array-key, Message>
-     */
-    #[Computed]
-    public function toolResults(): Collection
-    {
-        return $this->messages()->where('kind', Message::KIND_TOOL_RESULT)->keyBy('tool_use_id');
-    }
-
     #[Computed]
     public function pending(): ?PermissionRequest
     {
         return $this->conversation->pendingPermission();
     }
 
-    private function decide(string $permissionId, bool $allow, DecidePermission $decide, ?string $always = null): void
+    private function decide(string $permissionId, bool $allow, DecidePermission $decide, ?string $always = null, ?string $message = null): void
     {
         $this->authorize('update', $this->conversation);
 
         $request = $this->conversation->permissionRequests()->where('uuid', $permissionId)->firstOrFail();
 
         try {
-            $decide->handle($request, auth()->user(), $allow, always: $always);
+            $decide->handle($request, auth()->user(), $allow, $message, always: $always);
         } catch (InvalidArgumentException $e) {
             Flux::toast(variant: 'warning', text: $e->getMessage());
         }
@@ -706,7 +669,13 @@ class Chat extends Component
     {
         $wasBusy = $this->conversation->isBusy();
         $this->conversation->refresh();
-        unset($this->messages, $this->toolResults, $this->pending, $this->rows, $this->children);
+        $this->forgetDrawn();
+
+        // the agent changed it (a plan approved, plan mode entered): not while the person is choosing another
+        if ($this->savedMode !== $this->conversation->permission_mode) {
+            $this->mode = $this->savedMode = $this->conversation->permission_mode;
+        }
+
         $this->dispatch('chat-updated');
 
         if ($this->signal !== $this->conversation->signal()) {
@@ -740,6 +709,10 @@ class Chat extends Component
                 && app(Inference::class)->ready(),
             'efforts' => (array) config('studio.efforts', []),
             'modes' => $this->modesFor(Agent::of($this->agent)),
+            // the mode button under the input: the modes as the conversation's own agent reads them
+            'quickModes' => $this->modesFor($this->conversation->runsOn()),
+            'waiting' => $pending === null ? 0 : $this->conversation->permissionRequests()->where('status', 'pending')->count(),
+            'troubledServers' => $this->troubledServers(),
             'onAgent' => Agent::of($this->agent),
             'mcpNames' => array_keys((new BridgeClient($this->conversation->workspace))->mcpServers($this->conversation) ?? []),
             'browser' => $this->conversation->workspace->project->agentSettings()['browser'],

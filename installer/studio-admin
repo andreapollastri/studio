@@ -8,20 +8,19 @@
 # answer is one JSON object on stdout ({"ok":true,...} or {"ok":false,"error":"…"}).
 #
 # Git travels as git_token + git_username (what git sends over HTTPS to the
-# installation's provider: GitHub, GitLab, Bitbucket, Azure DevOps or Hub); a
-# workspace also gets git_env, the variables the agent's CLI, Larapilot and Partitura read.
+# installation's provider: GitHub, GitLab, Bitbucket or Azure DevOps); a
+# workspace also gets git_env, the variables the agent's CLI and Larapilot read.
 #
-# A project is a Laravel app (with Larapilot) or a Symfony one (with Partitura): which, the
-# helper reads from the tree itself (app_framework), and answers it to Studio as `framework`.
+# What a project is made with travels with every command of a project, a workspace or a sandbox:
+# framework (laravel|symfony|wordpress|php; empty: read from the repository, and said in the answer),
+# public_dir (empty: where that kind of app has it) and release, schedule_command, worker_command
+# (the project's own commands: after each build, every minute, always running).
 #
-#   project-bootstrap <slug>           {framework, repo_url, branch, php_version, git_token, git_username, git_provider, git_name, git_email}
+#   project-bootstrap <slug>           {repo_url, branch, php_version, framework, git_token, git_username, git_provider, git_name, git_email}
 #                                      a repository Studio just created, filled and pushed: fresh Laravel + Boost +
-#                                      Larapilot, or (framework: symfony) fresh Symfony + AI Mate + Partitura
+#                                      Larapilot, Symfony, WordPress (Bedrock) or a small PHP app
 #   project-create   <slug>            {repo_url, branch, php_version, db_engine, site_host, site_aliases, git_token, git_username}
-#                                      → framework, environment (the site's APP_ENV), dashboard (whether it serves
-#                                      Larapilot's or Partitura's)
-#   project-deploy   <slug>            {branch, php_version, git_token, git_username, and project-configure's services}
-#                                      → the same
+#   project-deploy   <slug>            {branch, php_version, git_token, git_username}
 #   project-configure <slug>           {php_version, site_host, site_aliases, scheduler, queues, reverb, reverb_port, horizon, pulse, timezone}
 #                                      site_host: where the site answers (APP_URL); site_aliases: its other names
 #   project-delete   <slug>
@@ -89,7 +88,7 @@
 #                                      of its own (studio-domain-task) that runs studio-domain and writes
 #                                      /var/lib/studio-domain/state.json and task.log
 #   (domain-run <action> <target>      what the unit runs; not for Studio to call)
-#   git-cli          <provider>        github|gitlab|bitbucket|azure|hub: the agents' CLI for that forge, installed
+#   git-cli          <provider>        github|gitlab|bitbucket|azure: the agents' CLI for that forge, installed
 #                                      when missing (ensure_git_cli of the release's installer/lib/system.sh)
 #   php-install      <version>         one of the release's optional PHP versions (8.3, 8.4), with its
 #                                      extensions and PHP-FPM (add_php of the release's installer/lib/system.sh);
@@ -170,8 +169,8 @@ project_timezone() {
 }
 reload_all_fpm() { local d; for d in /etc/php/*/fpm; do [ -d "$d" ] && systemctl reload "php$(basename "$(dirname "$d")")-fpm" 2>/dev/null || true; done; }
 
-# The variables a workspace may get for the agent's CLI, Larapilot and Partitura, on any provider.
-GIT_AGENT_VARS=(GITHUB_TOKEN GH_TOKEN GITLAB_TOKEN GLAB_TOKEN GITLAB_HOST BITBUCKET_ACCESS_TOKEN AZURE_DEVOPS_EXT_PAT HUB_TOKEN HUB_URL)
+# The variables a workspace may get for the agent's CLI and Larapilot, on any provider.
+GIT_AGENT_VARS=(GITHUB_TOKEN GH_TOKEN GITLAB_TOKEN GLAB_TOKEN GITLAB_HOST BITBUCKET_ACCESS_TOKEN AZURE_DEVOPS_EXT_PAT)
 
 # write_git_env FILE — GIT_TOKEN and GIT_USERNAME for the askpass helper, from the input
 write_git_env() {
@@ -199,6 +198,21 @@ render() { # render TEMPLATE OUT KEY=VALUE...
     case "$out" in
         /etc/caddy/*) chmod 644 "$out" ;;
     esac
+}
+
+SYMFONY_KEYS=(APP_DEBUG APP_SECRET APP_TIMEZONE DEFAULT_URI DATABASE_URL REDIS_URL MESSENGER_TRANSPORT_DSN PARTITURA_API_TOKEN PARTITURA_AGENT)
+
+symfony_env_sync() {
+    local app=$1 env f k v
+    env=$(grep -E '^APP_ENV=' "$(env_file "$app" symfony)" 2>/dev/null | tail -n1 | cut -d= -f2-)
+    [[ "$env" =~ ^[a-z]+$ ]] || return 0
+    f="$app/.env.$env.local"
+    [ ! -L "$f" ] || rm -f "$f"
+    for k in "${SYMFONY_KEYS[@]}"; do
+        grep -qsE "^(export +)?$k=" "$app/.env.$env" "$f" 2>/dev/null || continue
+        v=$(grep -E "^(export +)?$k=" "$(env_file "$app" symfony)" 2>/dev/null | tail -n1 | sed -E "s/^(export +)?$k=//")
+        [ -z "$v" ] || set_env "$f" "$k" "$v"
+    done
 }
 
 reload_fpm() { systemctl reload "php$1-fpm"; }
@@ -229,6 +243,8 @@ reload_caddy() { try_reload_caddy || fail "$CADDY_ERR"; }
 
 set_env() { # set_env FILE KEY VALUE — the value is literal: `\`, `&` and `|` mean nothing to sed here
     local f=$1 k=$2 v=${3//$'\n'/} escaped
+    # root writes here, in folders people own: a link would send it elsewhere
+    [ ! -L "$f" ] || fail "$f is a link: Studio writes this server's settings there, it must be a file"
     escaped=$(printf '%s' "$v" | sed -e 's/[\\&|]/\\&/g')
     if grep -qE "^${k}=" "$f" 2>/dev/null; then sed -i "s|^${k}=.*|${k}=${escaped}|" "$f"; else printf '%s=%s\n' "$k" "$v" >> "$f"; fi
 }
@@ -238,14 +254,26 @@ unset_env() { # unset_env FILE KEY...
     for k in "$@"; do sed -i "/^${k}=/d" "$f"; done
 }
 
-# grant_web APPDIR — Caddy (user caddy) serves public/ itself: static files, and the
-# stat behind php_fastcgi's try_files. The app is cloned with umask 027, so Caddy
-# gets its way in through ACLs: traverse the app, read public/ (and the storage
-# behind public/storage), nothing else.
+# grant_web APPDIR — after app_stack: Caddy (user caddy) serves the public folder itself: static
+# files, and the stat behind php_fastcgi's try_files. The app is cloned with umask 027, so Caddy
+# gets its way in through ACLs: traverse the app, read the public folder (and the storage behind
+# public/storage), nothing else. Where the public folder is the repository itself, not its .git
+# nor its settings; what else must not be read there is refused by the host (caddy_private_snippet).
 grant_web() {
-    local app=$1
+    local app=$1 web dir
     setfacl -m u:caddy:x "$(dirname "$app")" "$app" 2>/dev/null || true
-    [ -d "$app/public" ] && setfacl -R -m u:caddy:rX -m d:u:caddy:rX "$app/public"
+    if [ -d "$WEB_PATH" ]; then
+        # app_stack made sure that it is inside the repository, wherever a link leads
+        web=$(realpath "$WEB_PATH")
+        setfacl -R -P -m u:caddy:rX -m d:u:caddy:rX "$web"
+        # and the folders on the way to it (app/public)
+        dir=$(dirname "$web")
+        while [ "${#dir}" -gt "${#app}" ]; do setfacl -m u:caddy:x "$dir" 2>/dev/null || true; dir=$(dirname "$dir"); done
+    fi
+    if [ "$WEB" = . ]; then
+        if [ -d "$app/.git" ]; then setfacl -R -b "$app/.git" 2>/dev/null || true; fi
+        chmod 600 "$(env_file "$app" "$STACK")" 2>/dev/null || true
+    fi
     if [ -d "$app/storage/app/public" ]; then
         setfacl -m u:caddy:x "$app/storage" "$app/storage/app"
         setfacl -R -m u:caddy:rX -m d:u:caddy:rX "$app/storage/app/public"
@@ -351,175 +379,396 @@ db_drop() { # db_drop ENGINE NAME
 db_port() { [ "$1" = pgsql ] && echo 5432 || echo 3306; }
 db_connection() { [ "$1" = pgsql ] && echo pgsql || echo mysql; }
 
-# db_url ENGINE USER PASSWORD NAME — a DATABASE_URL, as Doctrine reads it: with the version of
-# this server, which decides the SQL it writes. The password is Studio's own, hexadecimal.
-db_url() {
-    local v
-    if [ "$1" = pgsql ]; then
-        v=$(sudo -u postgres psql -qtAc 'SHOW server_version' 2>/dev/null | grep -oE '^[0-9]+(\.[0-9]+)?' || true)
-        printf 'postgresql://%s:%s@127.0.0.1:5432/%s?serverVersion=%s&charset=utf8' "$2" "$3" "$4" "${v:-16}"
-    else
-        v=$(mariadb -NBe 'SELECT VERSION()' 2>/dev/null | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -n1 || true)
-        printf 'mysql://%s:%s@127.0.0.1:3306/%s?serverVersion=%s-MariaDB&charset=utf8mb4' "$2" "$3" "$4" "${v:-10.11.0}"
-    fi
+# ----------------------------------------------------------------- stacks ---
+# What a project is made with: laravel, symfony, wordpress, or php for anything else that answers
+# in PHP. Studio sends it as `framework`; empty, it is read from the repository. Each kind keeps this
+# server's settings (the address, the database) in one file that is never committed: .env.local for
+# Symfony, whose .env belongs to the repository, .env for the others.
+
+STACK=laravel; WEB=public; WEB_PATH=; WP_PASSWORD=
+# app-run runs a command with the project's PHP and settings; app-env.php puts a .env in the
+# environment of an app that does not read it by itself; both in installer/templates
+APP_RUN=/usr/local/lib/studio/app-run
+APP_ENV_PHP=/usr/local/lib/studio/app-env.php
+WP_CLI=/usr/local/lib/studio/wp-cli.phar
+
+valid_framework() { [[ "$1" =~ ^(laravel|symfony|wordpress|php)$ ]] || fail "unknown kind of app: $1"; }
+# A folder of the repository, or "." for the repository itself: it goes into a Caddy file.
+valid_public_dir() { [ "$1" = . ] || { [ "${#1}" -le 120 ] && [[ "$1" =~ ^[A-Za-z0-9_][A-Za-z0-9._-]*(/[A-Za-z0-9_][A-Za-z0-9._-]*)*$ ]]; } || fail "invalid public folder: $1"; }
+
+# composer_has APPDIR PACKAGE — the repository asks for that package itself
+composer_has() { [ -f "$1/composer.json" ] && jq -e --arg p "$2" '((.require // {}) + (."require-dev" // {})) | has($p)' "$1/composer.json" >/dev/null 2>&1; }
+
+# wordpress_reads_dotenv APPDIR — Bedrock (web/) and Radicle (public/): WordPress is a Composer
+# package in <public>/wp, and the repository's own wp-config.php reads .env
+wordpress_reads_dotenv() {
+    { [ -f "$1/config/application.php" ] && [ -f "$1/web/wp-config.php" ]; } || { [ -f "$1/bedrock/application.php" ] && [ -f "$1/public/wp-config.php" ]; }
 }
 
-# test_db NAME — the test database of the app that runs on NAME. Symfony's tests run on a real
-# server, on this name and what the project adds to it (_test, and ParaTest's token): a hash,
-# because NAME may already be as long as a name can be.
-test_db() { printf 'tst_%s' "$(printf '%s' "$1" | md5sum | cut -c1-16)"; }
-
-# test_db_create ENGINE NAME — it, and the right for NAME's role to drop and create it again
-# with any suffix (doctrine:database:create, Foundry's reset), and no other database
-test_db_create() {
-    local t; t=$(test_db "$2")
-    if [ "$1" = pgsql ]; then
-        # PostgreSQL grants the creation of databases, not of some names; what others own stays out of reach
-        sudo -u postgres psql -qc "ALTER ROLE \"$2\" CREATEDB"
-        local d
-        for d in "$t" "${t}_test"; do
-            sudo -u postgres psql -qtAc "SELECT 1 FROM pg_database WHERE datname='$d'" | grep -q 1 \
-                || sudo -u postgres psql -qc "CREATE DATABASE \"$d\" OWNER \"$2\""
-        done
-    else
-        # in a grant `_` is a wildcard: escaped, or the name would match others
-        mariadb -e "GRANT ALL PRIVILEGES ON \`tst\\_${t#tst_}%\`.* TO '$2'@'localhost'; CREATE DATABASE IF NOT EXISTS \`$t\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE DATABASE IF NOT EXISTS \`${t}_test\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-    fi
+# wordpress_root APPDIR — the folder WordPress answers from, nothing when the repository has none:
+# the whole of it, or wp-content alone (WordPress itself then comes from wordpress.org)
+wordpress_root() {
+    local dir
+    if wordpress_reads_dotenv "$1"; then if [ -f "$1/web/wp-config.php" ]; then echo web; else echo public; fi; return 0; fi
+    for dir in . public web htdocs www public_html; do
+        if [ -f "$1/$dir/wp-load.php" ] || [ -f "$1/$dir/wp-config-sample.php" ] || [ -d "$1/$dir/wp-content" ]; then echo "$dir"; return 0; fi
+    done
+    return 0
 }
 
-# test_db_drop ENGINE NAME — every test database of NAME's, before its role goes
-test_db_drop() {
-    local t d; t=$(test_db "$2")
-    case "$1" in
-        mariadb) for d in $(mariadb -NBe "SELECT schema_name FROM information_schema.schemata WHERE LEFT(schema_name, ${#t}) = '$t'" 2>/dev/null || true); do mariadb -e "DROP DATABASE IF EXISTS \`$d\`"; done ;;
-        pgsql)   for d in $(sudo -u postgres psql -qtAc "SELECT datname FROM pg_database WHERE left(datname, ${#t}) = '$t'" 2>/dev/null || true); do sudo -u postgres psql -qc "DROP DATABASE IF EXISTS \"$d\""; done ;;
+detect_framework() { # APPDIR
+    if [ -f "$1/artisan" ]; then echo laravel
+    elif [ -f "$1/bin/console" ] && { [ -f "$1/symfony.lock" ] || composer_has "$1" symfony/framework-bundle || composer_has "$1" symfony/symfony; }; then echo symfony
+    elif [ -n "$(wordpress_root "$1")" ]; then echo wordpress
+    else echo php; fi
+}
+
+# web_root APPDIR STACK — the public folder, relative to the repository
+web_root() {
+    local dir; dir=$(field public_dir)
+    if [ -n "$dir" ]; then
+        valid_public_dir "$dir"
+        [ -d "$1/$dir" ] || fail "the public folder $dir is not in the repository: correct it in the project's settings"
+        printf '%s' "$dir"; return 0
+    fi
+    case "$2" in
+        wordpress) dir=$(wordpress_root "$1"); printf '%s' "${dir:-.}"; return 0 ;;
+        php) for dir in public public_html htdocs web www docroot; do
+                 if [ -f "$1/$dir/index.php" ] || [ -f "$1/$dir/index.html" ]; then printf '%s' "$dir"; return 0; fi
+             done
+             printf . ;;
+        # Symfony before 4 answered from web/
+        symfony) if [ ! -d "$1/public" ] && [ -d "$1/web" ]; then printf web; else printf public; fi ;;
+        *) printf public ;;
     esac
 }
 
-# ---------------------------------------------------------------- framework -
-# Laravel keeps what is the machine's in .env, out of git. Symfony commits .env and reads the
-# machine's from .env.local; a committed .env.<APP_ENV> wins over that, and .env.<APP_ENV>.local
-# over all of them.
-
-is_symfony() { [ -f "$1/bin/console" ] && [ ! -f "$1/artisan" ]; }
-app_framework() { if is_symfony "$1"; then echo symfony; else echo laravel; fi; }
-app_env_file() { if is_symfony "$1"; then printf '%s/.env.local' "$1"; else printf '%s/.env' "$1"; fi; }
-# the key an app reads its own address from
-app_url_key() { if is_symfony "$1"; then echo DEFAULT_URI; else echo APP_URL; fi; }
-
-# own_app_env USER APPDIR — the machine's settings are the app's user's alone
-own_app_env() {
-    local f files=("$2/.env")
-    # Symfony's .env is a file of the repository
-    if is_symfony "$2"; then files=("$2/.env.local" "$2"/.env.*.local); fi
-    for f in "${files[@]}"; do
-        [ -f "$f" ] && [ ! -L "$f" ] || continue
-        chown "$1:$1" "$f"; chmod 600 "$f"
-    done
+# app_stack APPDIR — STACK, WEB (relative) and WEB_PATH of the app that is there
+app_stack() {
+    local root inside
+    STACK=$(field framework); [ -n "$STACK" ] || STACK=$(detect_framework "$1")
+    valid_framework "$STACK"
+    if [ "$STACK" = wordpress ] && [ "$(field db_engine)" = pgsql ]; then fail "WordPress runs on MariaDB: choose it as the project's database"; fi
+    WEB=$(web_root "$1" "$STACK") || exit 1
+    if [ "$WEB" = . ]; then WEB_PATH=$1; else WEB_PATH="$1/$WEB"; fi
+    [ -d "$WEB_PATH" ] || return 0
+    root=$(realpath "$1"); inside=$(realpath "$WEB_PATH")
+    case "$inside/" in "$root"/*) ;; *) fail "the public folder $WEB leads out of the repository" ;; esac
 }
 
-# set_app_env APPDIR KEY VALUE — one of the machine's settings, wherever this app reads them
-set_app_env() {
-    if ! is_symfony "$1"; then set_env "$1/.env" "$2" "$3"; return 0; fi
-    local f="$1/.env.local"
-    # never through a link the repository or the workspace left there: this runs as root
-    if [ -L "$f" ]; then rm -f "$f"; fi
-    set_env "$f" "$2" "$3"
-}
-# app_env_value APPDIR KEY — what it holds now, empty when it is not there
-app_env_value() { { sed -n "s/^$2=//p" "$(app_env_file "$1")" 2>/dev/null || true; } | tail -n1; }
+env_file() { if [ "$2" = symfony ]; then printf '%s/.env.local' "$1"; else printf '%s/.env' "$1"; fi; } # APPDIR STACK
 
-# what Studio writes in a Symfony app's .env.local, APP_ENV apart
-SYMFONY_KEYS=(APP_DEBUG APP_SECRET APP_TIMEZONE DEFAULT_URI DATABASE_URL REDIS_URL MESSENGER_TRANSPORT_DSN PARTITURA_API_TOKEN PARTITURA_AGENT)
-
-# symfony_env_sync APPDIR — a key the repository commits for this environment (.env.dev, with the
-# DATABASE_URL of somebody's Docker) would win over .env.local: Studio's value goes one file further.
-# So does a key already there: a sandbox starts with a copy of the workspace's, its database included
-symfony_env_sync() {
-    local app=$1 env f k v
-    env=$(app_env_value "$app" APP_ENV)
-    [[ "$env" =~ ^[a-z]+$ ]] || return 0
-    f="$app/.env.$env.local"
-    if [ -L "$f" ]; then rm -f "$f"; fi
-    for k in "${SYMFONY_KEYS[@]}"; do
-        grep -qsE "^(export +)?$k=" "$app/.env.$env" "$f" || continue
-        v=$(app_env_value "$app" "$k")
-        if [ -n "$v" ]; then set_env "$f" "$k" "$v"; fi
-    done
-}
-
-# symfony_site_env APPDIR — a Symfony site runs with APP_ENV=staging where the repository has that
-# environment (what Studio's own projects start with: Partitura's dashboard asks for a sign-in
-# there), and with prod where it has not: an environment nobody configured may not even boot.
+# symfony_site_env APPDIR — run the site in staging only when its repository defines that environment
 symfony_site_env() {
     local app=$1
     if grep -qs 'getAllowedEnvs' "$app/src/Kernel.php" && ! grep -qE "['\"]staging['\"]" "$app/src/Kernel.php"; then echo prod; return 0; fi
     if grep -qsE "['\"]staging['\"] *=> *true" "$app/config/bundles.php" || [ -d "$app/config/packages/staging" ] || [ -f "$app/.env.staging" ] \
         || grep -rqsE '^when@staging:' "$app/config"; then echo staging; else echo prod; fi
 }
-# site_env APPDIR — the APP_ENV of a project's site
-site_env() { if is_symfony "$1"; then symfony_site_env "$1"; else echo staging; fi; }
 
-# console USER APPDIR ENVFILE PHP ARGS… — the app's own console
-console() {
-    local user=$1 app=$2 envfile=$3 php=$4; shift 4
-    if is_symfony "$app"; then run_as "$user" "$app" "$envfile" "php$php" bin/console "$@"; else run_as "$user" "$app" "$envfile" "php$php" artisan "$@"; fi
+# runtime_env STACK local|staging APPDIR — the same in the app's own words
+runtime_env() {
+    case "$1:$2" in
+        symfony:local) echo dev ;;
+        symfony:*) symfony_site_env "$3" ;;
+        wordpress:local) echo development ;;
+        *) echo "$2" ;;
+    esac
 }
 
-# app_migrate USER APPDIR ENVFILE PHP — the app's migrations; a Symfony app without Doctrine's has none
-app_migrate() {
-    if ! is_symfony "$2"; then console "$@" migrate --force --quiet; return; fi
-    [ -d "$2/vendor/doctrine/doctrine-migrations-bundle" ] || return 0
-    console "$@" doctrine:migrations:migrate --no-interaction --allow-no-migration --quiet
+# has_env FILE KEY — the key is there with a value
+has_env() { grep -qE "^$2=.+" "$1" 2>/dev/null; }
+
+# php_dir VERSION — a folder where `php` is that version, to put first in a PATH
+php_dir() {
+    local dir="/usr/local/lib/studio/php/$1"
+    if [ ! -e "$dir/php" ]; then mkdir -p "$dir"; ln -sfn "/usr/bin/php$1" "$dir/php"; chmod 755 /usr/local/lib/studio/php "$dir"; fi
+    printf '%s' "$dir"
 }
 
-# app_optimize USER APPDIR ENVFILE PHP — the caches of a site
-app_optimize() { if is_symfony "$2"; then console "$@" cache:clear --quiet; else console "$@" optimize --quiet; fi; }
-
-# app_dashboard USER APPDIR ENVFILE PHP — true|false: the site serves Larapilot's or Partitura's pages
-app_dashboard() {
-    if ! is_symfony "$2" || console "$@" debug:router partitura.dashboard.index >/dev/null 2>&1; then echo true; else echo false; fi
+# run_app USER APPDIR ENVFILE PHP command… — after app_stack, run_as with the project's own PHP and,
+# where the app does not read them by itself, its settings in the environment
+run_app() {
+    local user=$1 app=$2 envfile=$3 php=$4 settings=-; shift 4
+    case "$STACK" in wordpress|php) settings=$(env_file "$app" "$STACK") ;; esac
+    run_as "$user" "$app" "$envfile" "$APP_RUN" "$app" "$settings" "$(php_dir "$php")" "$@"
 }
 
-# symfony_workers USER APPDIR PHP QUEUES SCHEDULER — the Messenger transports a worker consumes, comma
-# separated: those of QUEUES this app has ("default", what Laravel calls its own, is async, the name
-# of Symfony's recipe) and, with SCHEDULER=1, its schedules, which are transports too (scheduler_<name>).
-# A name the app does not have is left out: its worker would stop and start for ever.
-symfony_workers() {
-    local user=$1 app=$2 php=$3 scheduler=$5 has q names=() chosen=()
-    has=$(console "$user" "$app" "" "$php" debug:container --tag=messenger.receiver --format=json 2>/dev/null \
-        | jq -r '[.definitions[]?.tags[]? | select(.name == "messenger.receiver") | .parameters.alias // empty] | unique | .[]' 2>/dev/null || true)
-    IFS=',' read -ra names <<< "$4"
-    for q in "${names[@]+"${names[@]}"}"; do
-        if [ "$q" = default ] && ! grep -qx default <<< "$has"; then q=async; fi
-        if grep -qxF -- "$q" <<< "$has"; then chosen+=("$q"); else log "$app has no Messenger transport named $q: no worker for it"; fi
-    done
-    if [ "$scheduler" = 1 ]; then
-        while IFS= read -r q; do
-            if [[ "$q" =~ ^scheduler_[a-z0-9_-]{1,30}$ ]]; then chosen+=("$q"); elif [[ "$q" = scheduler_* ]]; then log "the schedule ${q#scheduler_} has a name Studio cannot give a service: no worker for it"; fi
-        done <<< "$has"
+# git_tracks USER APPDIR PATH
+git_tracks() { run_as "$1" "$2" "" git ls-files --error-unmatch -- "$3" >/dev/null 2>&1; }
+
+# keep_out_of_git USER APPDIR PATTERN… — what this server puts in the repository's folder, unless the
+# repository ignores it already: in .git/info/exclude, which a clone and its worktrees share
+keep_out_of_git() {
+    local user=$1 app=$2; shift 2
+    run_as "$user" "$app" "" bash -c '
+        file=$(git rev-parse --git-path info/exclude) && mkdir -p "$(dirname "$file")" || exit 0
+        for p in "$@"; do
+            git check-ignore -q -- "${p#/}" 2>/dev/null || grep -qxF -- "$p" "$file" 2>/dev/null || printf "%s\n" "$p" >> "$file"
+        done' keep_out_of_git "$@" >/dev/null 2>&1 || log "could not keep $* out of git"
+}
+
+# database_url ENGINE NAME PASSWORD — as Doctrine reads it, with the server's version so that it does not have to ask
+database_url() {
+    local version
+    if [ "$1" = pgsql ]; then
+        version=$(sudo -u postgres psql -qtAc 'SHOW server_version' 2>/dev/null | grep -oE '^[0-9]+(\.[0-9]+)?' || true)
+        printf 'postgresql://%s:%s@127.0.0.1:5432/%s?serverVersion=%s&charset=utf8' "$2" "$3" "$2" "${version:-16}"
+    else
+        version=$(mariadb -N -e 'SELECT VERSION()' 2>/dev/null | grep -oE '^[0-9]+\.[0-9]+\.[0-9]+' || true)
+        printf 'mysql://%s:%s@127.0.0.1:3306/%s?serverVersion=%s-MariaDB&charset=utf8mb4' "$2" "$3" "$2" "${version:-10.11.2}"
     fi
-    (IFS=,; printf '%s' "${chosen[*]+"${chosen[*]}"}")
 }
 
-# write_env APPDIR URL ENV DEBUG ENGINE DBNAME DBPASS PREFIX — ENV is staging (a site) or local (a
-# preview, a sandbox); a Symfony app calls them staging or prod (symfony_site_env), and dev
-write_env() {
-    local app=$1 url=$2 env=$3 debug=$4 engine=$5 db=$6 pass=$7 prefix=$8
-    if is_symfony "$app"; then
-        if [ "$env" = local ]; then env=dev; else env=$(symfony_site_env "$app"); fi
-        set_app_env "$app" APP_ENV "$env"
-        # said, always: Symfony turns the debug pages on in every environment but prod
-        if [ "$debug" = true ]; then set_app_env "$app" APP_DEBUG 1; else set_app_env "$app" APP_DEBUG 0; fi
-        [ -n "$(app_env_value "$app" APP_SECRET)" ] || set_app_env "$app" APP_SECRET "$(openssl rand -hex 32)"
-        set_app_env "$app" DEFAULT_URI "$url"
-        set_app_env "$app" DATABASE_URL "\"$(db_url "$engine" "$db" "$pass" "$db")\""
-        set_app_env "$app" REDIS_URL redis://127.0.0.1:6379
-        # the agent of Partitura's own dashboard would run as this app's user, beside Studio's chat and outside its rules
-        set_app_env "$app" PARTITURA_AGENT false
-        symfony_env_sync "$app"
+# start_env USER APPDIR FILE EXAMPLE… — the settings' file, from the first example the repository has.
+# As its owner: root would read whatever an example that is a link points to.
+start_env() {
+    local user=$1 app=$2 file=$3 example; shift 3
+    [ ! -L "$file" ] || fail "$file is a link: Studio writes this server's settings there, it must be a file"
+    [ ! -f "$file" ] || return 0
+    for example in "$@"; do
+        if [ -f "$app/$example" ] && run_as "$user" "$app" "" cp -- "$example" "$file" 2>/dev/null; then return 0; fi
+    done
+    run_as "$user" "$app" "" touch -- "$file"
+}
+
+# write_app_env USER APPDIR URL local|staging ENGINE DBNAME DBPASS PREFIX — after app_stack: this
+# server's settings where this kind of app reads them, readable by its owner alone and out of git
+write_app_env() {
+    local user=$1 app=$2 url=$3 env=$4 engine=$5 db=$6 pass=$7 prefix=$8 f key runtime
+    f=$(env_file "$app" "$STACK"); runtime=$(runtime_env "$STACK" "$env" "$app")
+    case "$STACK" in
+        laravel)
+            start_env "$user" "$app" "$f" .env.example
+            write_env "$app" "$url" "$env" "$([ "$env" = local ] && echo true || echo false)" "$engine" "$db" "$pass" "$prefix" ;;
+        symfony)
+            start_env "$user" "$app" "$f"
+            set_env "$f" APP_ENV "$runtime"
+            set_env "$f" APP_DEBUG "$([ "$runtime" = prod ] && echo 0 || echo 1)"
+            has_env "$f" APP_SECRET || set_env "$f" APP_SECRET "$(openssl rand -hex 16)"
+            set_env "$f" DEFAULT_URI "$url"
+            set_env "$f" DATABASE_URL "\"$(database_url "$engine" "$db" "$pass")\""
+            if grep -qs '^REDIS_URL=' "$app/.env"; then set_env "$f" REDIS_URL redis://127.0.0.1:6379; fi
+            # the recipe leaves the queue's table to a migration nobody has written yet: the worker makes it
+            if grep -qs '^MESSENGER_TRANSPORT_DSN=doctrine:' "$app/.env"; then set_env "$f" MESSENGER_TRANSPORT_DSN 'doctrine://default?auto_setup=1'; fi
+            set_env "$f" PARTITURA_AGENT false
+            symfony_env_sync "$app" ;;
+        wordpress)
+            start_env "$user" "$app" "$f" .env.example
+            set_env "$f" DB_NAME "$db"; set_env "$f" DB_USER "$db"; set_env "$f" DB_PASSWORD "$pass"; set_env "$f" DB_HOST 127.0.0.1
+            for key in AUTH_KEY SECURE_AUTH_KEY LOGGED_IN_KEY NONCE_KEY AUTH_SALT SECURE_AUTH_SALT LOGGED_IN_SALT NONCE_SALT; do
+                # Bedrock's example says 'generateme'
+                if ! has_env "$f" "$key" || grep -qE "^$key=.*generateme" "$f"; then set_env "$f" "$key" "$(openssl rand -hex 32)"; fi
+            done ;;
+        php)
+            start_env "$user" "$app" "$f" .env.example .env.dist .env.sample
+            set_env "$f" DB_CONNECTION "$(db_connection "$engine")"; set_env "$f" DB_HOST 127.0.0.1; set_env "$f" DB_PORT "$(db_port "$engine")"
+            set_env "$f" DB_DATABASE "$db"; set_env "$f" DB_USERNAME "$db"; set_env "$f" DB_PASSWORD "$pass"
+            set_env "$f" DATABASE_URL "\"$(database_url "$engine" "$db" "$pass")\""
+            # the other names the same things go by, when the repository's example uses them
+            for key in DB_NAME DB_USER MYSQL_DATABASE MYSQL_USER POSTGRES_DB POSTGRES_USER; do if grep -q "^$key=" "$f"; then set_env "$f" "$key" "$db"; fi; done
+            for key in DB_PASS DB_PWD MYSQL_PASSWORD POSTGRES_PASSWORD; do if grep -q "^$key=" "$f"; then set_env "$f" "$key" "$pass"; fi; done
+            for key in MYSQL_HOST POSTGRES_HOST REDIS_HOST; do if grep -q "^$key=" "$f"; then set_env "$f" "$key" 127.0.0.1; fi; done ;;
+    esac
+    if [ "$STACK" != laravel ]; then
+        apply_preview_env "$app" "$env"
+        set_app_url "$app" "$url"
+        keep_out_of_git "$user" "$app" "/$(basename "$f")"
+    fi
+    chown "$user:$user" "$f"; chmod 600 "$f"
+}
+
+# app_dashboard USER APPDIR ENVFILE PHP — whether the site's toolkit dashboard is enabled
+app_dashboard() {
+    if [ "$STACK" = symfony ]; then
+        if run_app "$1" "$2" "$3" "$4" php bin/console debug:router partitura.dashboard.index >/dev/null 2>&1; then echo true; else echo false; fi
+    else
+        echo "$([ "$STACK" = laravel ] && echo true || echo false)"
+    fi
+}
+
+# set_app_url APPDIR URL, app_url APPDIR — after app_stack: the address the app believes it is at
+set_app_url() {
+    local f; f=$(env_file "$1" "$STACK")
+    case "$STACK" in
+        symfony) set_env "$f" DEFAULT_URI "$2" ;;
+        wordpress) set_env "$f" WP_HOME "$2"; if wordpress_reads_dotenv "$1"; then set_env "$f" WP_SITEURL "$2/wp"; else set_env "$f" WP_SITEURL "$2"; fi ;;
+        *) set_env "$f" APP_URL "$2" ;;
+    esac
+}
+app_url() {
+    local key=APP_URL
+    case "$STACK" in symfony) key=DEFAULT_URI ;; wordpress) key=WP_HOME ;; esac
+    grep -E "^$key=" "$(env_file "$1" "$STACK")" 2>/dev/null | head -n 1 | cut -d= -f2-
+}
+
+# stack_env_ready APPDIR — the settings are there for this kind of app: a project whose kind was
+# corrected in Studio has those of the kind it was
+stack_env_ready() {
+    local key=DB_DATABASE
+    case "$STACK" in symfony) key=DATABASE_URL ;; wordpress) key=DB_NAME ;; esac
+    has_env "$(env_file "$1" "$STACK")" "$key"
+}
+
+# hide_tracked_env USER APPDIR — a repository that commits its .env: in a workspace git does not look at
+# that file any more, or the server's database password would be in the next commit
+hide_tracked_env() {
+    local name; name=$(basename "$(env_file "$2" "$STACK")")
+    if [ "$STACK" != laravel ] && git_tracks "$1" "$2" "$name"; then
+        run_as "$1" "$2" "" git update-index --skip-worktree -- "$name" || log "git still looks at $name"
+    fi
+}
+
+# ---- WordPress
+
+# wp_run USER APPDIR ENVFILE PHP arguments… — WP-CLI on the app, as its owner
+wp_run() {
+    local user=$1 app=$2 envfile=$3 php=$4 core=$WEB_PATH; shift 4
+    if wordpress_reads_dotenv "$app"; then core="$WEB_PATH/wp"; fi
+    run_app "$user" "$app" "$envfile" "$php" php "$WP_CLI" --path="$core" --no-color "$@"
+}
+
+ensure_wp() {
+    if [ -f "$WP_CLI" ] && [ -x /usr/local/bin/wp ]; then return 0; fi
+    local lib="${STUDIO_DIR:-/opt/studio/current}/installer/lib/system.sh"
+    [ -f "$lib" ] || fail "the system library of this release is missing ($lib)"
+    # shellcheck disable=SC1090
+    ( . "$lib"; ensure_wp_cli ) >&2 || fail "WP-CLI could not be installed on this server"
+}
+
+# wordpress_prepare USER APPDIR ENVFILE PHP — after its settings, before anything asks WordPress: the
+# core when the repository has only wp-content, and a wp-config.php that reads .env when it has none
+wordpress_prepare() {
+    local user=$1 app=$2 envfile=$3 php=$4 at='' config="$WEB_PATH/wp-config.php" up='' tmp content=''
+    ensure_wp
+    if wordpress_reads_dotenv "$app"; then return 0; fi
+    [ "$WEB" = . ] || at="$WEB/"
+    # what WordPress writes while it runs: media, unless the repository has them on purpose, and its log
+    if ! run_as "$user" "$app" "" git ls-files -- "${at}wp-content/uploads" 2>/dev/null | grep -q .; then keep_out_of_git "$user" "$app" "/${at}wp-content/uploads/"; fi
+    keep_out_of_git "$user" "$app" "/${at}wp-content/debug.log" "/${at}wp-content/upgrade/" "/${at}wp-content/upgrade-temp-backup/"
+    if [ "$WEB" != . ]; then
+        # so that `wp` works from the top of the repository
+        if [ ! -f "$app/wp-cli.yml" ] && [ ! -e "$app/wp-cli.local.yml" ]; then
+            run_as "$user" "$app" "" bash -c 'printf "path: %s\n" "$1" > wp-cli.local.yml' wp-cli "$WEB" || true
+            keep_out_of_git "$user" "$app" /wp-cli.local.yml
+        fi
+    fi
+    if [ ! -f "$WEB_PATH/wp-load.php" ]; then
+        log "downloading WordPress: the repository has not got it"
+        # its default themes too when the repository brings no content of its own
+        if [ -d "$WEB_PATH/wp-content" ]; then content=--skip-content; fi
+        wp_run "$user" "$app" "$envfile" "$php" core download ${content:+"$content"} --force --quiet >&2 || fail "WordPress could not be downloaded from wordpress.org"
+        keep_out_of_git "$user" "$app" "/${at}wp-admin/" "/${at}wp-includes/" "/${at}index.php" "/${at}xmlrpc.php" "/${at}license.txt" "/${at}readme.html" "/${at}wp-*.php"
+        # beside a repository's own content it still leaves the empty index.php of each folder
+        [ -z "$content" ] || keep_out_of_git "$user" "$app" "/${at}wp-content/index.php" "/${at}wp-content/plugins/index.php" "/${at}wp-content/themes/index.php"
+    fi
+    if [ -f "$config" ]; then
+        if git_tracks "$user" "$app" "${at}wp-config.php" && ! grep -qE 'getenv|\$_ENV|\$_SERVER|env\(' "$config"; then
+            fail "wp-config.php is in the repository with a database of its own: this copy of the site has another. Have it read the environment (define('DB_NAME', getenv('DB_NAME') ?: '…'), and the same for DB_USER, DB_PASSWORD, DB_HOST, WP_HOME and WP_SITEURL), or take it out of git: Studio then writes one"
+        fi
         return 0
     fi
+    [ "$WEB" = . ] || up=$(printf '%s' "$WEB" | sed 's#[^/][^/]*#..#g')/
+    tmp=$(mktemp); render "$TPL/wp-config.php.tpl" "$tmp" ENV_FILE="/$up.env"
+    run_as "$user" "$app" "" bash -c 'umask 077; cat > "$1"' wp-config "$config" < "$tmp" || fail "wp-config.php could not be written"
+    rm -f "$tmp"
+    keep_out_of_git "$user" "$app" "/${at}wp-config.php"
+}
+
+# wordpress_ready USER APPDIR ENVFILE PHP URL — after the build: WordPress installed when its database
+# is empty (left to the first who opens it, the site would be theirs), and its content at this address
+# when the database came from another. WP_PASSWORD says the administrator's when one was made.
+wordpress_ready() {
+    local user=$1 app=$2 envfile=$3 php=$4 url=$5 was email theme
+    # the project's own theme and plugins may still want their build: nothing here needs them
+    local bare=(--skip-plugins --skip-themes)
+    WP_PASSWORD=
+    if ! wp_run "$user" "$app" "$envfile" "$php" core is-installed "${bare[@]}" 2>/dev/null; then
+        log "installing WordPress"
+        # the one Studio already shows for this project, or a new one
+        WP_PASSWORD=$(field admin_password); [[ "$WP_PASSWORD" =~ ^[A-Za-z0-9]{12,64}$ ]] || WP_PASSWORD=$(openssl rand -hex 12)
+        email=$(field git_email); [[ "$email" =~ ^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$ ]] || email="studio@${url#https://}"
+        # on stdin: a password among the arguments is read by whoever lists the processes
+        printf '%s\n' "$WP_PASSWORD" | wp_run "$user" "$app" "$envfile" "$php" core install --url="$url" --title="${url#https://}" --admin_user=studio --admin_email="$email" --skip-email --prompt=admin_password "${bare[@]}" >/dev/null 2>&1 \
+            || fail "WordPress could not be installed: $(wp_run "$user" "$app" "$envfile" "$php" core is-installed "${bare[@]}" 2>&1 | tail -n 3 | tr '\n' ' ')"
+        # the installer writes WordPress's own address (Bedrock: …/wp) as the site's: wordpress_ready reads it to know where the content is from
+        wp_run "$user" "$app" "$envfile" "$php" option update home "$url" "${bare[@]}" >/dev/null 2>&1 || true
+        wp_run "$user" "$app" "$envfile" "$php" option update permalink_structure '/%postname%/' "${bare[@]}" >/dev/null 2>&1 || true
+        # not for search engines until somebody says so
+        wp_run "$user" "$app" "$envfile" "$php" option update blog_public 0 "${bare[@]}" >/dev/null 2>&1 || true
+        # the default theme is not there when only wp-content is in the repository: the repository's own
+        if ! wp_run "$user" "$app" "$envfile" "$php" theme list --status=active --field=name "${bare[@]}" 2>/dev/null | grep -q .; then
+            theme=$(wp_run "$user" "$app" "$envfile" "$php" theme list --field=name "${bare[@]}" 2>/dev/null | head -n 1 || true)
+            [ -z "$theme" ] || wp_run "$user" "$app" "$envfile" "$php" theme activate "$theme" "${bare[@]}" >/dev/null 2>&1 || true
+        fi
+        return 0
+    fi
+    wp_run "$user" "$app" "$envfile" "$php" core update-db --quiet "${bare[@]}" >/dev/null 2>&1 || log "the WordPress database was not updated"
+    # WP_HOME answers for the option: the address the content was written for is in the table itself
+    # shellcheck disable=SC2016
+    was=$(wp_run "$user" "$app" "$envfile" "$php" eval 'global $wpdb; echo $wpdb->get_var("SELECT option_value FROM {$wpdb->options} WHERE option_name = \"home\"");' "${bare[@]}" 2>/dev/null | tail -n 1 || true)
+    was=${was%/}
+    if [[ "$was" =~ ^https?://[^[:space:]]+$ ]] && [ "$was" != "$url" ]; then
+        log "moving the content from $was to $url"
+        wp_run "$user" "$app" "$envfile" "$php" search-replace "$was" "$url" --all-tables-with-prefix --skip-columns=guid --quiet "${bare[@]}" >/dev/null 2>&1 \
+            || log "the addresses in the content were not changed"
+    fi
+}
+
+# copy_uploads FROM_USER FROM_APPDIR USER APPDIR — the media a database copied from another copy of the
+# site speaks of: read by the owner of the one, written by the owner of the other, never by root
+copy_uploads() {
+    local from_user=$1 from=$2 user=$3 app=$4 dir size
+    for dir in wp-content/uploads app/uploads content/uploads; do
+        [ "$WEB" = . ] || dir="$WEB/$dir"
+        { [ -d "$from/$dir" ] && [ -d "$app/$(dirname "$dir")" ]; } || continue
+        size=$(run_as "$from_user" "$from" "" du -sm "$dir" 2>/dev/null | cut -f1 || true)
+        if [ "${size:-9999}" -gt 2048 ]; then log "$dir is ${size:-of unknown} MB: not copied"; continue; fi
+        run_as "$from_user" "$from" "" tar --exclude='*.php' -cf - "$dir" 2>/dev/null \
+            | run_as "$user" "$app" "" tar -xf - --skip-old-files --no-same-owner 2>/dev/null || log "$dir was not copied whole"
+    done
+}
+
+# ---- after the build
+
+# migrate_app USER APPDIR ENVFILE PHP URL — after app_stack and build: the database as the code wants it
+migrate_app() {
+    local user=$1 app=$2 envfile=$3 php=$4 url=$5
+    case "$STACK" in
+        laravel) run_as "$user" "$app" "$envfile" "php$php" artisan migrate --force --quiet ;;
+        symfony)
+            if [ -d "$app/vendor/doctrine/doctrine-migrations-bundle" ] && compgen -G "$app/migrations/*.php" >/dev/null; then
+                run_app "$user" "$app" "$envfile" "$php" php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration --quiet >&2
+            fi ;;
+        wordpress) wordpress_ready "$user" "$app" "$envfile" "$php" "$url" ;;
+    esac
+}
+
+# release_app USER APPDIR ENVFILE PHP local|staging — what is left to do on a new version: the
+# assets and the cache of a Symfony that is not in development, then the project's own commands
+release_app() {
+    local user=$1 app=$2 envfile=$3 php=$4 env=$5 commands out
+    if [ "$STACK" = symfony ]; then
+        if [ -d "$app/vendor/symfonycasts/tailwind-bundle" ]; then run_app "$user" "$app" "$envfile" "$php" php bin/console tailwind:build --quiet >&2 || log "tailwind:build failed"; fi
+        if [ "$env" != local ]; then
+            if [ -f "$app/importmap.php" ]; then run_app "$user" "$app" "$envfile" "$php" php bin/console asset-map:compile --quiet >&2 || log "asset-map:compile failed"; fi
+            run_app "$user" "$app" "$envfile" "$php" php bin/console cache:clear --quiet >&2 || log "cache:clear failed"
+        fi
+    fi
+    commands=$(field release)
+    [ -n "$commands" ] || return 0
+    log "running the project's own commands"
+    out=$(run_app "$user" "$app" "$envfile" "$php" bash -eo pipefail -c "$commands" 2>&1) && return 0
+    out="the project's own commands failed: $(printf '%s' "$out" | tail -n 8 | cut -c1-300 | tr '\n' ' ')"
+    # a deploy stops there; in a workspace the person can put it right
+    if [ "$env" = local ]; then log "$out"; else fail "$out"; fi
+}
+
+# ---------------------------------------------------------------- laravel ---
+
+# write_env APPDIR URL ENV DEBUG ENGINE DBNAME DBPASS PREFIX
+write_env() {
+    local app=$1 url=$2 env=$3 debug=$4 engine=$5 db=$6 pass=$7 prefix=$8
     [ -f "$app/.env" ] || { [ -f "$app/.env.example" ] && cp "$app/.env.example" "$app/.env" || touch "$app/.env"; }
     set_env "$app/.env" APP_ENV "$env"
     set_env "$app/.env" APP_DEBUG "$debug"
@@ -538,38 +787,31 @@ write_env() {
     set_env "$app/.env" SESSION_DRIVER redis
 }
 
-# write_test_env APPDIR ENGINE DBNAME DBPASS — a Symfony app's tests read .env.test and .env.test.local,
-# never .env.local: a database of their own, on the same server as the preview's
-write_test_env() {
-    is_symfony "$1" || return 0
-    local f="$1/.env.test.local"
-    if [ -L "$f" ]; then rm -f "$f"; fi
-    test_db_create "$2" "$3"
-    set_env "$f" DATABASE_URL "\"$(db_url "$2" "$3" "$4" "$(test_db "$3")")\""
-}
+# preview_env — the APP_ENV of a preview or a sandbox: staging while the project opens its previews
+# to anyone (input field public=1), local behind the Studio login
+preview_env() { if [ "$(field public)" = 1 ]; then echo staging; else echo local; fi; }
 
-# preview_env [APPDIR] — the APP_ENV of a preview or a sandbox: staging while the project opens its
-# previews to anyone (input field public=1), local behind the Studio login. A Symfony one is dev:
-# Studio's previews are always behind the login, and only dev serves assets as they are written.
-preview_env() { if [ -n "${1:-}" ] && is_symfony "$1"; then echo dev; elif [ "$(field public)" = 1 ]; then echo staging; else echo local; fi; }
-
-# apply_preview_env APPDIR ENV — APP_ENV and APP_DEBUG of a preview's .env: a public preview
-# (staging) never shows a debug page to the open internet, one behind the login (local) always does
+# apply_preview_env APPDIR ENV — after app_stack: the environment and the debug mode of an app, in its
+# own words. A public preview (staging), like the site, never shows a debug page to the open internet;
+# one behind the login (local) always does.
 apply_preview_env() {
-    if is_symfony "$1"; then
-        set_app_env "$1" APP_ENV "$2"
-        if [ "$2" = dev ]; then set_app_env "$1" APP_DEBUG 1; else set_app_env "$1" APP_DEBUG 0; fi
-        symfony_env_sync "$1"
-        return 0
-    fi
-    set_env "$1/.env" APP_ENV "$2"
-    if [ "$2" = staging ]; then set_env "$1/.env" APP_DEBUG false; else set_env "$1/.env" APP_DEBUG true; fi
+    local f env debug=false; f=$(env_file "$1" "$STACK"); env=$(runtime_env "$STACK" "$2" "$1")
+    [ "$2" != local ] || debug=true
+    case "$STACK" in
+        # Bedrock reads WP_ENV, WordPress itself WP_ENVIRONMENT_TYPE
+        wordpress) set_env "$f" WP_ENV "$env"; set_env "$f" WP_ENVIRONMENT_TYPE "$env"; set_env "$f" WP_DEBUG "$debug" ;;
+        symfony)
+            set_env "$f" APP_ENV "$env"
+            if [ "$debug" = true ]; then set_env "$f" APP_DEBUG 1; else set_env "$f" APP_DEBUG 0; fi
+            symfony_env_sync "$1" ;;
+        *) set_env "$f" APP_ENV "$env"; set_env "$f" APP_DEBUG "$debug" ;;
+    esac
 }
 
 # build USER APPDIR ENVFILE PHP MODE — MODE 1: a workspace (dev dependencies);
-# staging: the project site (dev dependencies too, since Larapilot, Boost and Partitura
-# are dev dependencies and the site serves their dashboard and API; autoloader
-# optimised); 0: production-like, no dev dependencies.
+# staging: the project site (dev dependencies too, since Larapilot and Boost are
+# dev dependencies and the site serves Larapilot's dashboard and API; autoloader
+# optimised); 0: production-like, no dev dependencies: the site of an app that is not Laravel.
 build() {
     local user=$1 app=$2 envfile=$3 php=$4 dev=$5
     # ${app} cannot be expanded in the same `local` as its assignment (set -u).
@@ -577,58 +819,38 @@ build() {
     : > "$build_log"; chmod 644 "$build_log"
     if [ -f "$app/composer.json" ]; then
         case "$dev" in
-            1) run_as "$user" "$app" "$envfile" "php$php" /usr/local/bin/composer install --prefer-dist --no-progress --quiet >>"$build_log" 2>&1 ;;
-            staging) run_as "$user" "$app" "$envfile" "php$php" /usr/local/bin/composer install --prefer-dist --no-progress --optimize-autoloader --quiet >>"$build_log" 2>&1 ;;
-            *) run_as "$user" "$app" "$envfile" "php$php" /usr/local/bin/composer install --no-dev --prefer-dist --no-progress --optimize-autoloader --quiet >>"$build_log" 2>&1 ;;
-        esac || { symfony_why "$user" "$app" "$envfile" "$php" "$build_log"; fail "composer install failed: $(grep -v '^[[:space:]]*$' "$build_log" | tail -n 8 | tr -s ' \n' ' ')"; }
+            1) run_app "$user" "$app" "$envfile" "$php" php /usr/local/bin/composer install --prefer-dist --no-progress --quiet >>"$build_log" 2>&1 ;;
+            staging) run_app "$user" "$app" "$envfile" "$php" php /usr/local/bin/composer install --prefer-dist --no-progress --optimize-autoloader --quiet >>"$build_log" 2>&1 ;;
+            *) run_app "$user" "$app" "$envfile" "$php" php /usr/local/bin/composer install --no-dev --prefer-dist --no-progress --optimize-autoloader --quiet >>"$build_log" 2>&1 ;;
+        esac || fail "composer install failed: $(tail -n 8 "$build_log" | tr '\n' ' ')"
     fi
     if [ -f "$app/package.json" ]; then
-        run_as "$user" "$app" "$envfile" bash -c 'npm ci --no-audit --no-fund --silent || npm install --no-audit --no-fund --silent' >>"$build_log" 2>&1 \
+        run_app "$user" "$app" "$envfile" "$php" bash -c 'npm ci --no-audit --no-fund --silent || npm install --no-audit --no-fund --silent' >>"$build_log" 2>&1 \
             || fail "npm install failed: $(tail -n 8 "$build_log" | tr '\n' ' ')"
         # Laravel's font plugin wants this optional package; without it some Vite builds fail.
-        is_symfony "$app" || run_as "$user" "$app" "$envfile" bash -c 'npm install fontaine --no-save --no-audit --no-fund --silent 2>/dev/null || true'
-        if run_as "$user" "$app" "$envfile" bash -c 'node -e "process.exit((require(\"./package.json\").scripts||{}).build?0:1)" && npm run build --silent' >>"$build_log" 2>&1; then
-            :
-        else
-            fail "npm run build failed (full log: $build_log): $(tail -n 12 "$build_log" | tr '\n' ' ')"
+        [ "$STACK" != laravel ] || run_as "$user" "$app" "$envfile" bash -c 'npm install fontaine --no-save --no-audit --no-fund --silent 2>/dev/null || true'
+        # a package.json with nothing to build (a linter, a few scripts) is fine
+        if run_as "$user" "$app" "$envfile" node -e 'process.exit((require("./package.json").scripts||{}).build?0:1)' 2>/dev/null; then
+            run_app "$user" "$app" "$envfile" "$php" npm run build --silent >>"$build_log" 2>&1 \
+                || fail "npm run build failed (full log: $build_log): $(tail -n 12 "$build_log" | tr '\n' ' ')"
         fi
     fi
-    if is_symfony "$app"; then symfony_assets "$user" "$app" "$envfile" "$php" "$dev" "$build_log"; return 0; fi
+    [ "$STACK" = laravel ] || return 0
     grep -qE '^APP_KEY=.+' "$app/.env" || run_as "$user" "$app" "$envfile" "php$php" artisan key:generate --force --quiet
     run_as "$user" "$app" "$envfile" "php$php" artisan storage:link --force --quiet >/dev/null 2>&1 || true
-}
-
-# symfony_why USER APPDIR ENVFILE PHP LOG — Composer says only that Symfony's scripts failed: the first of
-# them, run again, writes the reason in the log
-symfony_why() {
-    is_symfony "$2" && [ -f "$2/vendor/autoload_runtime.php" ] || return 0
-    console "$1" "$2" "$3" "$4" cache:clear --no-interaction --no-ansi >>"$5" 2>&1 || true
-}
-
-# symfony_assets USER APPDIR ENVFILE PHP MODE LOG — AssetMapper: Tailwind and Sass built where their
-# bundles are there; on a site every asset is written to public/, on a preview (dev) Symfony serves
-# them from assets/, and a compiled copy would hide what the agent changes
-symfony_assets() {
-    local user=$1 app=$2 envfile=$3 php=$4 mode=$5 build_log=$6 has cmd
-    has=$(console "$user" "$app" "$envfile" "$php" list --raw 2>>"$build_log" | awk '{print $1}') \
-        || fail "bin/console does not start: $(tail -n 8 "$build_log" | tr '\n' ' ')"
-    for cmd in tailwind:build sass:build asset-map:compile; do
-        grep -qx "$cmd" <<< "$has" || continue
-        [ "$cmd" != asset-map:compile ] || [ "$mode" != 1 ] || continue
-        console "$user" "$app" "$envfile" "$php" "$cmd" --no-interaction >>"$build_log" 2>&1 \
-            || fail "$cmd failed (full log: $build_log): $(tail -n 8 "$build_log" | tr '\n' ' ')"
-    done
 }
 
 # ---------------------------------------------------------------- services --
 # Every project host (the site and each workspace preview) gets the scheduler
 # (cron every minute) and one queue worker per queue; Horizon replaces the
-# workers when switched on; Reverb and Pulse run when switched on. On a Symfony
-# app a queue is a Messenger transport and a schedule is one too: a
-# messenger:consume worker each, and Laravel's Horizon, Reverb and Pulse none. The
+# workers when switched on; Reverb and Pulse run when switched on. The
 # switches come from the input fields scheduler, horizon, reverb, pulse (1|0),
 # queues (comma separated) and reverb_port, as Studio stores them per project;
-# timezone becomes the host's APP_TIMEZONE.
+# timezone becomes the host's APP_TIMEZONE. Symfony has the same in its own words:
+# a messenger:consume per queue (a transport) and one for its Scheduler, when the
+# repository has them; WordPress its WP-Cron, run on time instead of at a visit.
+# Any app may add a command every minute (schedule_command) and one always
+# running (worker_command).
 
 caddy_ws_snippet() { # MATCHER PORT — empty port = no Reverb on this host
     [ -n "$2" ] || return 0
@@ -637,21 +859,37 @@ caddy_ws_snippet() { # MATCHER PORT — empty port = no Reverb on this host
 
 reverb_port_if_on() { [ "$(field reverb)" = 1 ] && field reverb_port || true; }
 
-# php_ini_snippet APPDIR — PHP's timezone for a Symfony app, which has no setting of its own for it
-# (a Laravel one reads APP_TIMEZONE)
-php_ini_snippet() { ! is_symfony "$1" || printf '        env PHP_VALUE "date.timezone=%s"' "$(project_timezone)"; }
+# caddy_private_snippet MATCHER — what a host never serves, when its app is not Laravel (whose public/
+# holds only what is public): dotfiles, PHP among the uploads and, when the public folder is the
+# repository itself, what a repository has at its top
+caddy_private_snippet() {
+    [ "$STACK" != laravel ] || return 0
+    local top=''
+    [ "$WEB" != . ] || top='|^/(vendor|node_modules)/.*\.(php|phar|json|xml|md)$|^/(tests?|bin|var)(/|$)|^/(composer|package|package-lock|symfony|phpunit)\.[a-z.]+$|\.(sql|sqlite|log|sh|ya?ml|lock|bak|dist|neon|inc|twig)(\.gz|\.zip)?$'
+    if [ "$STACK" = wordpress ]; then top="$top"'|/uploads/.*\.ph(p[0-9]?|tml|ar)$|/debug\.log$'; fi
+    printf '    @private_%s {\n        path_regexp (?i)(/\.[^/]%s)\n        not path /.well-known/*\n    }\n    respond @private_%s 404' "$1" "$top" "$1"
+}
 
-# render_site OUT MATCHER HOST ROOT POOL APP_ENV WSPORT — the host's file, live in Caddy (the
+# caddy_app_snippet APPDIR — inside php_fastcgi: a PHP app of any kind also has pages that are plain
+# index.html, and an app that does not read its .env gets it in the environment (app-env.php)
+caddy_app_snippet() {
+    case "$STACK" in
+        php) printf '        try_files {path} {path}/index.php {path}/index.html index.php index.html\n' ;;
+        wordpress) ;;
+        *) return 0 ;;
+    esac
+    printf '        env STUDIO_APP %s\n        env PHP_ADMIN_VALUE "auto_prepend_file=%s"' "$1" "$APP_ENV_PHP"
+}
+
+# render_site OUT MATCHER HOST APPDIR POOL local|staging WSPORT — after app_stack: the host's file, live in Caddy (the
 # login in front of every project host is the Caddyfile's own forward_auth). When Caddy refuses it, the previous file comes back (or none): a file left there
 # would break every later reload, Studio's updates included, and Caddy's next start.
 render_site() {
-    local out=$1 prev="$1.prev" why ini ws=$7
-    ini=$(php_ini_snippet "$4")
-    # Reverb is Laravel's
-    if is_symfony "$4"; then ws=""; fi
+    local out=$1 prev="$1.prev" why env; env=$(runtime_env "$STACK" "$6" "$4")
     rm -f "$prev"
     if [ -f "$out" ]; then cp -p "$out" "$prev"; fi
-    render "$TPL/site.caddy.tpl" "$out" MATCHER="$2" HOST="$3" ROOT="$4" POOL="$5" APP_ENV="$6" PHP_INI="$ini" WS="$(caddy_ws_snippet "$2" "$ws")"
+    render "$TPL/site.caddy.tpl" "$out" MATCHER="$2" HOST="$3" ROOT="$WEB_PATH" POOL="$5" APP_ENV="$env" \
+        WS="$(caddy_ws_snippet "$2" "$7")" PRIVATE="$(caddy_private_snippet "$2")" APP="$(caddy_app_snippet "$4")"
     if try_reload_caddy; then rm -f "$prev"; return 0; fi
     why=$CADDY_ERR
     if [ -f "$prev" ]; then mv -f "$prev" "$out"; else rm -f "$out"; fi
@@ -659,23 +897,26 @@ render_site() {
     fail "$why"
 }
 
-# apply_services BASE USER APPDIR PHP LOGDIR HOST
+# apply_services BASE USER APPDIR PHP LOGDIR HOST — after app_stack
 apply_services() {
     local base=$1 user=$2 app=$3 php=$4 logdir=$5 host=$6
-    local scheduler queues reverb rport horizon pulse tz
+    local scheduler queues reverb rport horizon pulse tz settings run cron=() core
     scheduler=$(field scheduler); queues=$(field queues); reverb=$(field reverb); rport=$(field reverb_port)
-    horizon=$(field horizon); pulse=$(field pulse); tz=$(project_timezone)
+    horizon=$(field horizon); pulse=$(field pulse); tz=$(project_timezone); settings=$(env_file "$app" "$STACK")
     [ -n "$scheduler" ] || scheduler=1; [ -n "$queues" ] || queues=default; [ -n "$reverb" ] || reverb=0
     [ -n "$horizon" ] || horizon=0; [ -n "$pulse" ] || pulse=0
-    local worker=site-queue.service.tpl
-    if is_symfony "$app"; then
-        queues=$(symfony_workers "$user" "$app" "$php" "$queues" "$scheduler")
-        worker=site-messenger.service.tpl; scheduler=0; reverb=0; horizon=0; pulse=0
-    fi
+    # Laravel's own daemons
+    if [ "$STACK" != laravel ]; then horizon=0; pulse=0; reverb=0; fi
+    # how the host's commands run outside systemd's and cron's bare environment (see run_app)
+    run="$APP_RUN $app - $(php_dir "$php")"
+    case "$STACK" in wordpress|php) run="$APP_RUN $app $settings $(php_dir "$php")" ;; esac
 
-    local wanted=() q f unit
+    local wanted=() q f unit exec
     # Horizon supervises the queues itself: no plain workers next to it.
-    [ "$horizon" = 1 ] || IFS=',' read -ra wanted <<< "$queues"
+    case "$STACK" in
+        laravel) [ "$horizon" = 1 ] || IFS=',' read -ra wanted <<< "$queues" ;;
+        symfony) read -ra wanted <<< "$(messenger_transports "$app" "$queues" "$scheduler")" ;;
+    esac
     for q in "${wanted[@]+"${wanted[@]}"}"; do
         [[ "$q" =~ ^[a-z0-9][a-z0-9_-]{0,39}$ ]] || fail "invalid queue name: $q"
     done
@@ -685,11 +926,26 @@ apply_services() {
         printf '%s\n' "${wanted[@]+"${wanted[@]}"}" | grep -qx "$q" || { systemctl disable --now "$unit" >/dev/null 2>&1 || true; rm -f "$f"; }
     done
     for q in "${wanted[@]+"${wanted[@]}"}"; do
-        render "$TPL/$worker" "/etc/systemd/system/$base-queue-$q.service" NAME="$base ($q)" USER="$user" APP_DIR="$app" PHP="php$php" QUEUE="$q" TIMEZONE="$tz"
+        exec="/usr/bin/php$php artisan queue:work --queue=$q --sleep=3 --tries=3 --max-time=3600"
+        [ "$STACK" = laravel ] || exec="$run php bin/console messenger:consume $q --time-limit=3600 --memory-limit=256M"
+        render "$TPL/site-daemon.service.tpl" "/etc/systemd/system/$base-queue-$q.service" NAME="Queue worker $base ($q)" USER="$user" APP_DIR="$app" EXEC="$exec"
     done
 
     if [ "$scheduler" = 1 ]; then
-        printf '* * * * * %s cd %s && /usr/bin/php%s artisan schedule:run >> %s/schedule.log 2>&1\n' "$user" "$app" "$php" "$logdir" > "/etc/cron.d/$base"
+        case "$STACK" in
+            laravel) cron+=("cd $app && /usr/bin/php$php artisan schedule:run") ;;
+            wordpress)
+                core=$WEB_PATH; if wordpress_reads_dotenv "$app"; then core="$WEB_PATH/wp"; fi
+                cron+=("$run php $WP_CLI --path=$core cron event run --due-now --quiet") ;;
+        esac
+    fi
+    if [ "$STACK" = wordpress ]; then
+        # on time from cron, or at the visits as WordPress does by itself
+        if [ "$scheduler" = 1 ]; then set_env "$settings" DISABLE_WP_CRON true; else set_env "$settings" DISABLE_WP_CRON false; fi
+    fi
+    if command_file "$base" schedule "$user"; then cron+=("$run bash -eo pipefail $ETC/commands/$base.schedule"); fi
+    if [ "${#cron[@]}" -gt 0 ]; then
+        printf "* * * * * $user %s >> $logdir/schedule.log 2>&1\n" "${cron[@]}" > "/etc/cron.d/$base"
         chmod 644 "/etc/cron.d/$base"
     else
         rm -f "/etc/cron.d/$base"
@@ -711,30 +967,60 @@ apply_services() {
         set_env "$app/.env" VITE_REVERB_PORT '"${REVERB_PORT}"'
         set_env "$app/.env" VITE_REVERB_SCHEME '"${REVERB_SCHEME}"'
     fi
-    set_app_env "$app" APP_TIMEZONE "$tz"
-    if is_symfony "$app"; then symfony_env_sync "$app"; own_app_env "$user" "$app"; fi
+    # WordPress keeps its own, among its settings
+    [ "$STACK" = wordpress ] || set_env "$settings" APP_TIMEZONE "$tz"
     # a cached configuration (artisan optimize on the site) would keep the old values
-    if [ -f "$app/bootstrap/cache/config.php" ]; then
+    if [ "$STACK" = laravel ] && [ -f "$app/bootstrap/cache/config.php" ]; then
         run_as "$user" "$app" "" "php$php" artisan config:cache --quiet || log "config:cache failed"
     fi
-    daemon "$base" reverb "$reverb" "$user" "$app" "$php" "reverb:start --host=127.0.0.1 --port=$rport"
-    daemon "$base" horizon "$horizon" "$user" "$app" "$php" horizon
-    daemon "$base" pulse "$pulse" "$user" "$app" "$php" pulse:check
+    daemon "$base" reverb "$reverb" "$user" "$app" "/usr/bin/php$php artisan reverb:start --host=127.0.0.1 --port=$rport"
+    daemon "$base" horizon "$horizon" "$user" "$app" "/usr/bin/php$php artisan horizon"
+    daemon "$base" pulse "$pulse" "$user" "$app" "/usr/bin/php$php artisan pulse:check"
+    if command_file "$base" worker "$user"; then
+        daemon "$base" worker 1 "$user" "$app" "$run bash -eo pipefail $ETC/commands/$base.worker"
+    else
+        daemon "$base" worker 0 "$user" "$app" ''
+    fi
 
     systemctl daemon-reload
-    for f in /etc/systemd/system/"$base"-queue-*.service /etc/systemd/system/"$base"-{reverb,horizon,pulse}.service; do
-        [ -e "$f" ] || continue
-        unit=$(basename "$f" .service)
+    for unit in $(service_units "$base"); do
         systemctl enable "$unit" >/dev/null 2>&1 || true
         systemctl restart "$unit" >/dev/null 2>&1 || log "$unit did not start"
     done
+    # the settings were written by root
+    chown "$user:$user" "$settings" 2>/dev/null || true
 }
 
-# daemon BASE NAME ON(1|0) USER APPDIR PHP "ARTISAN ARGS" — one long-running artisan command as a unit, or none
+# messenger_transports APPDIR QUEUES SCHEDULER(1|0) — the Symfony transports to consume, on one line:
+# the project's queues that messenger.yaml names ("default", Studio's own word, is Symfony's async),
+# and the Scheduler's; none without Messenger, whose worker would start and stop for ever
+messenger_transports() {
+    local app=$1 q out=() names=()
+    [ -d "$app/vendor/symfony/messenger" ] || return 0
+    IFS=',' read -ra names <<< "$2"
+    for q in "${names[@]+"${names[@]}"}"; do
+        [ "$q" != default ] || q=async
+        if grep -rqsE "^[[:space:]]+[\"']?${q}[\"']?:" "$app/config/packages/messenger.yaml" "$app/config/packages/messenger.php"; then out+=("$q"); else log "messenger.yaml has no transport $q: no worker for it"; fi
+    done
+    if [ "$3" = 1 ] && [ -d "$app/vendor/symfony/scheduler" ] && grep -rqs AsSchedule "$app/src"; then out+=(scheduler_default); fi
+    printf '%s' "${out[*]:-}"
+}
+
+# command_file BASE schedule|worker USER — the project's own command (input field <kind>_command) in a
+# file only root writes and its user runs, so that nothing in it has to be quoted for cron or systemd
+command_file() {
+    local file="$ETC/commands/$1.$2" text; text=$(field "$2_command")
+    if [ -z "$text" ]; then rm -f "$file"; return 1; fi
+    install -d -m 755 "$ETC/commands"
+    printf '%s\n' "$text" > "$file"
+    chown "root:$3" "$file"; chmod 640 "$file"
+}
+
+# daemon BASE NAME ON(1|0) USER APPDIR EXEC — one long-running command as a unit, or none
 daemon() {
-    local base=$1 name=$2 on=$3 user=$4 app=$5 php=$6 args=$7
+    local base=$1 name=$2 on=$3 user=$4 app=$5 exec=$6
     if [ "$on" = 1 ]; then
-        render "$TPL/site-daemon.service.tpl" "/etc/systemd/system/$base-$name.service" NAME="$name for $base" USER="$user" APP_DIR="$app" PHP="php$php" ARGS="$args"
+        render "$TPL/site-daemon.service.tpl" "/etc/systemd/system/$base-$name.service" NAME="$name for $base" USER="$user" APP_DIR="$app" EXEC="$exec"
     else
         systemctl disable --now "$base-$name" >/dev/null 2>&1 || true
         rm -f "/etc/systemd/system/$base-$name.service"
@@ -743,7 +1029,7 @@ daemon() {
 
 service_units() { # BASE — the units that exist for a host
     local f
-    for f in /etc/systemd/system/"$1"-queue-*.service /etc/systemd/system/"$1"-{reverb,horizon,pulse}.service; do
+    for f in /etc/systemd/system/"$1"-queue-*.service /etc/systemd/system/"$1"-{reverb,horizon,pulse,worker}.service; do
         [ -e "$f" ] && basename "$f" .service
     done
     return 0
@@ -753,7 +1039,20 @@ restart_services() { local u; for u in $(service_units "$1"); do systemctl resta
 stop_services() { local u; for u in $(service_units "$1"); do systemctl stop "$u" >/dev/null 2>&1 || true; done; }
 remove_services() {
     local u; for u in $(service_units "$1"); do systemctl disable --now "$u" >/dev/null 2>&1 || true; rm -f "/etc/systemd/system/$u.service"; done
-    rm -f "/etc/cron.d/$1"
+    rm -f "/etc/cron.d/$1" "$ETC/commands/$1.schedule" "$ETC/commands/$1.worker"
+}
+
+# apply_pool POOL USER MAX LOG PHP — the host's PHP-FPM pool, on the PHP the project asks for: the
+# version may have changed since, and two pools cannot listen on the same socket
+apply_pool() {
+    local f old
+    for old in /etc/php/*/fpm/pool.d/"$1".conf; do
+        [ -e "$old" ] || continue
+        f=${old#/etc/php/}; f=${f%%/*}
+        [ "$f" = "$5" ] || { rm -f "$old"; systemctl reload "php$f-fpm" >/dev/null 2>&1 || true; }
+    done
+    render "$TPL/fpm-pool.conf.tpl" "/etc/php/$5/fpm/pool.d/$1.conf" NAME="$1" USER="$2" GROUP="$2" MAX="$3" LOG="$4"
+    reload_fpm "$5"
 }
 
 # --------------------------------------------------------------- projects --
@@ -784,42 +1083,70 @@ cmd_project_create() {
     fi
     chmod 751 "$P_APP"
 
+    app_stack "$P_APP"
+    log "the app is $STACK, served from $WEB"
     db_create "$engine" "$P_DB" "$dbpass"
-    # the token of the dashboard's API: Larapilot's, or Partitura's
-    local api_token token_key=LARAPILOT_API_TOKEN
-    if is_symfony "$P_APP"; then token_key=PARTITURA_API_TOKEN; fi
-    api_token=$(app_env_value "$P_APP" "$token_key")
-    [ -n "$api_token" ] || api_token=$(openssl rand -hex 24)
-    write_env "$P_APP" "https://$host" staging false "$engine" "$P_DB" "$dbpass" "prj_${slug}_"
-    set_app_env "$P_APP" "$token_key" "$api_token"
-    if is_symfony "$P_APP"; then symfony_env_sync "$P_APP"; fi
-    own_app_env "$P_USER" "$P_APP"
+    local api_token=''
+    if [ "$STACK" = laravel ]; then
+        api_token=$(grep -E '^LARAPILOT_API_TOKEN=.+' "$P_APP/.env" 2>/dev/null | cut -d= -f2- || true)
+        [ -n "$api_token" ] || api_token=$(openssl rand -hex 24)
+    fi
+    write_app_env "$P_USER" "$P_APP" "https://$host" staging "$engine" "$P_DB" "$dbpass" "prj_${slug}_"
+    if [ -n "$api_token" ]; then set_env "$P_APP/.env" LARAPILOT_API_TOKEN "$api_token"; chown "$P_USER:$P_USER" "$P_APP/.env"; fi
 
-    build "$P_USER" "$P_APP" "$P_ENV" "$php" staging
+    [ "$STACK" != wordpress ] || wordpress_prepare "$P_USER" "$P_APP" "$P_ENV" "$php"
+    build "$P_USER" "$P_APP" "$P_ENV" "$php" "$(site_mode)"
     grant_web "$P_APP"
-    app_migrate "$P_USER" "$P_APP" "$P_ENV" "$php" || log "migrate failed"
-    is_symfony "$P_APP" || run_as "$P_USER" "$P_APP" "$P_ENV" "php$php" artisan larapilot:settings-set --api-auth=YES >/dev/null 2>&1 || true
-    app_optimize "$P_USER" "$P_APP" "$P_ENV" "$php" || true
+    migrate_app "$P_USER" "$P_APP" "$P_ENV" "$php" "https://$host" || log "migrate failed"
+    release_app "$P_USER" "$P_APP" "$P_ENV" "$php" staging
+    if [ "$STACK" = laravel ]; then
+        run_as "$P_USER" "$P_APP" "$P_ENV" "php$php" artisan larapilot:settings-set --api-auth=YES >/dev/null 2>&1 || true
+        run_as "$P_USER" "$P_APP" "$P_ENV" "php$php" artisan optimize --quiet || true
+    fi
 
-    render "$TPL/fpm-pool.conf.tpl" "/etc/php/$php/fpm/pool.d/$P_POOL.conf" NAME="$P_POOL" USER="$P_USER" GROUP="$P_USER" MAX=8 LOG="$P_HOME/php.log"
-    reload_fpm "$php"
-    render_site "$P_SITE" "prj_$(dbname "$slug")" "$(site_hosts "$host")" "$P_APP" "$P_POOL" "$(site_env "$P_APP")" "$(reverb_port_if_on)"
+    apply_pool "$P_POOL" "$P_USER" 8 "$P_HOME/php.log" "$php"
+    render_site "$P_SITE" "prj_$(dbname "$slug")" "$(site_hosts "$host")" "$P_APP" "$P_POOL" staging "$(reverb_port_if_on)"
     apply_services "$P_BASE" "$P_USER" "$P_APP" "$php" "$P_HOME" "$host"
 
     # git as the owner: run by root on a repository another user owns, git refuses ("dubious ownership")
     local sha; sha=$(run_as "$P_USER" "$P_APP" "$P_ENV" git rev-parse HEAD)
-    jq -n --arg t "$api_token" --arg s "$sha" --arg u "https://$host" --argjson app "$(site_facts "$php")" '{ok:true, larapilot_api_token:$t, sha:$s, site_url:$u} + $app'
+    local dashboard; dashboard=$(app_dashboard "$P_USER" "$P_APP" "$P_ENV" "$php")
+    jq -n --arg t "$api_token" --arg s "$sha" --arg u "https://$host" --arg f "$STACK" --arg w "$WEB" --arg p "$WP_PASSWORD" --argjson d "$dashboard" \
+        '{ok:true, sha:$s, site_url:$u, framework:$f, public_dir:$w, has_dashboard:$d} + (if $t == "" then {} else {larapilot_api_token:$t} end) + (if $p == "" then {} else {admin_user:"studio", admin_password:$p} end)'
 }
 
-# site_facts PHP — after project_paths: what the site turned out to be, for Studio's pages
-site_facts() {
-    jq -nc --arg f "$(app_framework "$P_APP")" --arg e "$(site_env "$P_APP")" --argjson d "$(app_dashboard "$P_USER" "$P_APP" "$P_ENV" "$1")" \
-        '{framework:$f, environment:$e, dashboard:$d}'
+# site_mode — how the site is built (see build): toolkit dashboards need dev dependencies on the site
+site_mode() { if [ "$STACK" = laravel ] || [ "$STACK" = symfony ]; then echo staging; else echo 0; fi; }
+
+# settle_site_env HOST ENGINE — after project_paths and app_stack: the site has the settings of the kind of
+# app it is now, also when the repository commits a .env of its own, which a deploy puts back
+settle_site_env() {
+    local pass name; name=$(basename "$(env_file "$P_APP" "$STACK")")
+    if [ "$STACK" = symfony ]; then
+        local env; env=$(symfony_site_env "$P_APP")
+        set_env "$P_APP/.env.local" APP_ENV "$env"
+        set_env "$P_APP/.env.local" APP_DEBUG "$([ "$env" = prod ] && echo 0 || echo 1)"
+        set_env "$P_APP/.env.local" PARTITURA_AGENT false
+        symfony_env_sync "$P_APP"
+    fi
+    if stack_env_ready "$P_APP" && { [ "$STACK" = laravel ] || ! git_tracks "$P_USER" "$P_APP" "$name"; }; then return 0; fi
+    pass=$(grep -E '^DB_PASSWORD=' "$P_ENV" | head -n1 | cut -d= -f2-)
+    [ -n "$pass" ] || return 0
+    log "writing the site's settings in $name"
+    write_app_env "$P_USER" "$P_APP" "https://$1" staging "$2" "$P_DB" "$pass" "prj_${P_HOME##*/}_"
 }
 
-# bootstrap_laravel TMP PHP PROVIDER — after project_paths: TMP/app, a fresh Laravel with Boost and Larapilot
+# The first content of a repository Studio created, one function per kind of app: after project_paths,
+# in $tmp/app of cmd_project_bootstrap, with its $php, $slug and $provider.
+
+create_from() { # PACKAGE — a new app from a Composer skeleton
+    log "creating a new app from $1 in $tmp/app"
+    run_as "$P_USER" "$tmp" "$P_ENV" "$APP_RUN" "$tmp" - "$(php_dir "$php")" php /usr/local/bin/composer create-project "$1" app --prefer-dist --no-progress --quiet \
+        || fail "composer create-project $1 failed"
+}
+
 bootstrap_laravel() {
-    local tmp=$1 php=$2 provider=$3
+    BOOTSTRAP_COMMIT="Laravel, Boost and Larapilot, from Studio"
     log "creating a fresh Laravel in $tmp/app"
     run_as "$P_USER" "$tmp" "$P_ENV" "php$php" /usr/local/bin/composer create-project laravel/laravel app --prefer-dist --no-progress --quiet \
         || fail "composer create-project laravel/laravel failed"
@@ -848,82 +1175,139 @@ bootstrap_laravel() {
     [ -f "$tmp/app/.claude/skills/larapilot-inception/SKILL.md" ] || fail "Larapilot's skills were not published to .claude/skills"
     [ -f "$tmp/app/.cursor/skills/larapilot-inception/SKILL.md" ] || fail "Larapilot's skills were not published to .cursor/skills"
     grep -q 'boost:mcp' "$tmp/app/.cursor/mcp.json" || fail "Cursor's MCP server was not published to .cursor/mcp.json"
-    # Larapilot's remote forge integration: the git host of the repository, committed in .larapilot/config.yaml.
-    # Hub has none: no pull requests there yet
+    # Larapilot's remote forge integration: the same provider as this Studio, committed in .larapilot/config.yaml
     case "$provider" in
         github|gitlab|bitbucket|azure)
             run_as "$P_USER" "$tmp/app" "$P_ENV" "php$php" artisan larapilot:settings-set "--$provider=YES" >/dev/null 2>&1 \
                 || log "larapilot:settings-set --$provider=YES reported a problem; continuing" ;;
     esac
-    rm -f "$tmp/app/.env"
 }
 
-# bootstrap_symfony TMP PHP PROVIDER — after project_paths: TMP/app, a fresh Symfony with Partitura and
-# the skills Symfony AI Mate gives the agents, ready for a staging environment. Its .env stays: Symfony
-# commits it, with nothing of the machine's in it.
 bootstrap_symfony() {
-    local tmp=$1 php=$2 provider=$3 app="$1/app"
-    local composer=("php$php" /usr/local/bin/composer)
-    log "creating a fresh Symfony in $app"
-    run_as "$P_USER" "$tmp" "$P_ENV" "${composer[@]}" create-project symfony/skeleton app --prefer-dist --no-progress --quiet \
-        || fail "composer create-project symfony/skeleton failed"
-    # no compose.yaml from the recipes: the databases are this server's
-    run_as "$P_USER" "$app" "$P_ENV" "${composer[@]}" config --json extra.symfony.docker false || fail "composer config extra.symfony.docker failed"
-    run_as "$P_USER" "$app" "$P_ENV" "${composer[@]}" require webapp --no-progress --quiet || fail "composer require webapp failed"
-    run_as "$P_USER" "$app" "$P_ENV" "${composer[@]}" require andreapollastri/partitura --dev --no-progress --quiet \
+    BOOTSTRAP_COMMIT="Symfony and Partitura, from Studio"
+    create_from symfony/skeleton
+    # no Docker files: the database is this server's
+    run_as "$P_USER" "$tmp/app" "$P_ENV" "$APP_RUN" "$tmp/app" - "$(php_dir "$php")" bash -c 'php /usr/local/bin/composer config extra.symfony.docker false && php /usr/local/bin/composer require webapp --no-progress --quiet' \
+        || fail "composer require webapp failed"
+    run_as "$P_USER" "$tmp/app" "$P_ENV" "$APP_RUN" "$tmp/app" - "$(php_dir "$php")" php /usr/local/bin/composer require andreapollastri/partitura --dev --no-progress --quiet \
         || fail "composer require andreapollastri/partitura failed"
-    # before partitura:install, which writes its routes for the environments the bundle is on in
-    symfony_add_staging "$app"
-    run_as "$P_USER" "$app" "$P_ENV" "php$php" bin/console partitura:install --no-interaction >"$tmp/partitura.log" 2>&1 \
+    symfony_add_staging "$tmp/app"
+    run_as "$P_USER" "$tmp/app" "$P_ENV" "php$php" bin/console partitura:install --no-interaction >"$tmp/partitura.log" 2>&1 \
         || fail "partitura:install failed: $(tail -n 5 "$tmp/partitura.log" | tr '\n' ' ')"
-    # Claude Code reads .claude/skills; Cursor and Codex read .agents/skills
     local dir
     for dir in .claude .agents; do
-        [ -f "$app/$dir/skills/mate-partitura-inception/SKILL.md" ] || fail "Partitura's skills were not published to $dir/skills: $(tail -n 5 "$tmp/partitura.log" | tr '\n' ' ')"
+        [ -f "$tmp/app/$dir/skills/mate-partitura-inception/SKILL.md" ] || fail "Partitura's skills were not published to $dir/skills"
     done
-    run_as "$P_USER" "$app" "$P_ENV" "php$php" bin/console partitura:mcp-add --preset=partitura --agent=claude --agent=cursor >/dev/null 2>&1 || log "partitura:mcp-add reported a problem; continuing"
-    # Partitura's remote forge integration: the git host of the repository, committed in .partitura/config.yaml; none for Hub
+    run_as "$P_USER" "$tmp/app" "$P_ENV" "php$php" bin/console partitura:mcp-add --preset=partitura --agent=claude --agent=cursor >/dev/null 2>&1 || log "partitura:mcp-add reported a problem; continuing"
     case "$provider" in
         github|gitlab|bitbucket|azure)
-            run_as "$P_USER" "$app" "$P_ENV" "php$php" bin/console partitura:settings-set "--$provider=YES" >/dev/null 2>&1 \
+            run_as "$P_USER" "$tmp/app" "$P_ENV" "php$php" bin/console partitura:settings-set "--$provider=YES" >/dev/null 2>&1 \
                 || log "partitura:settings-set --$provider=YES reported a problem; continuing" ;;
     esac
-    # AI Mate added its entries to composer.json after the lock file was written
-    run_as "$P_USER" "$app" "$P_ENV" "${composer[@]}" update --lock --no-progress --quiet || log "composer update --lock reported a problem; continuing"
+    run_as "$P_USER" "$tmp/app" "$P_ENV" "$APP_RUN" "$tmp/app" - "$(php_dir "$php")" php /usr/local/bin/composer update --lock --no-progress --quiet \
+        || log "composer update --lock reported a problem; continuing"
 }
 
-# symfony_add_staging APPDIR — the environment a site of Studio's runs in, in a project fresh from the
-# recipes, which know dev, test and prod: allowed by the kernel, with Partitura on and a log file.
-# Partitura's dashboard is open in dev, asks for a sign-in in staging and is not served in prod.
 symfony_add_staging() {
     local app=$1
     sed -i "/PartituraBundle::class/{/staging/!s/ *\] *,/, 'staging' => true],/}" "$app/config/bundles.php"
     if grep -q getAllowedEnvs "$app/src/Kernel.php"; then
         sed -i "/function getAllowedEnvs/,/}/{/staging/!s/\(return \[.*[^ ]\) *\];/\1, 'staging'];/}" "$app/src/Kernel.php"
     fi
-    if [ ! -f "$app/config/packages/monolog.yaml" ]; then return 0; fi
-    cat > "$app/config/packages/staging.yaml" <<'YAML'
-# The environment of the project's site on Studio (APP_ENV=staging): as prod, with its log in var/log
-when@staging:
-    monolog:
-        handlers:
-            main:
-                type: rotating_file
-                path: "%kernel.logs_dir%/%kernel.environment%.log"
-                level: info
-                max_files: 14
-                channels: ["!event", "!deprecation"]
-YAML
-    chown "$P_USER:$P_USER" "$app/config/packages/staging.yaml"; chmod 644 "$app/config/packages/staging.yaml"
+}
+bootstrap_wordpress() { # Bedrock: WordPress, its plugins and its themes as Composer packages, the settings in .env
+    BOOTSTRAP_COMMIT="WordPress (Bedrock), from Studio"
+    create_from roots/bedrock
+}
+
+bootstrap_php() { # a front controller, a class, a test: something to start from, with no framework
+    BOOTSTRAP_COMMIT="A PHP app, from Studio"
+    run_as "$P_USER" "$tmp" "$P_ENV" mkdir -p app/public app/src app/tests
+    new_file() { run_as "$P_USER" "$tmp/app" "" bash -c 'umask 022; cat > "$1"' new_file "$1"; }
+    jq -n --arg n "app/$slug" --arg v "$php" '{name:$n, type:"project", require:{php:(">=" + $v)}, autoload:{"psr-4":{"App\\":"src/"}}, "autoload-dev":{"psr-4":{"App\\Tests\\":"tests/"}}, scripts:{test:"phpunit"}, config:{"sort-packages":true}}' | new_file composer.json
+    printf '%s\n' '/vendor/' '/node_modules/' '/.env' '/.phpunit.cache/' '*.log' | new_file .gitignore
+    printf '%s\n' 'APP_ENV=local' 'APP_DEBUG=true' 'APP_URL=http://localhost:8000' '' 'DB_CONNECTION=mysql' 'DB_HOST=127.0.0.1' 'DB_PORT=3306' 'DB_DATABASE=app' 'DB_USERNAME=app' 'DB_PASSWORD=' | new_file .env.example
+    new_file public/index.php <<'PHP'
+<?php
+
+declare(strict_types=1);
+
+use App\Greeting;
+
+require __DIR__.'/../vendor/autoload.php';
+
+// the site's settings (.env) are in the environment: getenv('DB_DATABASE'), getenv('APP_ENV')…
+$greeting = new Greeting(getenv('APP_NAME') ?: 'PHP '.PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION);
+?>
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><?= htmlspecialchars($greeting->text()) ?></title>
+</head>
+<body>
+    <h1><?= htmlspecialchars($greeting->text()) ?></h1>
+</body>
+</html>
+PHP
+    new_file src/Greeting.php <<'PHP'
+<?php
+
+declare(strict_types=1);
+
+namespace App;
+
+final class Greeting
+{
+    public function __construct(private readonly string $name) {}
+
+    public function text(): string
+    {
+        return "Hello from {$this->name}";
+    }
+}
+PHP
+    new_file tests/GreetingTest.php <<'PHP'
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests;
+
+use App\Greeting;
+use PHPUnit\Framework\TestCase;
+
+final class GreetingTest extends TestCase
+{
+    public function test_it_greets(): void
+    {
+        self::assertSame('Hello from Studio', (new Greeting('Studio'))->text());
+    }
+}
+PHP
+    new_file phpunit.xml <<'XML'
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit bootstrap="vendor/autoload.php" colors="true" cacheDirectory=".phpunit.cache">
+    <testsuites>
+        <testsuite name="app">
+            <directory>tests</directory>
+        </testsuite>
+    </testsuites>
+</phpunit>
+XML
+    printf '# %s\n\nA PHP app with no framework: `public/` answers the web, `src/` holds the classes (namespace `App`), `tests/` the tests.\n\n```bash\ncomposer install\ncp .env.example .env\nphp -S localhost:8000 -t public\ncomposer test\n```\n' "$slug" | new_file README.md
+    run_as "$P_USER" "$tmp/app" "$P_ENV" "$APP_RUN" "$tmp/app" - "$(php_dir "$php")" php /usr/local/bin/composer require phpunit/phpunit --dev --no-progress --quiet \
+        || fail "composer require phpunit/phpunit failed"
 }
 
 cmd_project_bootstrap() {
     local slug=$1; valid_name "$slug"; project_paths "$slug"
+    local framework; framework=$(field framework); [ -n "$framework" ] || framework=laravel; valid_framework "$framework"
     local repo branch php token name email
     repo=$(require_field repo_url); branch=$(require_field branch); php=$(require_field php_version); token=$(require_field git_token)
     name=$(field git_name); email=$(field git_email); valid_php "$php"; valid_branch "$branch"
-    local provider framework; provider=$(field git_provider); framework=$(field framework); [ -n "$framework" ] || framework=laravel
-    [[ "$framework" =~ ^(laravel|symfony)$ ]] || fail "framework must be laravel or symfony"
+    local provider; provider=$(field git_provider)
 
     id "$P_USER" >/dev/null 2>&1 || useradd --system --create-home --home-dir "$P_HOME" --shell /usr/sbin/nologin "$P_USER"
     mkdir -p "$P_HOME"; chown "$P_USER:$P_USER" "$P_HOME"; chmod 751 "$P_HOME"
@@ -932,15 +1316,18 @@ cmd_project_bootstrap() {
     local tmp="$P_HOME/bootstrap"
     rm -rf "${P_HOME:?}/bootstrap"; mkdir -p "$tmp"; chown "$P_USER:$P_USER" "$tmp"
 
-    local message
-    "bootstrap_$framework" "$tmp" "$php" "$provider"
-    if [ "$framework" = symfony ]; then message="Symfony and Partitura, from Studio"; else message="Laravel, Boost and Larapilot, from Studio"; fi
+    "bootstrap_$framework"
+    # the settings of this machine: Symfony's .env is the repository's, and holds none
+    [ "$framework" = symfony ] || rm -f "$tmp/app/.env"
+    rm -f "$tmp/app/.env.local"
 
+    # Composer may have cloned the skeleton, or started a repository of its own
+    rm -rf "${tmp:?}/app/.git"
     run_as "$P_USER" "$tmp/app" "$P_ENV" git init -q -b "$branch"
     run_as "$P_USER" "$tmp/app" "$P_ENV" git config user.name "${name:-Studio}"
     run_as "$P_USER" "$tmp/app" "$P_ENV" git config user.email "${email:-studio@localhost}"
     run_as "$P_USER" "$tmp/app" "$P_ENV" git add -A
-    run_as "$P_USER" "$tmp/app" "$P_ENV" git commit -q -m "$message"
+    run_as "$P_USER" "$tmp/app" "$P_ENV" git commit -q -m "$BOOTSTRAP_COMMIT"
     # pushed with the user in the URL, as clone_repo does, then the plain address stays
     run_as "$P_USER" "$tmp/app" "$P_ENV" git remote add origin "$(git_https_with_user "$repo")"
     local err; err=$(run_as "$P_USER" "$tmp/app" "$P_ENV" git push -q -u origin "$branch" 2>&1) \
@@ -971,42 +1358,51 @@ cmd_project_deploy() {
         || fail "git fetch of $branch failed: $(printf '%s' "$err" | grep -m1 -E 'fatal|remote:|error' | cut -c1-160 || true)"
     run_as "$P_USER" "$P_APP" "$P_ENV" git remote set-url origin "$origin"
     run_as "$P_USER" "$P_APP" "$P_ENV" git reset -q --hard "origin/$branch"
-    if is_symfony "$P_APP"; then symfony_site_sync; fi
-    build "$P_USER" "$P_APP" "$P_ENV" "$php" staging
+    app_stack "$P_APP"
+    local host engine url; host=$(field site_host); engine=$(field db_engine)
+    if [ -n "$host" ] && [ -n "$engine" ]; then valid_host "$host"; valid_engine "$engine"; settle_site_env "$host" "$engine"; fi
+    url=$(app_url "$P_APP")
+    if [ "$STACK" = wordpress ]; then
+        wordpress_prepare "$P_USER" "$P_APP" "$P_ENV" "$php"
+        # a WordPress that is not in the repository gets its security releases here: beside a .git it never updates itself
+        if ! wordpress_reads_dotenv "$P_APP" && ! git_tracks "$P_USER" "$P_APP" "${WEB}/wp-load.php"; then
+            wp_run "$P_USER" "$P_APP" "$P_ENV" "$php" core update --minor --quiet --skip-plugins --skip-themes >/dev/null 2>&1 || log "WordPress was not updated"
+        fi
+    fi
+    build "$P_USER" "$P_APP" "$P_ENV" "$php" "$(site_mode)"
     grant_web "$P_APP"
-    app_migrate "$P_USER" "$P_APP" "$P_ENV" "$php" || fail "migrations failed: the previous release is still running"
-    app_optimize "$P_USER" "$P_APP" "$P_ENV" "$php" || true
-    # a push may bring a Messenger transport or a schedule, or take one away: the workers follow the code
-    if is_symfony "$P_APP"; then apply_services "$P_BASE" "$P_USER" "$P_APP" "$php" "$P_HOME" ""; else restart_services "$P_BASE"; fi
+    migrate_app "$P_USER" "$P_APP" "$P_ENV" "$php" "$url" || fail "migrations failed: the previous release is still running"
+    release_app "$P_USER" "$P_APP" "$P_ENV" "$php" staging
+    [ "$STACK" != laravel ] || run_as "$P_USER" "$P_APP" "$P_ENV" "php$php" artisan optimize --quiet || true
+    restart_services "$P_BASE"
     reload_fpm "$php"
 
     local sha; sha=$(run_as "$P_USER" "$P_APP" "$P_ENV" git rev-parse HEAD)
-    jq -n --arg s "$sha" --argjson app "$(site_facts "$php")" '{ok:true, sha:$s} + $app'
-}
-
-# symfony_site_sync — after project_paths, on the code just fetched: the repository may have got a
-# staging environment, lost it, or committed a key Studio sets. An APP_ENV somebody chose by hand stays.
-symfony_site_sync() {
-    local env was; env=$(symfony_site_env "$P_APP"); was=$(app_env_value "$P_APP" APP_ENV)
-    if [ "$env" != "$was" ] && [[ "$was" =~ ^(prod|staging)?$ ]]; then
-        set_app_env "$P_APP" APP_ENV "$env"
-        if [ -f "$P_SITE" ]; then sed -i "s|^\( *env APP_ENV \).*|\1$env|" "$P_SITE"; reload_caddy; fi
-    fi
-    symfony_env_sync "$P_APP"
-    own_app_env "$P_USER" "$P_APP"
+    local dashboard; dashboard=$(app_dashboard "$P_USER" "$P_APP" "$P_ENV" "$php")
+    jq -n --arg s "$sha" --arg f "$STACK" --arg w "$WEB" --argjson d "$dashboard" '{ok:true, sha:$s, framework:$f, public_dir:$w, has_dashboard:$d}'
 }
 
 cmd_project_configure() {
     local slug=$1; valid_name "$slug"; project_paths "$slug"
     [ -d "$P_APP/.git" ] || fail "project $slug has no site yet"
-    local php host; php=$(require_field php_version); host=$(require_field site_host); valid_php "$php"
-    render_site "$P_SITE" "prj_$(dbname "$slug")" "$(site_hosts "$host")" "$P_APP" "$P_POOL" "$(site_env "$P_APP")" "$(reverb_port_if_on)"
+    local php host engine; php=$(require_field php_version); host=$(require_field site_host); engine=$(field db_engine); valid_php "$php"
+    app_stack "$P_APP"
+    [ -z "$engine" ] || { valid_engine "$engine"; settle_site_env "$host" "$engine"; }
+    [ "$STACK" != wordpress ] || wordpress_prepare "$P_USER" "$P_APP" "$P_ENV" "$php"
+    # another public folder, another PHP
+    grant_web "$P_APP"
+    apply_pool "$P_POOL" "$P_USER" 8 "$P_HOME/php.log" "$php"
+    render_site "$P_SITE" "prj_$(dbname "$slug")" "$(site_hosts "$host")" "$P_APP" "$P_POOL" staging "$(reverb_port_if_on)"
     # the site may have moved to an address of its own (or back): its URL follows, apply_services re-caches it
-    set_app_env "$P_APP" "$(app_url_key "$P_APP")" "https://$host"
+    set_app_url "$P_APP" "https://$host"
     # a public site is staging with no debug page, whatever its .env said; behind the login it is left as it is
-    if [ "$(field public)" = 1 ]; then set_app_env "$P_APP" APP_ENV "$(site_env "$P_APP")"; set_app_env "$P_APP" APP_DEBUG "$(if is_symfony "$P_APP"; then echo 0; else echo false; fi)"; fi
+    if [ "$(field public)" = 1 ]; then apply_preview_env "$P_APP" staging; fi
     apply_services "$P_BASE" "$P_USER" "$P_APP" "$php" "$P_HOME" "$host"
-    echo '{"ok":true}'
+    # WordPress writes its own address in its content
+    [ "$STACK" != wordpress ] || wordpress_ready "$P_USER" "$P_APP" "$P_ENV" "$php" "https://$host"
+    local dashboard; dashboard=$(app_dashboard "$P_USER" "$P_APP" "$P_ENV" "$php")
+    jq -n --arg f "$STACK" --arg w "$WEB" --arg p "$WP_PASSWORD" --argjson d "$dashboard" \
+        '{ok:true, framework:$f, public_dir:$w, has_dashboard:$d} + (if $p == "" then {} else {admin_user:"studio", admin_password:$p} end)'
 }
 
 cmd_project_delete() {
@@ -1611,7 +2007,7 @@ cmd_inference_run() { # install [model…] | pull <model>
 # installer/lib/system.sh does it; what it says goes to stderr, the answer stays alone on stdout.
 cmd_git_cli() { # provider
     local provider=$1 lib="${STUDIO_DIR:-/opt/studio/current}/installer/lib/system.sh"
-    [[ "$provider" =~ ^(github|gitlab|bitbucket|azure|hub)$ ]] || fail "usage: git-cli github|gitlab|bitbucket|azure|hub"
+    [[ "$provider" =~ ^(github|gitlab|bitbucket|azure)$ ]] || fail "usage: git-cli github|gitlab|bitbucket|azure"
     [ -f "$lib" ] || fail "the system library of this release is missing ($lib)"
     # shellcheck disable=SC1090
     ( . "$lib"; declare -F ensure_git_cli >/dev/null || exit 3; ensure_git_cli "$provider" ) >&2 \
@@ -1631,7 +2027,7 @@ cmd_php_install() { # version
         || fail "PHP $v could not be installed (see ${STUDIO_APT_LOG:-/var/log/studio-install.log})"
     # the project forms read the installed versions from Studio's cached configuration
     sudo -u studio env -i HOME=/var/lib/studio PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
-        "php${STUDIO_PHP:-8.6}" "$rel/artisan" config:cache --no-interaction --no-ansi >&2 \
+        "php${STUDIO_PHP:-8.5}" "$rel/artisan" config:cache --no-interaction --no-ansi >&2 \
         || log "config:cache failed: the forms offer PHP $v after the next update"
     jq -n --arg v "$v" '{ok:true, version:$v}'
 }
@@ -1701,6 +2097,12 @@ workspace_agent_env() {
     fi
 }
 
+# bridge_unit HANDLE SLUG PHP — after workspace_paths: the bridge's service. `php` is the project's own
+# version for what it starts: the agents, the terminal, the commands
+bridge_unit() {
+    render "$TPL/bridge.service.tpl" "/etc/systemd/system/$W_UNIT.service" HANDLE="$1" SLUG="$2" USER="$W_USER" WORKSPACE_DIR="$W_DIR" ENV_FILE="$W_ENV" STUDIO_DIR="$STUDIO_DIR" PHP_DIR="$(php_dir "$3")"
+}
+
 cmd_workspace_create() {
     local handle=$1 slug=$2; valid_name "$handle"; valid_name "$slug"; workspace_paths "$handle" "$slug"
     local repo branch php engine host port name email
@@ -1723,31 +2125,35 @@ cmd_workspace_create() {
     [ -n "$name" ] && run_as "$W_USER" "$W_DIR" "$W_ENV" git config user.name "$name"
     [ -n "$email" ] && run_as "$W_USER" "$W_DIR" "$W_ENV" git config user.email "$email"
 
+    app_stack "$W_DIR"
+    log "the app is $STACK, served from $WEB"
     local dbpass; dbpass=$(openssl rand -hex 16)
     db_create "$engine" "$W_DB" "$dbpass"
     local seeded=0
     if db_clone "$engine" "prj_$(dbname "$slug")" "$W_DB" 2>/dev/null; then seeded=1; log "database seeded from the project site"; fi
-    write_env "$W_DIR" "https://$host" local true "$engine" "$W_DB" "$dbpass" "ws_${handle}_${slug}_"
-    apply_preview_env "$W_DIR" "$(preview_env "$W_DIR")"
-    is_symfony "$W_DIR" || set_env "$W_DIR/.env" SESSION_COOKIE "ws_${handle}_${slug}_session"
-    write_test_env "$W_DIR" "$engine" "$W_DB" "$dbpass"
-    own_app_env "$W_USER" "$W_DIR"
+    write_app_env "$W_USER" "$W_DIR" "https://$host" "$(preview_env)" "$engine" "$W_DB" "$dbpass" "ws_${handle}_${slug}_"
+    if [ "$STACK" = laravel ]; then set_env "$W_DIR/.env" SESSION_COOKIE "ws_${handle}_${slug}_session"; chown "$W_USER:$W_USER" "$W_DIR/.env"; fi
+    hide_tracked_env "$W_USER" "$W_DIR"
 
+    [ "$STACK" != wordpress ] || wordpress_prepare "$W_USER" "$W_DIR" "$W_ENV" "$php"
     build "$W_USER" "$W_DIR" "$W_ENV" "$php" 1
     grant_web "$W_DIR"
-    [ "$seeded" = 1 ] || app_migrate "$W_USER" "$W_DIR" "$W_ENV" "$php" || log "migrate failed"
-    console "$W_USER" "$W_DIR" "$W_ENV" "$php" "$(if is_symfony "$W_DIR"; then echo partitura; else echo larapilot; fi):custom-skill-list" >/dev/null 2>&1 || true
+    if [ "$seeded" = 1 ] && [ "$STACK" = wordpress ]; then copy_uploads "prj-$slug" "$PROJECTS/$slug/app" "$W_USER" "$W_DIR"; fi
+    # a copied database has them; WordPress, its own address in the content
+    if [ "$seeded" = 0 ] || [ "$STACK" = wordpress ]; then migrate_app "$W_USER" "$W_DIR" "$W_ENV" "$php" "https://$host" || log "migrate failed"; fi
+    release_app "$W_USER" "$W_DIR" "$W_ENV" "$php" "$(preview_env)"
+    [ "$STACK" != laravel ] || run_as "$W_USER" "$W_DIR" "$W_ENV" "php$php" artisan larapilot:custom-skill-list >/dev/null 2>&1 || true
 
-    render "$TPL/fpm-pool.conf.tpl" "/etc/php/$php/fpm/pool.d/$W_POOL.conf" NAME="$W_POOL" USER="$W_USER" GROUP="$W_USER" MAX=4 LOG="$W_HOME/php-$slug.log"
-    reload_fpm "$php"
-    render_site "$W_SITE" "ws_$(dbname "$handle")_$(dbname "$slug")" "$host" "$W_DIR" "$W_POOL" "$(preview_env "$W_DIR")" "$(reverb_port_if_on)"
+    apply_pool "$W_POOL" "$W_USER" 4 "$W_HOME/php-$slug.log" "$php"
+    render_site "$W_SITE" "ws_$(dbname "$handle")_$(dbname "$slug")" "$host" "$W_DIR" "$W_POOL" "$(preview_env)" "$(reverb_port_if_on)"
     apply_services "$W_BASE" "$W_USER" "$W_DIR" "$php" "$W_HOME" "$host"
-    render "$TPL/bridge.service.tpl" "/etc/systemd/system/$W_UNIT.service" HANDLE="$handle" SLUG="$slug" USER="$W_USER" WORKSPACE_DIR="$W_DIR" ENV_FILE="$W_ENV" STUDIO_DIR="$STUDIO_DIR"
+    bridge_unit "$handle" "$slug" "$php"
     systemctl daemon-reload
     systemctl enable --now "$W_UNIT" >/dev/null
     systemctl restart "$W_UNIT"
 
-    jq -n --arg u "https://$host" --arg b "http://127.0.0.1:$port" --arg p "$W_DIR" '{ok:true, app_url:$u, bridge_url:$b, path:$p}'
+    jq -n --arg u "https://$host" --arg b "http://127.0.0.1:$port" --arg p "$W_DIR" --arg f "$STACK" --arg w "$WEB" --arg a "$WP_PASSWORD" \
+        '{ok:true, app_url:$u, bridge_url:$b, path:$p, framework:$f, public_dir:$w} + (if $a == "" then {} else {admin_user:"studio", admin_password:$a} end)'
 }
 
 # git_identity — git_name and git_email from the input, checked when sent: one line, 255 characters
@@ -1793,12 +2199,14 @@ cmd_workspace_env() {
 cmd_workspace_start() {
     local handle=$1 slug=$2; valid_name "$handle"; valid_name "$slug"; workspace_paths "$handle" "$slug"
     [ -f "/etc/systemd/system/$W_UNIT.service" ] || fail "workspace $handle/$slug does not exist"
-    if [ -f "$W_SITE" ]; then reload_caddy; else render_site "$W_SITE" "ws_$(dbname "$handle")_$(dbname "$slug")" "$(app_env_value "$W_DIR" "$(app_url_key "$W_DIR")" | sed 's#https://##')" "$W_DIR" "$W_POOL" "$(preview_env "$W_DIR")" "$(reverb_port_if_on)"; fi
+    if [ -f "$W_SITE" ]; then reload_caddy; else
+        app_stack "$W_DIR"
+        local host; host=$(app_url "$W_DIR" | sed 's#https://##'); valid_host "$host"
+        render_site "$W_SITE" "ws_$(dbname "$handle")_$(dbname "$slug")" "$host" "$W_DIR" "$W_POOL" "$(preview_env)" "$(reverb_port_if_on)"
+    fi
     [ -f "$W_ENV" ] && workspace_agent_env
     systemctl start "$W_UNIT"
-    # the workers of a Symfony app are the transports its code has by now
-    local php; php=$(field php_version)
-    if is_symfony "$W_DIR" && [ -n "$php" ]; then valid_php "$php"; apply_services "$W_BASE" "$W_USER" "$W_DIR" "$php" "$W_HOME" ""; else restart_services "$W_BASE"; fi
+    restart_services "$W_BASE"
     echo '{"ok":true,"status":"running"}'
 }
 
@@ -1820,14 +2228,26 @@ cmd_workspace_configure() {
     local handle=$1 slug=$2; valid_name "$handle"; valid_name "$slug"; workspace_paths "$handle" "$slug"
     [ -d "$W_DIR/.git" ] || fail "workspace $handle/$slug does not exist"
     local php host; php=$(require_field php_version); host=$(require_field preview_host); valid_php "$php"; valid_host "$host"
-    local env; env=$(preview_env "$W_DIR")
+    local env engine pass; env=$(preview_env); engine=$(field db_engine)
+    app_stack "$W_DIR"
+    # the kind of app was corrected in Studio: its settings are in another file, or under other names
+    if ! stack_env_ready "$W_DIR" && [ -n "$engine" ]; then
+        valid_engine "$engine"; pass=$(openssl rand -hex 16); db_create "$engine" "$W_DB" "$pass"
+        write_app_env "$W_USER" "$W_DIR" "https://$host" "$env" "$engine" "$W_DB" "$pass" "ws_${handle}_${slug}_"
+        hide_tracked_env "$W_USER" "$W_DIR"
+    fi
+    [ "$STACK" != wordpress ] || wordpress_prepare "$W_USER" "$W_DIR" "$W_ENV" "$php"
+    grant_web "$W_DIR"
+    apply_pool "$W_POOL" "$W_USER" 4 "$W_HOME/php-$slug.log" "$php"
     render_site "$W_SITE" "ws_$(dbname "$handle")_$(dbname "$slug")" "$host" "$W_DIR" "$W_POOL" "$env" "$(reverb_port_if_on)"
     # the previews may have moved to another domain: the app's URL follows; public or not, its environment too
-    set_app_env "$W_DIR" "$(app_url_key "$W_DIR")" "https://$host"
+    set_app_url "$W_DIR" "https://$host"
     apply_preview_env "$W_DIR" "$env"
     preview_env_of_sandboxes "$handle" "$slug" "$env"
     apply_services "$W_BASE" "$W_USER" "$W_DIR" "$php" "$W_HOME" "$host"
+    [ "$STACK" != wordpress ] || wordpress_ready "$W_USER" "$W_DIR" "$W_ENV" "$php" "https://$host"
     # Claude and the terminal: from the next start of the workspace, a running chat is not cut off
+    bridge_unit "$handle" "$slug" "$php"; systemctl daemon-reload
     local tz; tz=$(project_timezone); [ -f "$W_ENV" ] && set_env "$W_ENV" TZ "$tz"
     echo '{"ok":true}'
 }
@@ -1843,14 +2263,14 @@ cmd_workspace_delete() {
         [ -d "$sb" ] || continue
         id=${sb##*/c}; [[ "$id" =~ ^[0-9]+$ ]] || continue
         sandbox_paths "$handle" "$slug" "$id"
-        rm -f "$S_SITE"; test_db_drop mariadb "$S_DB"; test_db_drop pgsql "$S_DB"; db_drop mariadb "$S_DB"; db_drop pgsql "$S_DB"
+        rm -f "$S_SITE"; db_drop mariadb "$S_DB"; db_drop pgsql "$S_DB"
     done
     rm -f /etc/caddy/sites/"ws-$handle--$slug--c"*.caddy
     rm -rf "${W_SANDBOXES:?}"
     rm -f /etc/php/*/fpm/pool.d/"$W_POOL".conf
     systemctl daemon-reload; reload_caddy
     reload_all_fpm
-    test_db_drop mariadb "$W_DB"; test_db_drop pgsql "$W_DB"; db_drop mariadb "$W_DB"; db_drop pgsql "$W_DB"
+    db_drop mariadb "$W_DB"; db_drop pgsql "$W_DB"
     # ${VAR:?} makes bash stop here instead of removing a top-level path if a variable were ever empty.
     rm -rf "${WORKSPACES:?}/${handle:?}/${slug:?}" "${W_ENV:?}"
     # the Linux user stays while it owns other workspaces
@@ -1890,43 +2310,48 @@ cmd_sandbox_create() {
     db_create "$engine" "$S_DB" "$dbpass"
     local seeded=0
     if db_clone "$engine" "$W_DB" "$S_DB" 2>/dev/null; then seeded=1; log "sandbox database copied from the workspace"; fi
-    local from to; from=$(app_env_file "$W_DIR"); to=$(app_env_file "$S_DIR")
-    [ -f "$from" ] && [ ! -L "$to" ] && [ ! -f "$to" ] && install -o "$W_USER" -g "$W_USER" -m 600 "$from" "$to"
-    write_env "$S_DIR" "https://$host" local true "$engine" "$S_DB" "$dbpass" "sb_${id}_${handle}_${slug}_"
-    set_app_env "$S_DIR" APP_TIMEZONE "$(project_timezone)"
-    if is_symfony "$S_DIR"; then
-        set_app_env "$S_DIR" MESSENGER_TRANSPORT_DSN sync://
-        write_test_env "$S_DIR" "$engine" "$S_DB" "$dbpass"
-    else
-        set_env "$S_DIR/.env" SESSION_COOKIE "sb_${id}_${handle}_${slug}_session"
-        set_env "$S_DIR/.env" QUEUE_CONNECTION sync
-        set_env "$S_DIR/.env" BROADCAST_CONNECTION log
-    fi
-    apply_preview_env "$S_DIR" "$(preview_env "$S_DIR")"
-    own_app_env "$W_USER" "$S_DIR"
+    app_stack "$S_DIR"
+    # as the person: root would copy whatever a .env that is a link points to
+    local settings; settings=$(env_file "$S_DIR" "$STACK")
+    if [ ! -f "$settings" ]; then run_as "$W_USER" "$S_DIR" "" cp -- "$(env_file "$W_DIR" "$STACK")" "$settings" 2>/dev/null || true; fi
+    write_app_env "$W_USER" "$S_DIR" "https://$host" "$(preview_env)" "$engine" "$S_DB" "$dbpass" "sb_${id}_${handle}_${slug}_"
+    case "$STACK" in
+        laravel)
+            set_env "$settings" SESSION_COOKIE "sb_${id}_${handle}_${slug}_session"
+            set_env "$settings" QUEUE_CONNECTION sync
+            set_env "$settings" BROADCAST_CONNECTION log ;;
+        symfony) if grep -qs '^MESSENGER_TRANSPORT_DSN=' "$S_DIR/.env"; then set_env "$settings" MESSENGER_TRANSPORT_DSN sync://; fi ;;
+        # no cron in a sandbox: WordPress looks at a visit whether something is due
+        wordpress) set_env "$settings" DISABLE_WP_CRON false ;;
+    esac
+    [ "$STACK" = wordpress ] || set_env "$settings" APP_TIMEZONE "$(project_timezone)"
+    chown "$W_USER:$W_USER" "$settings"; chmod 600 "$settings"
+    hide_tracked_env "$W_USER" "$S_DIR"
 
+    [ "$STACK" != wordpress ] || wordpress_prepare "$W_USER" "$S_DIR" "$W_ENV" "$php"
     build "$W_USER" "$S_DIR" "$W_ENV" "$php" 1
     grant_web "$S_DIR"
-    [ "$seeded" = 1 ] || app_migrate "$W_USER" "$S_DIR" "$W_ENV" "$php" || log "migrate failed"
+    if [ "$seeded" = 1 ] && [ "$STACK" = wordpress ]; then copy_uploads "$W_USER" "$W_DIR" "$W_USER" "$S_DIR"; fi
+    if [ "$seeded" = 0 ] || [ "$STACK" = wordpress ]; then migrate_app "$W_USER" "$S_DIR" "$W_ENV" "$php" "https://$host" || log "migrate failed"; fi
+    release_app "$W_USER" "$S_DIR" "$W_ENV" "$php" "$(preview_env)"
     # the pool exists while the workspace does; the host reloads Caddy, or puts the old file back
-    render_site "$S_SITE" "$S_MATCHER" "$host" "$S_DIR" "$W_POOL" "$(preview_env "$S_DIR")" ""
+    render_site "$S_SITE" "$S_MATCHER" "$host" "$S_DIR" "$W_POOL" "$(preview_env)" ""
 
     jq -n --arg u "https://$host" --arg p "$S_DIR" --arg d "$S_DB" '{ok:true, app_url:$u, path:$p, database:$d}'
 }
 
-# preview_env_of_sandboxes HANDLE SLUG ENV — the sandboxes of a workspace follow it, public or not: their
+# preview_env_of_sandboxes HANDLE SLUG ENV — after app_stack: the sandboxes of a workspace follow it, public or not: their
 # .env, and the APP_ENV line of their host's file (Studio's own file, never rendered again from a value
 # the workspace could have written)
 preview_env_of_sandboxes() {
-    local sb id file env changed=0
+    local sb id settings changed=0
     for sb in "$W_SANDBOXES"/c*; do
         id=${sb##*/c}; [[ "$id" =~ ^[0-9]+$ ]] || continue
         sandbox_paths "$1" "$2" "$id"
-        file=$(app_env_file "$S_DIR"); env=$3
-        [ -f "$S_SITE" ] && [ -f "$file" ] && [ ! -L "$file" ] || continue
-        if is_symfony "$S_DIR"; then env=dev; fi
-        apply_preview_env "$S_DIR" "$env"
-        sed -i "s|^\( *env APP_ENV \).*|\1$env|" "$S_SITE"
+        settings=$(env_file "$S_DIR" "$STACK")
+        [ -f "$S_SITE" ] && [ -f "$settings" ] && [ ! -L "$settings" ] || continue
+        apply_preview_env "$S_DIR" "$3"
+        sed -i "s|^\( *env APP_ENV \).*|\1$(runtime_env "$STACK" "$3" "$S_DIR")|" "$S_SITE"
         changed=1
     done
     [ "$changed" = 0 ] || reload_caddy
@@ -1936,7 +2361,7 @@ cmd_sandbox_delete() {
     local handle=$1 slug=$2 id=$3; valid_name "$handle"; valid_name "$slug"; [[ "$id" =~ ^[0-9]{1,12}$ ]] || fail "invalid sandbox id"
     workspace_paths "$handle" "$slug"; sandbox_paths "$handle" "$slug" "$id"
     rm -f "$S_SITE"; reload_caddy
-    test_db_drop mariadb "$S_DB"; test_db_drop pgsql "$S_DB"; db_drop mariadb "$S_DB"; db_drop pgsql "$S_DB"
+    db_drop mariadb "$S_DB"; db_drop pgsql "$S_DB"
     # the bridge removes the worktree while the workspace runs; here when it did not
     if [ -e "$S_DIR" ]; then
         local branch=""

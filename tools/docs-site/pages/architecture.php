@@ -40,7 +40,7 @@ TREE, 'How the pieces talk') ?>
   <div class="layer"><strong>App\Git\Providers</strong><p><code>GitHub</code>, <code>GitLab</code>,
     <code>Bitbucket</code>, <code>AzureDevOps</code> behind one <code>GitProvider</code>: who a token belongs to, where it
     may create repositories, the repository itself, the push webhook and how its deliveries are verified, the git user
-    name and the variables the agent's CLI, Larapilot and Partitura read.</p></div>
+    name and the variables the agent's CLI and Larapilot read.</p></div>
   <div class="layer"><strong>App\Models\ProjectMember</strong>, <strong>ProjectResource</strong><p>A person's
     role on a project (<code>User::roleIn</code> reads it, and says administrator for an administrator everywhere);
     a connector's row attached to a project, with the roles that see it, the roles that act on it and the actions
@@ -101,11 +101,18 @@ TREE, 'How the pieces talk') ?>
     <tbody>
       <tr><td>GET</td><td><code>/health</code></td><td>open: version and uptime only</td></tr>
       <tr><td>GET</td><td><code>/info</code></td><td>version, workspace directory, sessions</td></tr>
-      <tr><td>POST</td><td><code>/conversations/{key}/turns</code></td><td><code>{text, session_id?, permission_mode?, model?, effort?, auth?, account?, claude_dir? | api_key?, mcp_servers?, browser?, sandbox?, callback: {url, token}}</code> → 202, or 409 while a turn is still running; <code>mcp_servers</code> is <code>{name: {type: "http", url, headers}}</code>, <code>browser</code> is <code>{url, cookies}</code> (the preview and the person's pass), <code>sandbox</code> the name of a sandbox to run in; a change of any of them starts a new process</td></tr>
+      <tr><td>POST</td><td><code>/conversations/{key}/turns</code></td><td><code>{text, session_id?, permission_mode?, model?, effort?, auth?, account?, claude_dir? | api_key?, mcp_servers?, browser?, sandbox?, stack?, attachments?, callback: {url, token}}</code> → 202, or 409 while a turn is still running; <code>mcp_servers</code> is <code>{name: {type: "http", url, headers}}</code>, <code>browser</code> is <code>{url, cookies}</code> (the preview and the person's pass), <code>sandbox</code> the name of a sandbox to run in, <code>stack</code> what the project is made with (<code>{framework, public_dir, env_file}</code>), for the agent's context; a change of any of the others starts a new process</td></tr>
       <tr><td>DELETE</td><td><code>/conversations/{key}</code></td><td>stops its Claude Code and forgets it (a deleted conversation)</td></tr>
       <tr><td>POST</td><td><code>/conversations/{key}/permissions/{request_id}</code></td><td><code>{behavior: allow|deny, message?}</code></td></tr>
-      <tr><td>POST</td><td><code>/conversations/{key}/interrupt</code></td><td>—</td></tr>
-      <tr><td>GET</td><td><code>/skills</code></td><td>custom skills from <code>.larapilot/skills</code>, <code>.partitura/skills</code> and <code>.claude/skills</code></td></tr>
+      <tr><td>POST</td><td><code>/conversations/{key}/interrupt</code></td><td>asks Claude Code to stop its turn, session kept; ends the process of the other agents, or of a Claude Code that does not answer</td></tr>
+      <tr><td>POST</td><td><code>/conversations/{key}/steer</code></td><td><code>{text, uuid, attachments?}</code>: one more message for the turn that is running, read at its next step (Claude Code)</td></tr>
+      <tr><td>POST</td><td><code>/conversations/{key}/mode</code></td><td><code>{permission_mode}</code>: another mode from now on, without a new process</td></tr>
+      <tr><td>PUT</td><td><code>/conversations/{key}/attachments?name=</code></td><td>the request body as a file for the next message, kept beside the workspace</td></tr>
+      <tr><td>GET</td><td><code>/conversations/{key}/context</code></td><td>what fills the model's context, by kind</td></tr>
+      <tr><td>POST</td><td><code>/conversations/{key}/rewind</code></td><td><code>{uuid, dry_run?}</code>: the files as they were before that message</td></tr>
+      <tr><td>POST</td><td><code>/conversations/{key}/tasks/{id}/stop</code></td><td>stops one background task or subagent</td></tr>
+      <tr><td>GET</td><td><code>/files/search?q=</code></td><td>the files whose name matches, for the <code>@</code> of the chat</td></tr>
+      <tr><td>GET</td><td><code>/skills</code></td><td>custom skills from <code>.larapilot/skills</code> and <code>.claude/skills</code></td></tr>
       <tr><td>POST</td><td><code>/models</code></td><td><code>{agent: claude|cursor, cursor_dir?, api_key?, claude_dir?}</code> → models for the chat picker (Cursor: <code>agent models</code>; Claude: Models API, gateway cache, or aliases)</td></tr>
       <tr><td>POST</td><td><code>/sandboxes</code></td><td><code>{name, branch, base?}</code> → 201: a git worktree of the workspace on a new branch</td></tr>
       <tr><td>GET, DELETE</td><td><code>/sandboxes/{name}</code></td><td>its branch and state; remove it (its Claude Code stopped first, <code>?branch=1</code> deletes the branch too)</td></tr>

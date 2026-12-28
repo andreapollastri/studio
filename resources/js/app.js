@@ -13,5 +13,7 @@ import './codex-login';
 import './system-watch';
 import './workspace-shell';
 import './chat-composer';
+import './chat-prose';
+import './chat-scroll';
 import './chat-stream';
 import './dialog';

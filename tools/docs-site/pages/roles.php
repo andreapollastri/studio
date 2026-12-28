@@ -16,8 +16,8 @@ return [
     <tbody>
       <tr><td><strong>Administrator</strong></td><td>Everything, on every project, without being a member: the projects and their <em>Settings</em> tab, members and roles, people, service accounts; a workspace on every project; the <a href="/docs/connectors/">infrastructure connectors</a>, whose pages no other role sees</td><td><code>acceptEdits</code></td></tr>
       <tr><td><strong>PM</strong></td><td>On the projects where they are PM: chat, approve; preview, changes and history, terminal and files of their own workspace; the <em>Repository</em> tab; what is shared with the project's PMs</td><td><code>default</code>: Claude asks before edits and before commands it may not run on its own</td></tr>
-      <tr><td><strong>Developer</strong></td><td>The same as a PM, with the developer's preset: implement, test, open pull requests; and the project's SSH connections</td><td><code>acceptEdits</code>: edits run, commands still ask</td></tr>
-      <tr><td><strong>Client</strong></td><td>Look: the project site as preview, its Larapilot or Partitura dashboard, and what is shared with the project's clients in its <em>Access</em> and <em>Infrastructure</em> tabs; no chat, no workspace, no repository</td><td>—</td></tr>
+      <tr><td><strong>Developer</strong></td><td>The same as a PM, with the developer's preset: implement, test, open pull requests; and the project's SSH connections</td><td><code>acceptEdits</code>: edits run, other commands ask</td></tr>
+      <tr><td><strong>Client</strong></td><td>Look: the project site as preview, its Larapilot dashboard, and what is shared with the project's clients in its <em>Access</em> and <em>Infrastructure</em> tabs; no chat, no workspace, no repository</td><td>—</td></tr>
     </tbody>
   </table>
 </div>
@@ -48,7 +48,7 @@ return [
 
 <p>Presets map to Claude Code's <code>--permission-mode</code> and are set per role in <code>config/studio.php</code>.
   A conversation starts with the preset of the person's role on the project; <a href="/docs/chat/#work-settings">Model &amp;
-  mode</a> switches it among the modes that role may use (all four for administrators, PMs and developers). The skills of Larapilot or Partitura and the repository's
+  mode</a> switches it among the modes that role may use (all four for administrators, PMs and developers). Larapilot's skills and the repository's
   own are typed as slash commands; see <a href="/docs/chat/#work-skills">Skills &amp; Claude's questions</a>.</p>
 
 <?= callout(<<<'HTML'

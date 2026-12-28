@@ -10,6 +10,7 @@ use App\Models\ConnectorAccount;
 use App\Models\ProjectResource;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Number;
 use Illuminate\Support\Str;
 use RuntimeException;
 
@@ -24,6 +25,9 @@ use RuntimeException;
  */
 final class CipiApp
 {
+    /** The log a kind of app writes itself, by its name in the API; a custom app has none. */
+    public const OWN_LOG = ['laravel' => 'laravel', 'symfony' => 'symfony', 'wordpress' => 'wordpress', 'node' => 'node', 'laravel-rust' => 'rust', 'laravel-go' => 'go'];
+
     /** @var array<string, string>|null */
     private ?array $env = null;
 
@@ -115,6 +119,38 @@ final class CipiApp
     }
 
     /**
+     * laravel, wordpress, symfony, node, laravel-rust, laravel-go or custom; what an older API says
+     * in `framework` and `type`.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    public static function kind(array $row): string
+    {
+        foreach (['kind', 'framework', 'type'] as $key) {
+            if (is_string($row[$key] ?? null) && $row[$key] !== '') {
+                return $row[$key];
+            }
+        }
+
+        return 'laravel';
+    }
+
+    /** @param  array<string, mixed>  $row */
+    public static function runsPhp(array $row): bool
+    {
+        return ! in_array(self::kind($row), ['node', 'laravel-rust', 'laravel-go'], true);
+    }
+
+    /** @return array<string, string> the logs the API reads, by name */
+    public static function logLabels(): array
+    {
+        return [
+            'laravel' => 'Laravel', 'symfony' => 'Symfony', 'wordpress' => 'WordPress', 'node' => 'Node', 'rust' => 'Laravel Rust', 'go' => 'Laravel Go',
+            'nginx' => 'nginx', 'php' => 'PHP-FPM', 'worker' => __('Workers'), 'deploy' => __('Deploy'), 'all' => __('All'),
+        ];
+    }
+
+    /**
      * One page of a log, newest first: the files it read, each with its lines.
      *
      * @return array{files: list<array{path: string, lines: list<string>, page: int, total_pages: int, total_lines: int}>, available_types: list<string>}
@@ -159,7 +195,10 @@ final class CipiApp
      * deploy-manage. Null when the server is older (see unsupported()); a token without
      * deploy-manage, or a failure of the command, is a ConnectorException that says so.
      *
-     * @return array{app?: string, state: string, running: bool, phase: ?string, queued: bool, locked: bool, current: ?array<string, mixed>, last: ?array<string, mixed>, log?: string, tail?: list<string>}|null
+     * paused_commit: automatic deploys wait because this commit's deploy failed, until another push
+     * or a deploy by hand.
+     *
+     * @return array{app?: string, state: string, running: bool, phase: ?string, queued: bool, locked: bool, paused_commit: ?string, current: ?array<string, mixed>, last: ?array<string, mixed>, log?: string, tail?: list<string>}|null
      */
     public function deployStatus(int $tail = 50): ?array
     {
@@ -184,6 +223,7 @@ final class CipiApp
             'phase' => is_string($data['phase'] ?? null) ? $data['phase'] : null,
             'queued' => (bool) ($data['queued'] ?? $data['state'] === 'queued'),
             'locked' => (bool) ($data['locked'] ?? false),
+            'paused_commit' => is_string($data['paused_commit'] ?? null) && $data['paused_commit'] !== '' ? $data['paused_commit'] : null,
             'current' => is_array($data['current'] ?? null) ? $data['current'] : null,
             'last' => is_array($data['last'] ?? null) ? $data['last'] : null,
             'log' => is_string($data['log'] ?? null) ? $data['log'] : null,
@@ -193,8 +233,8 @@ final class CipiApp
 
     /**
      * Past deploys and rollbacks from the deploy log (and its rotated files), newest first: result,
-     * duration, trigger, branch. Cipi 5.9.0 and cipi/api 1.39: `data` is {app, count, runs, log};
-     * a bare list of runs is read as well. Null when the server is older (see unsupported()).
+     * duration, trigger, branch and, from newer servers, the commit and its subject. Cipi 5.9.0 and
+     * cipi/api 1.39: `data` is {app, count, runs, log}; a bare list of runs is read as well. Null when the server is older (see unsupported()).
      *
      * @return list<array<string, mixed>>|null
      */
@@ -235,6 +275,78 @@ final class CipiApp
     public function artisan(string $command): string
     {
         return $this->job('POST', $this->path('/artisan'), ['command' => $command]);
+    }
+
+    // ------------------------------------------------------------------ what recent servers add
+
+    /**
+     * What a feature of a recent Cipi says about the app; null when this server is too old for it
+     * (Feature::missing() is the note to show). A token without the ability is told which one.
+     *
+     * @param  array<string, mixed>  $query
+     * @return array<string, mixed>|null
+     */
+    public function feature(Feature $feature, array $query = [], string $under = ''): ?array
+    {
+        return self::newer(fn () => (array) ($this->api->get($feature->path($this->app).$under, $query)['data'] ?? []), $feature->readsWith());
+    }
+
+    /**
+     * A change the server answers at once: its whole answer, as some say more beside `data`
+     * (a message, notes).
+     *
+     * @param  array<string, mixed>  $body
+     * @return array<string, mixed>
+     */
+    public function change(Feature $feature, string $method, string $under = '', array $body = []): array
+    {
+        return self::newer(fn () => $this->api->send($method, $feature->path($this->app).$under, $body === [] ? [] : ['json' => $body]), $feature->changesWith())
+            ?? throw new ConnectorException($feature->missing(), 404);
+    }
+
+    /**
+     * A change that runs as a job on the server: its id, to poll.
+     *
+     * @param  array<string, mixed>  $body
+     */
+    public function start(Feature $feature, string $method, string $under = '', array $body = []): string
+    {
+        return self::newer(fn () => $this->job($method, $feature->path($this->app).$under, $body), $feature->changesWith())
+            ?? throw new ConnectorException($feature->missing(), 404);
+    }
+
+    /** Its previews are apps of their own, named apart from it. */
+    public function keepPreview(string $preview, bool $keep): void
+    {
+        self::newer(fn () => $this->api->put('/previews/'.rawurlencode($preview).'/keep', ['keep' => $keep]), 'apps-edit')
+            ?? throw new ConnectorException(Feature::Previews->missing(), 404);
+    }
+
+    public function deletePreview(string $preview): string
+    {
+        return self::newer(fn () => $this->job('DELETE', '/previews/'.rawurlencode($preview)), 'apps-delete')
+            ?? throw new ConnectorException(Feature::Previews->missing(), 404);
+    }
+
+    /**
+     * A copy of the app on another domain, with a copy of its database or an empty one.
+     *
+     * @param  array{domain: string, name?: string, branch?: string, env?: string, with_db?: bool}  $clone
+     */
+    public function clone(array $clone): string
+    {
+        return $this->job('POST', $this->path('/clone'), $clone);
+    }
+
+    /**
+     * One of its databases as it was at a moment, in a new database beside it: the one in use is never touched.
+     *
+     * @param  array{to?: string, ago?: string}  $when
+     */
+    public function recoverDatabase(string $database, array $when): string
+    {
+        return self::newer(fn () => $this->job('POST', '/dbs/'.rawurlencode($database).'/pitr/recover', $when), 'dbs-manage')
+            ?? throw new ConnectorException(Feature::Recovery->missing(), 404);
     }
 
     // ------------------------------------------------------------------ cipi.yml
@@ -351,17 +463,18 @@ final class CipiApp
 
     /**
      * Whether a failure means the server does not have the feature yet: a 404 of a route its
-     * cipi/api does not know (not the 404 of an unknown app), or the 503 cipi/api answers when the
+     * cipi/api does not know (not the 404 of an app, a preview… it cannot find), or the 503 cipi/api answers when the
      * core is too old ("Deploy status needs Cipi 5.8.4+ — this server runs Cipi 5.8.3…",
-     * CipiVersionService::require). Any other 503 is a command that failed, and an error.
+     * CipiVersionService::require), or its 501. Any other 503 is a command that failed, and an error.
      */
     public static function unsupported(ConnectorException $e): bool
     {
         if ($e->getCode() === 404) {
-            return preg_match("/App '[^']*' not found/i", $e->getMessage()) !== 1;
+            return preg_match("/ '[^']*' not found/i", $e->getMessage()) !== 1;
         }
 
-        return $e->getCode() === 503 && preg_match('/needs Cipi \d[\d.]*\+/i', $e->getMessage()) === 1;
+        // the 501 is the raw .env's (cipi app env --raw, Cipi 5.19.2)
+        return $e->getCode() === 501 || ($e->getCode() === 503 && preg_match('/needs Cipi \d[\d.]*\+/i', $e->getMessage()) === 1);
     }
 
     /** The note for a 403: the token lacks $ability. */
@@ -499,7 +612,7 @@ final class CipiApp
     }
 
     /**
-     * The server's own MCP server (every app of the server, 73 tools): the API token, with the mcp-access ability.
+     * The server's own MCP server (every app of the server, 176 tools in cipi/api 1.63): the API token, with the mcp-access ability.
      *
      * @return array{type: string, url: string, headers: array<string, string>}
      */
@@ -670,6 +783,12 @@ final class CipiApp
     public static function truthy(mixed $value): bool
     {
         return in_array(strtolower(trim((string) $value, " \"'")), ['1', 'true', 'on', 'yes'], true);
+    }
+
+    /** Bytes as a person reads them; null for anything that is not a number. */
+    public static function size(mixed $bytes): ?string
+    {
+        return is_numeric($bytes) ? Number::fileSize((int) $bytes, maxPrecision: 1) : null;
     }
 
     /** What the API shows instead of a secret: ****, [hidden], ••• */

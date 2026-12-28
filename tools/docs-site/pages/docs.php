@@ -5,7 +5,7 @@ return [
     'title' => 'Documentation',
     'nav' => 'Overview',
     'description' => 'The Studio documentation: install it on one server, learn the five concepts and the four roles, set up git hosts, projects and people, work in the chat, and connect your infrastructure.',
-    'lead' => 'Studio is a self-hosted place for a team that builds Laravel and Symfony apps with AI: each person’s own Claude Code in a workspace of their own, and everything around it — previews, git, servers, passwords and backups — with a say, project by project, on who sees and approves what.',
+    'lead' => 'Studio is a self-hosted place for a team that builds Laravel, Symfony, WordPress and other PHP apps with AI: each person’s own Claude Code in a workspace of their own, and everything around it — previews, git, servers, passwords and backups — with a say, project by project, on who sees and approves what.',
     'og' => ['title' => 'The Studio documentation', 'kicker' => 'Docs'],
     'body' => function () { ?>
 
@@ -25,12 +25,12 @@ return [
   <li><strong>A workspace per person and project</strong> — a clone of the repository on the server, a database of its own, a preview at its own address, and Claude Code signed in with that person’s own plan or key.</li>
   <li><strong>The chat</strong> — Claude Code (or Cursor) with a face: its commands folded into rows, its questions as cards, its subagents side by side, and a permission card before anything its mode does not allow.</li>
   <li><strong>Roles per project</strong> — administrators decide who is PM, developer or client on each project; the chat, the presets, the shared passwords and the attached servers follow.</li>
-  <li><strong>Everything around it</strong> — git on five hosts, eight infrastructure connectors, a SQL client, SSH, a password manager, a drive and backups, behind one login.</li>
+  <li><strong>Everything around it</strong> — git on four hosts, eight infrastructure connectors, a SQL client, SSH, a password manager, a drive and backups, behind one login.</li>
 </ul>
 
 <h2>Where to go next</h2>
 <?= cards([
-    ['/docs/git-hosts/', 'The git hosts', 'GitHub, GitLab, Bitbucket Cloud, Azure DevOps and Hub: personal tokens and the team’s service accounts.'],
+    ['/docs/git-hosts/', 'The git hosts', 'GitHub, GitLab, Bitbucket Cloud and Azure DevOps: personal tokens and the team’s service accounts.'],
     ['/docs/accounts/', 'Your accounts', 'Claude subscriptions and API keys, git accounts and SSH keys — and Anthropic’s terms.'],
     ['/docs/projects/', 'Projects', 'From an existing repository or a new one; the key, the site, the webhook.'],
     ['/docs/updates/', 'Updates & the server', 'Nightly updates, channels, PHP versions, the domain and recovery.'],
