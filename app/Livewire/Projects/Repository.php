@@ -3,6 +3,7 @@
 namespace App\Livewire\Projects;
 
 use App\Accounts\Accounts;
+use App\Infrastructure\Action;
 use App\Infrastructure\ConnectorException;
 use App\Infrastructure\Git\Forge;
 use App\Infrastructure\Git\GitClient;
@@ -32,6 +33,10 @@ class Repository extends Git
     /** @var array<string, string> what the repository's lists are asked with: its id, its name, its default branch */
     #[Locked]
     public array $repoScope = [];
+
+    /** @var list<string> the lists this repository does not open to this person (Hub's webhooks to who only writes code) */
+    #[Locked]
+    public array $closed = [];
 
     #[Locked]
     public ?string $problem = null;
@@ -64,15 +69,17 @@ class Repository extends Git
             return;
         }
 
-        $tabs = $this->tabSections();
-        $opens = $this->definition()->section($this->definition()->repositorySection())->actions ?? [];
+        $opens = array_filter($this->definition()->section($this->definition()->repositorySection())->actions ?? [], fn (Action $action) => $action->opens !== null);
 
         foreach ($opens as $action) {
-            if ($action->opens !== null && $action->scope !== null) {
+            if ($action->scope !== null) {
                 $this->repoScope = array_map('strval', ($action->scope)($row));
                 break;
             }
         }
+
+        $this->closed = array_values(array_map(fn (Action $action) => (string) $action->opens, array_filter($opens, fn (Action $action) => ! $action->appliesTo($row))));
+        $tabs = $this->tabSections();
 
         $this->tab = $tabs[0]->key ?? null;
         $this->scope = $this->repoScope;
@@ -131,7 +138,7 @@ class Repository extends Git
         $tabs = [];
 
         foreach ($repositories->actions ?? [] as $action) {
-            if ($action->opens !== null && ($section = $definition->section($action->opens)) !== null) {
+            if ($action->opens !== null && ! in_array($action->opens, $this->closed, true) && ($section = $definition->section($action->opens)) !== null) {
                 $tabs[$section->key] = $section;
             }
         }

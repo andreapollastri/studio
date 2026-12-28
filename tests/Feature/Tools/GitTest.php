@@ -383,6 +383,7 @@ test('a Hub account says where the Hub is, and its token opens the API', functio
             ? Http::response(['data' => ['name' => 'Ada Lovelace', 'email' => 'ada@acme.test', 'pipelines' => true]])
             : Http::response(['message' => 'This token opens Git and packages only. Create one for "Git and API" at https://hub.acme.test/settings/tokens'], 403),
         'www.acme.test/*' => Http::response('<html>Welcome</html>'),
+        'old.acme.test/*' => Http::response(['message' => 'The route api/v1/user could not be found.'], 404),
     ]);
 
     Livewire::actingAs($user)->test(GitAccounts::class)
@@ -395,6 +396,9 @@ test('a Hub account says where the Hub is, and its token opens the API', functio
         ->set('credentials.url', 'www.acme.test')
         ->call('save')
         ->assertHasErrors('credentials')->assertSee('There is no Hub at https://www.acme.test')
+        ->set('credentials.url', 'old.acme.test')
+        ->call('save')
+        ->assertHasErrors('credentials')->assertSee('There is no Hub at https://old.acme.test, or it is older than its API')
         ->set('credentials.url', 'hub.acme.test')
         ->call('save')
         ->assertHasErrors('credentials')->assertSee('This token opens Git and packages only')

@@ -123,9 +123,13 @@ final class Hub extends Forge
     /** @return array{name: string, email: string} */
     private static function me(GitClient $api): array
     {
-        $me = self::items($api->get('/user')['data'] ?? null);
+        try {
+            $me = self::items($api->get('/user')['data'] ?? null);
+        } catch (ConnectorException $e) {
+            $me = $e->getCode() === 404 ? [] : throw $e;
+        }
 
-        // not a Hub at that address: something else answered with a page of its own
+        // no such page, or a page of its own: something else answers there, or a Hub without the API
         if (! is_string($me['email'] ?? null)) {
             throw new ConnectorException(__('There is no Hub at :url, or it is older than its API.', ['url' => Str::beforeLast($api->baseUrl, '/api/v1')]));
         }
