@@ -152,7 +152,7 @@ $ld['@graph'] = array_merge($ld['@graph'], video_ld());
     <div class="footer-grid">
       <div>
         <a class="brand" href="/"><?= logo() ?><span>Studio</span></a>
-        <p>Your whole studio on one server.<br>Open source, MIT. Made in Milan by <a href="https://web.ap.it">Andrea Pollastri</a>.</p>
+        <p>Your whole studio on one server.<br>Open source, MIT, made by <a href="https://web.ap.it/">Andrea Pollastri</a>.</p>
       </div>
       <div><h4>Start</h4><ul><li><a href="/docs/quickstart/">Quickstart</a></li><li><a href="/docs/how-it-works/">How it works</a></li><li><a href="/docs/roles/">Roles</a></li><li><a href="/docs/whats-new/">What’s new</a></li></ul></div>
       <div><h4>Docs</h4><ul><li><a href="/docs/chat/">The chat</a></li><li><a href="/docs/accounts/">Your accounts</a></li><li><a href="/docs/connectors/">Connectors</a></li><li><a href="/docs/architecture/">Architecture</a></li></ul></div>
