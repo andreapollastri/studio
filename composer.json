@@ -13,11 +13,11 @@
     ],
     "license": "MIT",
     "require": {
-        "php": "^8.3",
+        "php": "^8.6",
         "firebase/php-jwt": "^7.0",
         "laravel/chisel": "^0.1.0",
         "laravel/fortify": "^1.37.2",
-        "laravel/framework": "^13.17",
+        "laravel/framework": "^13.49",
         "laravel/reverb": "^1.0",
         "laravel/tinker": "^3.0",
         "livewire/blaze": "^1.0",
@@ -33,10 +33,10 @@
         "laravel/pint": "^1.27",
         "laravel/sail": "^1.53",
         "mockery/mockery": "^1.6",
-        "nunomaduro/collision": "^8.9.3",
-        "pestphp/pest": "^4.0",
-        "pestphp/pest-plugin-laravel": "^4.0",
-        "phpunit/phpunit": "^12.5.23"
+        "nunomaduro/collision": "^8.10",
+        "pestphp/pest": "^5.5",
+        "pestphp/pest-plugin-laravel": "^5.0",
+        "phpunit/phpunit": "^13.4.7"
     },
     "autoload": {
         "psr-4": {
@@ -52,7 +52,7 @@
     },
     "scripts": {
         "setup": [
-            "@composer install --ignore-platform-req=php",
+            "@composer install",
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\"",
             "@php artisan key:generate",
             "@php artisan migrate --force",

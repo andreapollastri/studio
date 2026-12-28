@@ -171,7 +171,7 @@ class Projects extends Component
             'git_account' => ['required', Rule::in($this->gitAccounts()->pluck('uuid')->all())],
             'name' => ['required', 'string', 'max:120'],
             'repo_url' => [Rule::requiredIf(! $creatingRepository), 'nullable', 'string', 'max:255', function (string $attribute, mixed $value, \Closure $fail) use ($git, $account): void {
-                if (is_string($value) && $value !== '' && ($account === null || $git?->repositoryPath($value) === null || ! $account->account->matchesRemote($value))) {
+                if (is_string($value) && $value !== '' && ($account === null || $git->repositoryPath($value) === null || ! $account->account->matchesRemote($value))) {
                     $fail(__('Use the HTTPS address of a repository on :host, the host of the account chosen, like :example', ['host' => $account?->host() ?? __('its host'), 'example' => $git?->repositoryExample() ?? 'https://github.com/acme/shop.git']));
                 }
             }],
@@ -198,7 +198,7 @@ class Projects extends Component
         ];
         $settings = null;
 
-        if ($creatingRepository && $account && $git) {
+        if ($creatingRepository && $account) {
             try {
                 $repo = $git->createRepository($account->token(), $this->new_owner ?: null, $this->new_name, $this->new_private);
             } catch (RuntimeException $e) {

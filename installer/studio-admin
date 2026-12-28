@@ -1631,7 +1631,7 @@ cmd_php_install() { # version
         || fail "PHP $v could not be installed (see ${STUDIO_APT_LOG:-/var/log/studio-install.log})"
     # the project forms read the installed versions from Studio's cached configuration
     sudo -u studio env -i HOME=/var/lib/studio PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
-        "php${STUDIO_PHP:-8.5}" "$rel/artisan" config:cache --no-interaction --no-ansi >&2 \
+        "php${STUDIO_PHP:-8.6}" "$rel/artisan" config:cache --no-interaction --no-ansi >&2 \
         || log "config:cache failed: the forms offer PHP $v after the next update"
     jq -n --arg v "$v" '{ok:true, version:$v}'
 }
