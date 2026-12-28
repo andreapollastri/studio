@@ -56,13 +56,11 @@ afterEach(function () {
 test('an existing repository is recognised by the server, and its dashboard is Partitura\'s', function () {
     helperEnv(['FAKE_FRAMEWORK' => 'symfony']);
     $admin = User::factory()->admin()->withGit('github_pat_admin', attributes: ['login' => 'andrea'])->create(['handle' => 'andrea']);
-    $project = Project::factory()->create(['slug' => 'shop', 'repo_url' => 'https://github.com/agency/shop.git', 'deploy_user_id' => $admin->id]);
+    $project = Project::factory()->create(['slug' => 'shop', 'repo_url' => 'https://github.com/agency/shop.git', 'framework' => null, 'deploy_user_id' => $admin->id]);
     Http::fake([
         'https://api.github.com/user' => Http::response(['login' => 'andrea']),
         'https://api.github.com/repos/agency/shop/hooks' => Http::response(['id' => 1], 201),
     ]);
-
-    expect($project->framework)->toBe(Framework::Laravel);
 
     app(ProjectSites::class)->provision($project);
 
@@ -94,18 +92,19 @@ test('a new repository is filled with the framework the administrator chose', fu
     $form = Livewire::actingAs($admin)
         ->test(Projects::class)
         ->call('create')
-        ->assertSet('framework', 'laravel')
         ->set('source', 'new')
-        ->assertSee('Laravel with Larapilot')
-        ->assertSee('Laravel, Laravel Boost and Larapilot')
+        ->assertSet('framework', 'laravel')
+        ->assertSeeInOrder(['Laravel with Larapilot', 'Symfony with Partitura', 'WordPress'])
+        ->assertSee('Larapilot\'s GitHub integration is turned on')
         ->set('framework', 'symfony')
-        ->assertSee('Symfony, Symfony AI Mate and Partitura')
+        ->assertSee('Symfony AI Mate and Partitura')
+        ->assertSee('Partitura\'s GitHub integration is turned on')
         ->set('name', 'Score');
 
     $form->set('framework', 'django')->call('save')->assertHasErrors('framework');
     expect(Project::query()->count())->toBe(0);
 
-    $form->set('framework', 'symfony')->call('save')->assertHasNoErrors()->assertSet('framework', 'laravel');
+    $form->set('framework', 'symfony')->call('save')->assertHasNoErrors()->assertSet('framework', '');
 
     $project = Project::query()->where('name', 'Score')->sole();
     expect($project->framework)->toBe(Framework::Symfony)->and($project->needsBootstrap())->toBeTrue();
@@ -125,7 +124,7 @@ test('the framework chosen for a new repository says nothing about an existing o
     Livewire::actingAs($admin)
         ->test(Projects::class)
         ->call('create')
-        ->assertSee('the server recognises it from its files')
+        ->assertSee('the server reads both from the repository')
         ->set('source', 'new')
         ->set('framework', 'symfony')
         ->set('source', 'existing')
@@ -134,7 +133,8 @@ test('the framework chosen for a new repository says nothing about an existing o
         ->call('save')
         ->assertHasNoErrors();
 
-    expect(Project::query()->where('name', 'Shop')->sole()->framework)->toBe(Framework::Laravel);
+    // the server reads it from the repository, and Studio learns it
+    expect(Project::query()->where('name', 'Shop')->sole()->framework)->toBeNull();
 });
 
 test('the studio opens Partitura, or says why there is none', function () {
@@ -151,7 +151,8 @@ test('the studio opens Partitura, or says why there is none', function () {
 
     Livewire::actingAs($user)->test(Shell::class, ['project' => $project])
         ->assertDontSee('https://score.dev.example.test/partitura', false)
-        ->assertSee('The site has no Partitura dashboard');
+        ->assertSee('The site has no Partitura dashboard')
+        ->assertSee('https://score.dev.example.test', false);
 });
 
 test('its settings are Messenger\'s: no Horizon, Reverb or Pulse, even stored', function () {

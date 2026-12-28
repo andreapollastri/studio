@@ -35,7 +35,7 @@ final class ProjectSites
             } else {
                 if ($project->needsBootstrap()) {
                     // A repository Studio just created on the git provider: fill it with a new app of
-                    // the kind chosen (Laravel comes with Boost and Larapilot), push, then provision it
+                    // the kind chosen (Laravel with Boost and Larapilot, Symfony with Partitura), push, then provision it
                     // like any other.
                     $this->admin->run('project-bootstrap', [$project->slug], [
                         'repo_url' => $project->repo_url,
@@ -103,7 +103,8 @@ final class ProjectSites
                 // a repository that commits its own .env gets this server's settings back after each deploy
                 'site_host' => $project->siteHost(),
                 ...$this->gitInput($git),
-                ...$project->stackInput(),
+                // the workers of a Symfony site follow the code deployed: which ones the project wants
+                ...$project->serviceInput(),
             ]);
 
             $project->learn($result)->forceFill([
@@ -237,7 +238,7 @@ final class ProjectSites
 
     /**
      * How the helper reaches the repository: the token, the user name git sends
-     * with it, and the Larapilot setting that turns the forge integration on.
+     * with it, and the setting of Larapilot or Partitura that turns the forge integration on.
      *
      * @return array<string, string>
      */

@@ -418,10 +418,11 @@ ok "site_hosts: the site's host, then its aliases, each one checked"
 
 # the helper's `sed -i` is GNU's; BSD sed (macOS) wants a suffix after -i
 if ! sed --version >/dev/null 2>&1; then sed() { if [ "$1" = -i ]; then shift; command sed -i '' "$@"; else command sed "$@"; fi; }; fi
-for fn in env_file runtime_env symfony_site_env symfony_env_sync has_env preview_env apply_preview_env preview_env_of_sandboxes; do
+for fn in env_file runtime_env env_value own_as_app symfony_site_env symfony_env_sync has_env preview_env apply_preview_env preview_env_of_sandboxes; do
     def=$(extract "$fn"); [ -n "$def" ] || fail "no function $fn in studio-admin"
     eval "$def"
 done
+def=$(grep -E '^SYMFONY_KEYS=\(.*\)$' "$ADMIN") || fail "no SYMFONY_KEYS in studio-admin"; eval "$def"
 
 [ "$(INPUT='{"public":"1"}'; preview_env)" = staging ] || fail "a public preview is staging"
 [ "$(INPUT='{"public":"0"}'; preview_env)" = local ] || fail "a preview behind the login is local"
@@ -549,18 +550,114 @@ done
 grep -qiE "$(private symfony public)" <<<'/.env' || fail "a dotfile is served on a Symfony host"
 if grep -qiE "$(private symfony public)" <<<'/bundles/admin/package.json'; then fail "a public folder serves what is in it"; fi
 grep -q "STUDIO_APP $R/flat" <<<"$( STACK=php; caddy_app_snippet "$R/flat" )" || fail "a PHP app gets its settings in the environment"
-[ -z "$( STACK=symfony; caddy_app_snippet "$R/symfony" )" ] || fail "Symfony reads its own settings"
+[ "$( STACK=symfony; project_timezone() { echo Europe/Rome; }; caddy_app_snippet "$R/symfony" )" = '        env PHP_VALUE "date.timezone=Europe/Rome"' ] || fail "Symfony reads its own settings, and has none for the timezone"
 ok "a host refuses dotfiles, code among the uploads and, from the top of a repository, what is not a page"
 
-log() { :; }
-mkdir -p "$R/symfony/vendor/symfony/messenger" "$R/symfony/vendor/symfony/scheduler" "$R/symfony/src"
-repo symfony/config/packages/messenger.yaml $'framework:\n    messenger:\n        transports:\n            async: "%env(MESSENGER_TRANSPORT_DSN)%"\n            mail:\n                dsn: x\n'
-[ "$(messenger_transports "$R/symfony" 'default,mail,nope' 1)" = 'async mail' ] || fail "transports: $(messenger_transports "$R/symfony" 'default,mail,nope' 1)"
-echo '#[AsSchedule]' > "$R/symfony/src/Schedule.php"
-[ "$(messenger_transports "$R/symfony" default 1)" = 'async scheduler_default' ] || fail "the schedule has a worker when the app has one"
-[ "$(messenger_transports "$R/symfony" default 0)" = async ] || fail "no scheduler when it is off"
-[ -z "$(messenger_transports "$R/flat" default 1)" ] || fail "no Messenger, no workers"
-ok "messenger_transports: a worker for each transport the app has, and for its schedule"
+# ---------------------------------------------------------------- Symfony, with Partitura
+
+for fn in write_app_env start_env run_app keep_out_of_git write_test_env test_db database_url stack_env_ready symfony_site_sync symfony_add_staging; do
+    def=$(extract "$fn"); [ -n "$def" ] || fail "no function $fn in studio-admin"
+    eval "$def"
+done
+log() { printf '%s\n' "$*" >> "$T/log"; }; : > "$T/log"
+run_as() { local dir=$2; shift 3; ( cd "$dir" && "$@" ); }
+sudo() { :; }; mariadb() { :; }; openssl() { echo 5ec5e7; }; TEST_DBS=(); test_db_create() { TEST_DBS+=("$1 $2"); }
+command -v md5sum >/dev/null || md5sum() { md5; }
+ME=$(id -un); STACK=symfony
+
+# symfony_app NAME — the tree of a Symfony app, its .env committed
+symfony_app() { SF="$T/$1"; mkdir -p "$SF/bin" "$SF/config/packages" "$SF/src"; : > "$SF/bin/console"; printf 'APP_ENV=dev\nAPP_SECRET=\nDATABASE_URL="postgresql://app"\n' > "$SF/.env"; git -C "$SF" init -q; printf '/.env.local\n' > "$SF/.gitignore"; }
+
+symfony_app sf; cp "$SF/.env" "$T/sf.env"
+( set -euo pipefail; write_app_env "$ME" "$SF" https://shop.test local mariadb ws_shop pw ws_shop_ ) || fail "write_app_env stopped on a Symfony app"
+cmp -s "$SF/.env" "$T/sf.env" || fail "the committed .env was written: $(cat "$SF/.env")"
+for line in APP_ENV=dev APP_DEBUG=1 APP_SECRET=5ec5e7 DEFAULT_URI=https://shop.test PARTITURA_AGENT=false 'DATABASE_URL="mysql://ws_shop:pw@127.0.0.1:3306/ws_shop?serverVersion=10.11.2-MariaDB&charset=utf8mb4"'; do
+    grep -qxF -- "$line" "$SF/.env.local" || fail "no $line in $(cat "$SF/.env.local")"
+done
+[ ! -e "$SF/.env.dev.local" ] || fail "nothing is committed for dev: .env.local is enough"
+grep -qxF '/.env.*.local' "$SF/.git/info/exclude" || fail "the settings of one environment stay out of git too"
+openssl() { echo another; }; set_env "$SF/.env.local" DATABASE_URL '"old"'
+write_app_env "$ME" "$SF" https://moved.test staging pgsql prj_shop pw prj_shop_
+{ grep -qx APP_ENV=prod "$SF/.env.local" && grep -qx APP_DEBUG=0 "$SF/.env.local" && grep -qx APP_SECRET=5ec5e7 "$SF/.env.local" && grep -qF 'postgresql://prj_shop:pw@127.0.0.1:5432/prj_shop?serverVersion=16&' "$SF/.env.local"; } || fail "a site: $(cat "$SF/.env.local")"
+[ "$(grep -c . "$SF/.env.local")" = "$(cut -d= -f1 "$SF/.env.local" | sort -u | grep -c .)" ] || fail "each key once: $(cat "$SF/.env.local")"
+ok "write_app_env: a Symfony app's settings in .env.local, the committed .env as it was, the secret kept"
+
+# the repository commits a DATABASE_URL for dev, which wins over .env.local
+symfony_app committed; printf '# docker\nDATABASE_URL="mysql://root@database/app"\nexport APP_SECRET=abc\nMAILER_DSN=smtp://mailer\n' > "$SF/.env.dev"; cp "$SF/.env.dev" "$T/sf.env.dev"
+write_app_env "$ME" "$SF" https://shop.test local mariadb ws_shop pw ws_shop_
+{ grep -qF 'mysql://ws_shop:pw@' "$SF/.env.dev.local" && grep -q '^APP_SECRET=' "$SF/.env.dev.local" && [ "$(grep -c . "$SF/.env.dev.local")" = 2 ]; } || fail "the keys committed for dev, and those alone: $(cat "$SF/.env.dev.local")"
+cmp -s "$SF/.env.dev" "$T/sf.env.dev" || fail "the committed .env.dev was written"
+mode=$(stat -c %a "$SF/.env.dev.local" 2>/dev/null || stat -f %Lp "$SF/.env.dev.local")
+[ "$mode" = 600 ] || fail ".env.dev.local is $mode, not 600"
+# root writes it: left root's, the app could not read it and would not start
+( chown() { echo "$*" > "$T/owner"; }; own_as_app "$SF" "$SF/.env.dev.local" )
+[ "$(cat "$T/owner")" = "--reference=$SF $SF/.env.dev.local" ] || fail "the settings belong to the app's user: $(cat "$T/owner")"
+# a sandbox: the workspace's .env.dev.local copied, on a branch that commits no .env.dev any more
+rm "$SF/.env.dev"; write_app_env "$ME" "$SF" https://sandbox.test local mariadb sb_7_shop pw sb_7_
+{ grep -qF 'mysql://sb_7_shop:pw@' "$SF/.env.dev.local" && [ "$(grep -c . "$SF/.env.dev.local")" = 2 ]; } || fail "a sandbox on the workspace's database: $(cat "$SF/.env.dev.local")"
+ok "symfony_env_sync: a key committed in .env.dev, or left in .env.dev.local, is Studio's in .env.dev.local"
+
+# this runs as root: a link in place of a file of the machine's is never written through
+symfony_app linked; printf 'SECRET=1\n' > "$T/elsewhere"; printf 'DATABASE_URL=x\n' > "$SF/.env.dev"
+for f in .env.dev.local .env.test.local; do ln -s "$T/elsewhere" "$SF/$f"; done
+write_app_env "$ME" "$SF" https://shop.test local mariadb ws_shop pw ws_shop_
+for f in .env.dev.local .env.test.local; do { [ -f "$SF/$f" ] && [ ! -L "$SF/$f" ]; } || fail "$f is still a link"; done
+rm "$SF/.env.local"; ln -s "$T/elsewhere" "$SF/.env.local"
+if ( fail() { admin_fail "$@"; }; write_app_env "$ME" "$SF" https://shop.test local mariadb ws_shop pw ws_shop_ ) >/dev/null 2>&1; then fail "a linked .env.local was accepted"; fi
+[ "$(cat "$T/elsewhere")" = 'SECRET=1' ] || fail "a link was written through: $(cat "$T/elsewhere")"
+ok "a linked .env.local is refused, a linked .env.dev.local or .env.test.local replaced: none is followed"
+
+t=$(test_db ws_shop); SF="$T/committed"; TEST_DBS=()
+{ [[ "$t" =~ ^tst_[0-9a-f]{16}$ ]] && [ "$t" != "$(test_db ws_shop2)" ]; } || fail "test_db answered $t"
+write_app_env "$ME" "$SF" https://shop.test local mariadb ws_shop pw ws_shop_
+{ [ "${TEST_DBS[*]}" = 'mariadb ws_shop' ] && grep -qF "mysql://ws_shop:pw@127.0.0.1:3306/$t?" "$SF/.env.test.local"; } || fail "the tests' database: $(cat "$SF/.env.test.local")"
+TEST_DBS=(); symfony_app site; write_app_env "$ME" "$SF" https://shop.test staging mariadb prj_shop pw prj_shop_
+{ [ "${#TEST_DBS[@]}" = 0 ] && [ ! -e "$SF/.env.test.local" ]; } || fail "nobody runs the tests on the site"
+ok "write_test_env: a Symfony app's tests get a database of their own, in workspaces and sandboxes"
+
+symfony_app env-none
+[ "$(symfony_site_env "$SF")" = prod ] || fail "no staging in the repository: prod"
+printf 'when@dev:\n    x: 1\n# when@staging: not yet\n' > "$SF/config/packages/x.yaml"
+[ "$(symfony_site_env "$SF")" = prod ] || fail "a comment is not an environment"
+printf "<?php\nreturn [\n    A::class => ['all' => true],\n    P::class => ['dev' => true, 'staging' => true],\n];\n" > "$SF/config/bundles.php"
+[ "$(symfony_site_env "$SF")" = staging ] || fail "a bundle on for staging is one"
+printf "<?php\nclass Kernel { function getAllowedEnvs(): array { return ['prod', 'dev', 'test']; } }\n" > "$SF/src/Kernel.php"
+[ "$(symfony_site_env "$SF")" = prod ] || fail "an environment the kernel refuses would not boot"
+sed -i "s/'test'/'test', 'staging'/" "$SF/src/Kernel.php"
+[ "$(symfony_site_env "$SF")" = staging ] || fail "and the kernel lets it in"
+ok "symfony_site_env: staging where the repository has that environment and the kernel allows it, else prod"
+
+# a deploy brings the staging environment: the settings and the host follow, once
+P_APP=$SF; P_SITE="$T/caddy/site.caddy"; RELOADS=0
+printf 'handle @shop {\n        env APP_ENV prod\n}\n' > "$P_SITE"; printf 'APP_ENV=prod\nDATABASE_URL="x"\n' > "$SF/.env.local"
+symfony_site_sync; symfony_site_sync
+{ grep -qx APP_ENV=staging "$SF/.env.local" && grep -qx '        env APP_ENV staging' "$P_SITE" && [ "$RELOADS" = 1 ]; } || fail "the site follows the repository: $(cat "$SF/.env.local" "$P_SITE") ($RELOADS reloads)"
+printf 'APP_ENV=demo\n' > "$SF/.env.local"; symfony_site_sync
+grep -qx APP_ENV=demo "$SF/.env.local" || fail "an environment chosen by hand stays"
+ok "symfony_site_sync: the site changes environment with its repository, never one chosen by hand"
+
+symfony_app fresh
+printf "<?php\nreturn [\n    A::class => ['all' => true],\n    Partitura\\\\PartituraBundle::class => ['dev' => true, 'test' => true],\n];\n" > "$SF/config/bundles.php"
+printf "<?php\nclass Kernel { function getAllowedEnvs(): array { return ['prod', 'dev', 'test']; } }\n" > "$SF/src/Kernel.php"
+printf 'monolog:\n' > "$SF/config/packages/monolog.yaml"
+( set -euo pipefail; symfony_add_staging "$SF" ) || fail "symfony_add_staging stopped"
+[ "$(symfony_site_env "$SF")" = staging ] || fail "a new project has a staging environment: $(cat "$SF/config/bundles.php" "$SF/src/Kernel.php")"
+grep -q "PartituraBundle::class => \['dev' => true, 'test' => true, 'staging' => true\]" "$SF/config/bundles.php" || fail "Partitura is on in staging: $(cat "$SF/config/bundles.php")"
+grep -q 'type: rotating_file' "$SF/config/packages/staging.yaml" || fail "staging has no log"
+ok "symfony_add_staging: a new project's staging, where Partitura's dashboard is served, with its log"
+
+mkdir -p "$SF/vendor/symfony/messenger"; APP_RUN=app-run; php_dir() { echo /php; }
+RECEIVERS='{"definitions":{"a":{"tags":[{"name":"messenger.receiver","parameters":{"alias":"async"}}]},"b":{"tags":[{"name":"messenger.receiver","parameters":{"alias":"failed"}},{"name":"other","parameters":{"alias":"mail"}}]},"c":{"tags":[{"name":"messenger.receiver","parameters":{"alias":"scheduler_default"}}]},"d":{"tags":[{"name":"messenger.receiver","parameters":{"alias":"scheduler_Bad Name"}}]}}}'
+run_as() { printf '%s' "$RECEIVERS"; }; : > "$T/log"
+[ "$(messenger_transports u "$SF" 8.6 default 0)" = async ] || fail "default is async, as Symfony calls it"
+[ "$(messenger_transports u "$SF" 8.6 default,mail,failed 1)" = 'async failed scheduler_default' ] || fail "the transports the app has, and its schedules"
+{ grep -q 'no Messenger transport named mail' "$T/log" && grep -q 'the schedule Bad Name' "$T/log"; } || fail "what is left out is said: $(cat "$T/log")"
+[ -z "$(messenger_transports u "$SF" 8.6 '' 0)" ] || fail "no queue, no schedule: no worker"
+[ -z "$(messenger_transports u "$R/flat" 8.6 default 1)" ] || fail "no Messenger, no workers"
+RECEIVERS='not json'; [ -z "$( ( set -euo pipefail; messenger_transports u "$SF" 8.6 default 1 ) )" ] || fail "an app that does not start has no workers"
+ok "messenger_transports: a worker for each transport and each schedule the app has, no others"
+unset -f sudo mariadb openssl run_as php_dir test_db_create
+log() { :; }; STACK=laravel
 
 ETC="$T/etc-commands"; chown() { :; }
 ( INPUT='{"schedule_command":"php cron.php\nphp \"other $X\".php"}'; command_file prj-shop schedule prj-shop ) || fail "command_file wrote nothing"

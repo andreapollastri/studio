@@ -207,8 +207,8 @@ Plan only, with subagents. "What is still missing for release 1.4?" Claude start
  Subagents
 Each subagent Claude starts is a card: what it was asked, its type, whether it is
  running, done, failed or stopped, its steps and time, the screenshots it took and its report. Those started
- together sit side by side. Details opens each step. Larapilot's personas and the autopilot worker use
- them.
+ together sit side by side. Details opens each step. The personas and the autopilot worker of Larapilot
+ and Partitura use them.
 
  Studio's own
 Every chat also gets code-reviewer, which reviews the diff, and, with the
@@ -222,16 +222,16 @@ Plan only in Model & mode: Claude reads and
  work starts in the mode you pick there, or say what to change and Claude plans again.
 
  Skills and slash commands
-Every /larapilot-* skill, the project's custom skills and
- any other skill in the repository: type the command.
+Every /larapilot-* skill (/mate-partitura-* on
+ Symfony), the project's custom skills and any other skill in the repository: type the command.
 
  MCP servers
 Those in the repository's .mcp.json are loaded, with secrets from the
- workspace environment, Laravel Boost and Larapilot's own server included; plus the remote servers added in the
+ workspace environment, Laravel Boost and Larapilot's own server included, or Symfony AI Mate and Partitura's; plus the remote servers added in the
  project's settings (see MCP servers) and Studio's browser.
 
  Hooks
-Larapilot's workflow hooks and Claude Code hooks run as they would in an editor; their output
+The workflow hooks of Larapilot and Partitura and Claude Code hooks run as they would in an editor; their output
  is kept out of the chat.
 
  What the project is
@@ -335,9 +335,9 @@ bridge ──stdio──▶ Playwright MCP the agent's browser, signed in to the
  helper, and the lifecycle of a project site: create, deploy, destroy, the push webhook.
 
  App\Git\ProvidersGitHub, GitLab,
- Bitbucket, AzureDevOps behind one GitProvider: who a token belongs to, where it
+ Bitbucket, AzureDevOps, Hub behind one GitProvider: who a token belongs to, where it
  may create repositories, the repository itself, the push webhook and how its deliveries are verified, the git user
- name and the variables the agent's CLI and Larapilot read.
+ name and the variables the agent's CLI, Larapilot and Partitura read.
 
  App\Models\ProjectMember, ProjectResourceA person's
  role on a project (User::roleIn reads it, and says administrator for an administrator everywhere);
@@ -435,7 +435,7 @@ A zero-dependency Node service in bridge/. It starts, per conversation,
 
  GET/files/search?q=the files whose name matches, for the @ of the chat
 
- GET/skillscustom skills from .larapilot/skills and .claude/skills
+ GET/skillscustom skills from .larapilot/skills, .partitura/skills and .claude/skills
 
  POST/models{agent: claude|cursor, cursor_dir?, api_key?, claude_dir?} → models for the chat picker (Cursor: agent models; Claude: Models API, gateway cache, or aliases)
 
@@ -1430,7 +1430,7 @@ URL: https://studio.web.ap.it/docs/concepts/
 Project, workspace, conversation, bridge and project site: the five words Studio is made of, and where each one runs.
 
 Project
- A PHP repository (Laravel, Symfony, WordPress or any other) on any of the four git hosts, its deploy branch, the PHP version
+ A PHP repository (Laravel, Symfony, WordPress or any other) on any of the five git hosts, its deploy branch, the PHP version
  and database it needs, the staging site where the deploy branch runs, and the people on it, each with a role
  there: PM, developer or client. An administrator creates it and Studio gives it a key (shop-k2mx7p)
  that names its hosts and its place on the server. Its page has tabs for the workspace, the repository, the
@@ -1458,7 +1458,7 @@ Project
  The deploy branch, served by the same server at <key>.<domain>. Studio creates it
  when the project is created, registers a push webhook on its git host, and redeploys it on every push to the
  deploy branch.
- Its Larapilot dashboard is what the PM watches; its API feeds the Board; its database seeds new workspaces.
+ Its Larapilot or Partitura dashboard is what the PM watches; its database seeds new workspaces.
 
 Where things live
 
@@ -1468,7 +1468,7 @@ Where things live
 
  The serverCaddy, Studio (Laravel 13 + Reverb), PHP-FPM pools, MariaDB and PostgreSQL, redis; one Linux user per person for their workspaces, one per project for its site; a bridge service per workspaceAccounts, projects, transcripts, permission decisions, encrypted tokens; the clones, the databases, each person's Claude login in their home
 
- OutsideThe git hosts: GitHub, GitLab, Bitbucket Cloud and Azure DevOps (repositories, pull requests, the push webhook); Anthropic (Claude Code with each person's subscription or key); the clouds and services of the connectorsCode, the tokens each person created, the servers
+ OutsideThe git hosts: GitHub, GitLab, Bitbucket Cloud, Azure DevOps and Hub (repositories, pull requests, the push webhook); Anthropic (Claude Code with each person's subscription or key); the clouds and services of the connectorsCode, the tokens each person created, the servers
 
 ---
 
@@ -1801,11 +1801,11 @@ An AI agent writes code faster than anyone. A team needs more than that: a place
 
  Roles per project — administrators decide who is PM, developer or client on each project; the chat, the presets, the shared passwords and the attached servers follow.
 
- Everything around it — git on four hosts, eight infrastructure connectors, a SQL client, SSH, a password manager, a drive and backups, behind one login.
+ Everything around it — git on five hosts, eight infrastructure connectors, a SQL client, SSH, a password manager, a drive and backups, behind one login.
 
 Where to go next
 
-The git hostsGitHub, GitLab, Bitbucket Cloud and Azure DevOps: personal tokens and the team’s service accounts.
+The git hostsGitHub, GitLab, Bitbucket Cloud, Azure DevOps and Hub: personal tokens and the team’s service accounts.
 Your accountsClaude subscriptions and API keys, git accounts and SSH keys — and Anthropic’s terms.
 ProjectsFrom an existing repository or a new one; the key, the site, the webhook.
 Updates & the serverNightly updates, channels, PHP versions, the domain and recovery.
@@ -2466,7 +2466,9 @@ GitHub
 GitLab
 Bitbucket
 Azure DevOps
+Hub
 Larapilot
+Partitura
 
  Why
  Agents are fast.
@@ -2528,7 +2530,7 @@ What is Studio? A client request on Wednesday, a pull request on Thursday: the P
 One wget … | sudo bash on a fresh Ubuntu server: Caddy, PHP, the databases, Claude Code, Studio and its updater.
 
  Create a project
-From a repository on any of four git hosts, or a new one. Its site deploys on every push to the deploy branch.
+From a repository on any of five git hosts, or a new one. Its site deploys on every push to the deploy branch.
 
  Put people on it
 Each with the role they have there. Attach the servers, zones and buckets it runs on.
@@ -2609,7 +2611,7 @@ Each person signs in to Claude Code with their own account. The agent works, the
  Behind one login with two-factor and passkeys, and the same rules as the projects: what is shared with a project opens for the roles it is shared with.
 
 Git
-Pull requests waiting for your review, issues, pipelines and releases, on all four hosts.
+Pull requests waiting for your review, issues, pipelines and releases, on all five hosts.
 
 Databases
 MySQL, MariaDB, PostgreSQL, SQLite, Redis and Valkey: rows, structure, SQL, import and export.
@@ -2645,7 +2647,7 @@ Every night to the newest release, with the PHP, packages and services it needs.
 Creates projects and people, keeps the service accounts and the connectors, and runs everything — without being a member.
 acceptEdits
  per projectPM
-Asks in plain words, approves, watches the backlog on the Larapilot dashboard. Claude asks before every edit.
+Asks in plain words, approves, watches the backlog on the Larapilot or Partitura dashboard. Claude asks before every edit.
 default
  per projectDeveloper
 Implements, tests and opens pull requests from a workspace of their own, with the project’s SSH connections.
@@ -2683,7 +2685,7 @@ Whoever writes the code, whoever asks for it, whoever pays for it.
  ForDevelopers
 A workspace of your own with your agent, a terminal, the database and SSH — in the browser.
  Your own branch and live preview
- Git on four hosts, a SQL client, SSH with files
+ Git on five hosts, a SQL client, SSH with files
  Sandboxes for parallel work
 
  ForAgencies
@@ -2693,7 +2695,7 @@ Every client project in one place, with the right role for each person on each p
  Passwords and drive shared per project
 
  ForProduct teams
-From a request to a pull request, with the backlog of Larapilot behind every story.
+From a request to a pull request, with the backlog of Larapilot or Partitura behind every story.
  Stories, plans and pull requests
  Four modes, from ask-first to plan only
  Previews on every branch
@@ -2706,15 +2708,17 @@ The servers, zones and buckets of each project attached, with only the actions e
 
 Works withThe hub of a family
 of tools you host yourself
-Studio connects to the rest of the family through their APIs, and to Larapilot through its skills.
+Studio connects to the rest of the family through their APIs, and to Larapilot and Partitura through their skills.
 
  Cipi
 Servers run with Cipi become cards of a project: apps, deploys, logs and the agent, through the same API the Cipi panel uses.
 The Cipi connector Boogle & Hackly
 The exceptions of Boogle and the findings of Hackly, beside the code that causes them, with only the actions each role is given.
 Boogle, Hackly and Johnny Larapilot
-The agent in each workspace works with the Larapilot skills of the project: PRD, stories, plans, proof and release.
-Larapilot
+On a Laravel project the agent in each workspace works with the Larapilot skills: PRD, stories, plans, proof and release.
+Larapilot Partitura
+The same way of working on a Symfony project: its skills in the chat, its dashboard on the project site.
+Partitura
 
  Quickstart
  From a fresh VPS to your first project
@@ -2744,15 +2748,15 @@ Yes. Studio is open source under the MIT license: install it on as many servers 
 Does the team share one Claude account?
 No, and it must not. Every conversation drives the Claude Code signed in with that person’s own plan or key, inside that person’s workspace, billed to that person; a subscription is never shared between people. Running Claude Code for a team on your server is covered by Anthropic’s Commercial Terms, which the operator of the installation accepts. See Anthropic’s terms. The same holds for Cursor: each person signs in with their own subscription, never shared (Cursor’s terms).
 What do I need to install it?
-A fresh Ubuntu 24.04 or 26.04 server (amd64 or arm64, 4 GB of memory or more), a domain with one wildcard record pointing at it, and an account on GitHub, GitLab, Bitbucket Cloud or Azure DevOps. One script asks six questions and installs the rest in about ten minutes.
+A fresh Ubuntu 24.04 or 26.04 server (amd64 or arm64, 4 GB of memory or more), a domain with one wildcard record pointing at it, and an account on GitHub, GitLab, Bitbucket Cloud, Azure DevOps or a Hub of your own. One script asks six questions and installs the rest in about ten minutes.
 Which git hosts does it work with?
-All four, for everyone: GitHub, GitLab (gitlab.com or self-managed), Bitbucket Cloud and Azure DevOps. A project may live on any of them, and a workspace commits with your own account on the host of its repository.
+All five, for everyone: GitHub, GitLab (gitlab.com or self-managed), Bitbucket Cloud, Azure DevOps and Hub, the git platform on a server of yours. A project may live on any of them, and a workspace commits with your own account on the host of its repository.
 Can someone use Cursor instead of Claude?
 Yes. Each conversation chooses its agent in Model & mode: Claude Code, with its permission cards, or Cursor’s CLI on the person’s own subscription, signed in with Cursor’s own agent login. The conversation keeps its messages when you switch. See Cursor’s terms.
 Does a client see the code?
-No. A client follows the project site, the deploy branch as it runs today, with its Larapilot dashboard behind the same login, and only what the team shares with the project’s clients: no chat, no workspace, no repository.
-Do my projects need Larapilot?
-No. Any PHP repository works. Studio gives the most to Laravel projects with Larapilot: the agents read the PRD and the backlog through its skills, and the PM watches its dashboard on the project site. Studio installs it, with Laravel Boost, in the repositories it creates.
+No. A client follows the project site, the deploy branch as it runs today, with its Larapilot or Partitura dashboard behind the same login, and only what the team shares with the project’s clients: no chat, no workspace, no repository.
+Do my projects need Larapilot or Partitura?
+No. Any PHP repository works. Studio gives the most to Laravel projects with Larapilot and to Symfony projects with Partitura: the agents read the PRD and the backlog through its skills, and the PM watches its dashboard on the project site. Studio installs them in the repositories it creates, Larapilot with Laravel Boost and Partitura with Symfony AI Mate.
 Only Laravel?
 No. Laravel, Symfony, WordPress (whole, wp-content alone, or Bedrock) and any other PHP application, each built, served and run the way it wants: its migrations, its workers, its cron, its settings’ file. Studio reads which one it is from the repository. See What a project is made with.
 How does it stay up to date?
@@ -3264,7 +3268,8 @@ The team's, always under Studio's domain and behind the login: the site at
  domain that points here (project-a.client.com), public or not
  public for this project alone. Public, anybody opens it with no sign-in, from the addresses listed in
  Who opens the hosts; it never shows a
- debug page; a Laravel app runs with APP_ENV=staging, so /larapilot asks for a Larapilot user of its own. Not public, the
+ debug page; a Laravel app runs with APP_ENV=staging, so /larapilot asks for a Larapilot user of its own, and so does a
+ Symfony one that has a staging environment, where /partitura asks for a Partitura user. Not public, the
  browser asks for the email and password of a Studio account on the project (basic authentication): no Studio page
  on the client's domain.
 
@@ -3276,12 +3281,15 @@ The section offers what the project is
 
  Scheduler
 A cron line runs php artisan schedule:run every minute as the host's own
- Linux user. On by default, for the site and for every preview.
+ Linux user. On by default, for the site and for every preview. On Symfony there is no cron: each schedule of the app
+ (#[AsSchedule]) gets a messenger:consume scheduler_<name> worker.
 
  Queues
 One queue:work worker per queue name, as a systemd unit that restarts on
  failure and on every deploy. default is on from the start; add mail, exports and
- two more workers appear.
+ two more workers appear. On Symfony each name is a Messenger transport of
+ config/packages/messenger.yaml, with a messenger:consume worker, and default
+ stands for async, the one of Symfony's recipe; a transport the app does not have gets no worker.
 
  Horizon
 php artisan horizon in place of the plain workers: Horizon reads the
@@ -3303,8 +3311,9 @@ One per project, UTC by default: APP_TIMEZONE in the .env of
  the site and of every preview (the cached configuration is rebuilt), and TZ in the workspaces, so
  Claude and the terminal see the same clock from the next start of each workspace. Laravel reads it when
  config/app.php has 'timezone' => env('APP_TIMEZONE', 'UTC'): projects Studio
- creates have it, an existing repository needs that line. A Symfony app has APP_TIMEZONE in its
- .env.local for the code that reads it, any other PHP app also answers in that timezone, and
+ creates have it, an existing repository needs that line. For a Symfony app it is PHP's own
+ date.timezone on the site, the previews and their workers, with nothing to add to the app, and
+ APP_TIMEZONE in its .env.local for the code that reads it. Any other PHP app also answers in that timezone, and
  WordPress keeps its own, in Settings → General.
 
  HTTPS
@@ -3328,7 +3337,7 @@ Three shell scripts, one or more lines each, for what a framework does not alrea
 Who opens the hosts
 
 Settings → Who opens the hosts. The Studio login and the project, except the public address, open when public and behind the browser's sign-in when not; address lists narrow every one, per site, previews and branch.
-Every address of a project is behind the Studio login: the site, its /larapilot dashboard and API if it has them,
+Every address of a project is behind the Studio login: the site, its /larapilot or /partitura dashboard and API if it has them,
  each workspace preview, any path. The visitor must be logged in to Studio and assigned to the project, in any
  role (developer, PM, client), or be an administrator; anyone else is sent to the Studio login page and comes back
  after it, and a logged-in person who is not on the project gets a 403. That is the default, and the right one: a
@@ -3341,7 +3350,8 @@ For the client and the open internet, a project gets a public address on a
  Public: the site opens there to anyone, with no sign-in, as a real public website, and never
  shows a debug page (APP_ENV=staging, APP_DEBUG=false, or the same in the words of its
  framework). In staging Larapilot's
- /larapilot asks for a Larapilot user of its own, so Studio adds nothing there.
+ /larapilot asks for a Larapilot user of its own, and Partitura's /partitura for one of
+ Partitura's, so Studio adds nothing there.
 
  Not public: the browser's own sign-in box (basic authentication) asks for the email and password
  of a Studio account that is on the project, or of an administrator: no Studio page ever shows on the client's
@@ -3484,9 +3494,8 @@ Recognised by artisan, served from public. Its settings are in .env, from
 Recognised by bin/console with the framework bundle, served from public
  (web in an old app). This copy's settings (DATABASE_URL, DEFAULT_URI, APP_ENV) are in
  .env.local; the repository's .env is left alone. Built with Composer, npm or AssetMapper and
- Tailwind, migrated with Doctrine; a worker runs for each Messenger transport, and one for the scheduler. Partitura
- brings the skills to the chat and its dashboard at /partitura to the site and previews; sites use
- staging when the repository has that environment, otherwise prod.
+ Tailwind, migrated with Doctrine; a worker runs for each Messenger transport and for each schedule. Partitura
+ brings its skills to the chat and its dashboard to the site: see Symfony with Partitura.
 
  WordPress
 Recognised by wp-content, WordPress itself or Bedrock, served from where WordPress is
@@ -3538,7 +3547,7 @@ Or let Studio create the repository
 Create it now. Pick where it goes, a name and whether it is private. Studio creates the empty repository on the git host with the account chosen; the server fills it with a new app, commits, pushes the deploy branch, then provisions the site as for any other project.
 Where a new repository can go depends on the host: the account or one of its organizations on GitHub, its
  namespace or a group on GitLab, a workspace or one of its projects on Bitbucket, a project of the organization on
- Azure DevOps. The chosen account's token needs the right to create repositories there; the scopes are in
+ Azure DevOps, a project of the Hub on Hub. The chosen account's token needs the right to create repositories there; the scopes are in
  The git hosts.
 
 Starts from says what lands in it, always as one commit on the deploy branch (plus main when the
@@ -3547,7 +3556,8 @@ Starts from says what lands in it, always as one commit on the deploy branch (pl
  Laravel, with Laravel Boost and Larapilot (below).
 
  Symfony: the current skeleton with its webapp pack, Symfony AI Mate and Partitura:
- Twig, Doctrine, Messenger, AssetMapper, the tests, the skills for the agents, and the dashboard.
+ Twig, Doctrine, Messenger, AssetMapper, the tests, the skills for the agents, and the dashboard
+ (below).
 
  WordPress: Bedrock, with WordPress, its plugins and its themes as Composer packages.
 
@@ -3564,7 +3574,8 @@ In a new Laravel repository: composer create-project
 
 What an existing repository should have
 
-Any PHP repository deploys as it is. For a Laravel one, two things make the difference:
+Any PHP repository deploys as it is. For a Laravel one, two things make the difference (for Symfony, see
+ Symfony with Partitura):
 
  Larapilot installed and
  larapilot:install run, so the skills, the .larapilot/ workspace, the dashboard and the API
@@ -3579,6 +3590,54 @@ Any PHP repository deploys as it is. For a Laravel one, two things make the diff
 
  Optionally a .mcp.json at the root for MCP servers every workspace should have, with secrets as
  ${ENV} references, and custom skills under .larapilot/skills/.
+
+Symfony with Partitura
+
+Partitura is to Symfony what Larapilot is to Laravel: the PRD, the stories and
+ the plans as skills of the agent, and a dashboard on the site. Previews, sandboxes, the chat, git and backups work as
+ for any other project; this is what a Symfony one has of its own.
+
+ A new repository
+Create it now → Symfony with Partitura pushes the latest Symfony
+ with its webapp pack, Symfony AI Mate and Partitura, the /mate-partitura-* skills in
+ .claude/skills and .agents/skills, Partitura's MCP server for Claude Code and Cursor, its
+ integration for the git host turned on, and a staging environment.
+
+ An existing one
+Needs a composer.json, a committed .env and, for the skills and
+ the dashboard, Partitura installed (partitura:install) with its skills committed. Without it the site
+ still deploys, and the chat has no skills to call.
+
+ Settings of the machine
+Symfony commits its .env, so Studio never touches it: the
+ environment, the address, the database, Redis, APP_SECRET and the token of Partitura's API go in
+ .env.local, out of git. Where the repository commits a .env.staging, .env.dev or
+ .env.prod that would win over it, the same keys are repeated in .env.<env>.local.
+
+ The environment of the site
+APP_ENV=staging when the repository has that environment (a
+ when@staging block, config/packages/staging, .env.staging or a bundle enabled
+ for it), otherwise prod. Previews and sandboxes run in dev, with the profiler.
+
+ The dashboard
+/partitura, on the site and on every preview. Partitura does not serve it in
+ prod: such a site has no link to it in Studio, which says why, until the repository has a
+ staging environment with the bundle on. In staging it asks for a Partitura user of its own
+ and answers 503 until there is one: open the Terminal's
+ Develop shell and run php bin/console partitura:dashboard-user add <name> --role=admin.
+
+ Migrations and assets
+Doctrine migrations where the app has them, npm's build where there is a
+ package.json, and AssetMapper compiled on the site (asset-map:compile, after
+ tailwind:build or sass:build if the app has them).
+
+ Workers
+Messenger's, one per transport and one per schedule: see
+ Settings → Server.
+
+ Tests
+In a workspace php bin/phpunit runs on a database of its own
+ (.env.test.local), never on the preview's.
 
 The project site
 
@@ -3595,7 +3654,8 @@ The project site
  DevOps. Studio queues a deploy: fetch, reset to the branch, build, migrate, restart the worker.
  Deploy in Administration → Projects does the same by hand.
 
- The Larapilot dashboard, on a Laravel project, is /larapilot on that host, behind the Studio login like
+ The dashboard, /larapilot on a Laravel project with Larapilot and /partitura
+ on a Symfony one with Partitura, is on that host, behind the Studio login like
  every other address of the project. The PM's bookmark.
 
  New workspaces copy the site's database (a dump and a restore, MariaDB or PostgreSQL), so a
@@ -3630,9 +3690,9 @@ wget -qO- https://raw.githubusercontent.com/andreapollastri/studio/refs/heads/ma
  it then; nothing shows it later. Studio has no public sign-up and no social login: accounts are created here and
  in the dashboard, and people sign in with a password.
 
- Your git host. GitHub, GitLab (gitlab.com or your own), Bitbucket Cloud or Azure DevOps (with
- its organization): the host of your first token. It does not tie Studio to it: all four, the same forges
- Larapilot integrates with, are there for everyone, and a project may live on any of them. See
+ Your git host. GitHub, GitLab (gitlab.com or your own), Bitbucket Cloud, Azure DevOps (with
+ its organization) or Hub (with its address): the host of your first token. It
+ does not tie Studio to it: all five are there for everyone, and a project may live on any of them. See
  The git hosts.
 
  Your token there. With the instructions on screen you create it; the script verifies it with the
@@ -3657,8 +3717,8 @@ Sign in, turn on two-factor authentication, add your Claude account in Settings 
 Requires: Ubuntu 24.04 or 26.04 LTS (with sudo or Ubuntu
  26.04's sudo-rs), amd64 or arm64, 4 GB of
  memory or more · a domain with a wildcard record · a git account per person on the host of their projects · a Claude subscription or an
- Anthropic API key per person who chats, each person's own · a PHP project: Laravel, best with Larapilot (Studio installs it, with
- Laravel Boost, in the repositories it creates), Symfony, WordPress or any other. Running Claude Code for a team on your server is covered by Anthropic's Commercial
+ Anthropic API key per person who chats, each person's own · a PHP project: Laravel, best with Larapilot, Symfony, best with
+ Partitura (Studio installs them in the repositories it creates), WordPress or any other. Running Claude Code for a team on your server is covered by Anthropic's Commercial
  Terms, which the operator of the installation accepts: see Anthropic's terms.
 
 Watch it run
@@ -3699,7 +3759,7 @@ wget -qO- https://raw.githubusercontent.com/andreapollastri/studio/refs/heads/ma
 
  Composer, Node 22, Claude CodeWhat a PHP project and the agent need (and WP-CLI, for WordPress). Claude Code is installed once, system-wide; each workspace runs it with its own login, and every update of Studio brings the newest one.
 
- The git hosts' CLIsgh for GitHub, glab for GitLab, the Azure CLI with the azure-devops extension for Azure DevOps; nothing for Bitbucket, whose REST API Larapilot calls directly. The installer puts in the one of the first token's host; another is installed the first time a workspace on its host needs it. The agents open pull requests with it.
+ The git hosts' CLIsgh for GitHub, glab for GitLab, the Azure CLI with the azure-devops extension for Azure DevOps; nothing for Bitbucket, whose REST API Larapilot and Partitura call directly, nor for Hub, whose API answers curl with the token of the workspace. The installer puts in the one of the first token's host; another is installed the first time a workspace on its host needs it. The agents open pull requests with it.
 
  Playwright MCP, ChromiumThe agent's browser: Playwright MCP at the version pinned in installer/requirements.env, its headless Chromium in /usr/local/lib/studio/browsers, and an AppArmor profile so Chromium keeps its own sandbox on Ubuntu 24.04 and later.
 
@@ -3948,7 +4008,7 @@ RoleCanPermission preset
 
  DeveloperThe same as a PM, with the developer's preset: implement, test, open pull requests; and the project's SSH connectionsacceptEdits: edits run, other commands ask
 
- ClientLook: the project site as preview, its Larapilot dashboard, and what is shared with the project's clients in its Access and Infrastructure tabs; no chat, no workspace, no repository—
+ ClientLook: the project site as preview, its Larapilot or Partitura dashboard, and what is shared with the project's clients in its Access and Infrastructure tabs; no chat, no workspace, no repository—
 
 In motion. Luca’s projects with his role on each, the role an administrator sets per project, and what a client sees.
 
@@ -3982,7 +4042,7 @@ The SSH terminal opens to administrators, to developers by default, and to whoev
 
 Presets map to Claude Code's --permission-mode and are set per role in config/studio.php.
  A conversation starts with the preset of the person's role on the project; Model &
- mode switches it among the modes that role may use (all four for administrators, PMs and developers). Larapilot's skills and the repository's
+ mode switches it among the modes that role may use (all four for administrators, PMs and developers). The skills of Larapilot or Partitura and the repository's
  own are typed as slash commands; see Skills & Claude's questions.
 
  One Claude per person. Every conversation drives the Claude Code signed in with that
@@ -4100,11 +4160,11 @@ studio-admin is a bash script with root, allowed to the studio user through sudo
 
  CommandDoes
 
- project-bootstrap <key>For a repository Studio just created: a new app (Laravel with Laravel Boost and Larapilot, Symfony, Bedrock, or a small PHP app), installed, committed and pushed.
+ project-bootstrap <key>For a repository Studio just created: a new app (Laravel with Laravel Boost and Larapilot, Symfony with Symfony AI Mate and Partitura, Bedrock, or a small PHP app), installed, committed and pushed.
 
- project-create <key>Linux user, clone with the deploy token, what the app is made with when the project does not say, database, its settings (.env, .env.local), build, migrations or WordPress's install, PHP-FPM pool, Caddy host, the services of the project settings (cron, workers, Horizon, Reverb, Pulse, the project's own commands) and the access check when the project has rules. Returns the framework and the folder served, the commit, the Larapilot API token or WordPress's administrator.
+ project-create <key>Linux user, clone with the deploy token, what the app is made with when the project does not say, database, its settings (.env, .env.local), build, migrations or WordPress's install, PHP-FPM pool, Caddy host, the services of the project settings (cron, workers, Horizon, Reverb, Pulse, the project's own commands) and the access check when the project has rules. Returns the framework and the folder served, whether the site serves its toolkit's dashboard, the commit, the token of the Larapilot or Partitura API or WordPress's administrator.
 
- project-deploy <key>Fetch, reset to the branch, build, migrate, run the project's own command, restart the services. Returns the commit.
+ project-deploy <key>Fetch, reset to the branch, build, migrate, run the project's own command, restart the services. Returns the commit and, again, what the repository is.
 
  project-configure, workspace-configureApply changed project settings to the site or to one preview: services, cron, PHP version and pool, Caddy host and access check.
 
@@ -4148,7 +4208,7 @@ Security
  Studio never runs shell commands of its own.
 
  Secrets: git and Claude tokens, bridge and callback tokens, webhook secrets, MCP server headers
- and the Larapilot API token are encrypted at rest with the app key. On the server, each person's tokens sit in a root-owned file
+ and the token of the Larapilot or Partitura API are encrypted at rest with the app key. On the server, each person's tokens sit in a root-owned file
  readable by their Linux user only, and git gets the token from the environment through an askpass helper, never
  from a file.
 

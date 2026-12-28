@@ -44,12 +44,11 @@ return [
   <dl><dt>Laravel</dt><dd>Recognised by <code>artisan</code>, served from <code>public</code>. Its settings are in <code>.env</code>, from
     the <code>.env.example</code>. Built with Composer and npm, migrated with <code>artisan</code>; the scheduler, queues,
     Horizon, Reverb and Pulse run beside it. The agent has Larapilot's and Boost's skills.</dd></dl>
-  <dl id="setup-symfony"><dt>Symfony</dt><dd>Recognised by <code>bin/console</code> with the framework bundle, served from <code>public</code>
+  <dl><dt>Symfony</dt><dd>Recognised by <code>bin/console</code> with the framework bundle, served from <code>public</code>
     (<code>web</code> in an old app). This copy's settings (<code>DATABASE_URL</code>, <code>DEFAULT_URI</code>, <code>APP_ENV</code>) are in
     <code>.env.local</code>; the repository's <code>.env</code> is left alone. Built with Composer, npm or AssetMapper and
-    Tailwind, migrated with Doctrine; a worker runs for each Messenger transport, and one for the scheduler. Partitura
-    brings the skills to the chat and its dashboard at <code>/partitura</code> to the site and previews; sites use
-    <code>staging</code> when the repository has that environment, otherwise <code>prod</code>.</dd></dl>
+    Tailwind, migrated with Doctrine; a worker runs for each Messenger transport and for each schedule. Partitura
+    brings its skills to the chat and its dashboard to the site: see <a href="#setup-symfony">Symfony with Partitura</a>.</dd></dl>
   <dl><dt>WordPress</dt><dd>Recognised by <code>wp-content</code>, WordPress itself or Bedrock, served from where WordPress is
     (<code>web</code> for Bedrock). Its settings are in <code>.env</code>, read by the <code>wp-config.php</code> Studio writes when the
     repository has none, or by Bedrock's. Installed when its database is empty, then kept current with
@@ -89,14 +88,15 @@ return [
 <?= shot('admin-project-new-repository', 'The New project form with Create it now selected: owner, repository name and private, under the git account', ['caption' => '<strong>Create it now.</strong> Pick where it goes, a name and whether it is private. Studio creates the empty repository on the git host with the account chosen; the server fills it with a new app, commits, pushes the deploy branch, then provisions the site as for any other project.']) ?>
 <p>Where a new repository can go depends on the host: the account or one of its organizations on GitHub, its
   namespace or a group on GitLab, a workspace or one of its projects on Bitbucket, a project of the organization on
-  Azure DevOps. The chosen account's token needs the right to create repositories there; the scopes are in
+  Azure DevOps, a project of the Hub on Hub. The chosen account's token needs the right to create repositories there; the scopes are in
   <a href="/docs/git-hosts/">The git hosts</a>.</p>
 <p><em>Starts from</em> says what lands in it, always as one commit on the deploy branch (plus <code>main</code> when the
   deploy branch is another name):</p>
 <ul>
   <li><strong>Laravel</strong>, with Laravel Boost and Larapilot (below).</li>
   <li><strong>Symfony</strong>: the current skeleton with its <code>webapp</code> pack, Symfony AI Mate and Partitura:
-    Twig, Doctrine, Messenger, AssetMapper, the tests, the skills for the agents, and the dashboard.</li>
+    Twig, Doctrine, Messenger, AssetMapper, the tests, the skills for the agents, and the dashboard
+    (<a href="#setup-symfony">below</a>).</li>
   <li><strong>WordPress</strong>: Bedrock, with WordPress, its plugins and its themes as Composer packages.</li>
   <li><strong>PHP</strong>: <code>public/index.php</code>, a class in <code>src/</code>, a PHPUnit test and
     <code>composer.json</code>. Something to start from, with no framework.</li>
@@ -110,7 +110,8 @@ return [
   the host turned on in <code>.larapilot/config.yaml</code>.</p>
 
 <h3>What an existing repository should have</h3>
-<p>Any PHP repository deploys as it is. For a Laravel one, two things make the difference:</p>
+<p>Any PHP repository deploys as it is. For a Laravel one, two things make the difference (for Symfony, see
+  <a href="#setup-symfony">Symfony with Partitura</a>):</p>
 <ul>
   <li><a href="https://larapilot.web.ap.it/docs/getting-started/">Larapilot</a> installed and
     <code>larapilot:install</code> run, so the skills, the <code>.larapilot/</code> workspace, the dashboard and the API
@@ -125,6 +126,39 @@ return [
     <code>${ENV}</code> references, and custom skills under <code>.larapilot/skills/</code>.</li>
 </ul>
 
+<h2 id="setup-symfony">Symfony with Partitura</h2>
+<p><a href="https://partitura.web.ap.it/">Partitura</a> is to Symfony what Larapilot is to Laravel: the PRD, the stories and
+  the plans as skills of the agent, and a dashboard on the site. Previews, sandboxes, the chat, git and backups work as
+  for any other project; this is what a Symfony one has of its own.</p>
+<div class="defs">
+  <dl><dt>A new repository</dt><dd><em>Create it now</em> → <em>Symfony with Partitura</em> pushes the latest Symfony
+    with its webapp pack, Symfony AI Mate and Partitura, the <code>/mate-partitura-*</code> skills in
+    <code>.claude/skills</code> and <code>.agents/skills</code>, Partitura's MCP server for Claude Code and Cursor, its
+    integration for the git host turned on, and a <code>staging</code> environment.</dd></dl>
+  <dl><dt>An existing one</dt><dd>Needs a <code>composer.json</code>, a committed <code>.env</code> and, for the skills and
+    the dashboard, Partitura installed (<code>partitura:install</code>) with its skills committed. Without it the site
+    still deploys, and the chat has no skills to call.</dd></dl>
+  <dl><dt>Settings of the machine</dt><dd>Symfony commits its <code>.env</code>, so Studio never touches it: the
+    environment, the address, the database, Redis, <code>APP_SECRET</code> and the token of Partitura's API go in
+    <code>.env.local</code>, out of git. Where the repository commits a <code>.env.staging</code>, <code>.env.dev</code> or
+    <code>.env.prod</code> that would win over it, the same keys are repeated in <code>.env.&lt;env&gt;.local</code>.</dd></dl>
+  <dl><dt>The environment of the site</dt><dd><code>APP_ENV=staging</code> when the repository has that environment (a
+    <code>when@staging</code> block, <code>config/packages/staging</code>, <code>.env.staging</code> or a bundle enabled
+    for it), otherwise <code>prod</code>. Previews and sandboxes run in <code>dev</code>, with the profiler.</dd></dl>
+  <dl><dt>The dashboard</dt><dd><code>/partitura</code>, on the site and on every preview. Partitura does not serve it in
+    <code>prod</code>: such a site has no link to it in Studio, which says why, until the repository has a
+    <code>staging</code> environment with the bundle on. In <code>staging</code> it asks for a Partitura user of its own
+    and answers <em>503</em> until there is one: open the <a href="/docs/right-pane/#work-terminal">Terminal</a>'s
+    <em>Develop</em> shell and run <code>php bin/console partitura:dashboard-user add &lt;name&gt; --role=admin</code>.</dd></dl>
+  <dl><dt>Migrations and assets</dt><dd>Doctrine migrations where the app has them, npm's build where there is a
+    <code>package.json</code>, and AssetMapper compiled on the site (<code>asset-map:compile</code>, after
+    <code>tailwind:build</code> or <code>sass:build</code> if the app has them).</dd></dl>
+  <dl><dt>Workers</dt><dd>Messenger's, one per transport and one per schedule: see
+    <a href="/docs/project-settings/#setup-settings-server">Settings → Server</a>.</dd></dl>
+  <dl><dt>Tests</dt><dd>In a workspace <code>php bin/phpunit</code> runs on a database of its own
+    (<code>.env.test.local</code>), never on the preview's.</dd></dl>
+</div>
+
 <h2 id="setup-site">The project site</h2>
 <p><code>&lt;key&gt;.&lt;domain&gt;</code> is the deploy branch, running on the same server. It is the project's staging, its dashboard and the source of every workspace's data.</p>
 <ol class="numbered">
@@ -137,7 +171,8 @@ return [
     project's secret: an HMAC signature from GitHub and Bitbucket, the secret token in a header from GitLab and Azure
     DevOps. Studio queues a deploy: fetch, reset to the branch, build, migrate, restart the worker.
     <em>Deploy</em> in <em>Administration → Projects</em> does the same by hand.</li>
-  <li><strong>The Larapilot dashboard</strong>, on a Laravel project, is <code>/larapilot</code> on that host, behind the Studio login like
+  <li><strong>The dashboard</strong>, <code>/larapilot</code> on a Laravel project with Larapilot and <code>/partitura</code>
+    on a Symfony one with Partitura, is on that host, behind the Studio login like
     every other address of the project. The PM's bookmark.</li>
   <li><strong>New workspaces</strong> copy the site's database (a dump and a restore, MariaDB or PostgreSQL), so a
     person starts from realistic data. Without a site database, migrations run instead.</li>

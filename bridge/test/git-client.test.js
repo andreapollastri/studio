@@ -117,7 +117,9 @@ test('a merge says what its changes ask of the app: a Laravel one, a Symfony one
   };
 
   assert.deepEqual(await merged('laravel', ['composer.lock', 'resources/js/app.js', 'database/migrations/2026_01_01_000000_orders.php']), ['composer install', 'npm run build', 'php artisan migrate']);
-  assert.deepEqual(await merged('symfony', ['importmap.php', 'assets/app.js', 'migrations/Version20260101000000.php']), ['php bin/console importmap:install', 'php bin/console doctrine:migrations:migrate']);
+  // the migrations of an app with no console are its own business
+  assert.deepEqual(await merged('plain', ['migrations/001_orders.php']), []);
+  assert.deepEqual(await merged('symfony', ['bin/console', 'importmap.php', 'assets/app.js', 'migrations/Version20260101000000.php']), ['php bin/console importmap:install', 'php bin/console doctrine:migrations:migrate']);
   assert.deepEqual(await merged('symfony-4', ['src/Migrations/Version20260102000000.php', 'src/Entity/Order.php']), ['php bin/console doctrine:migrations:migrate']);
   // Webpack Encore: a package.json, and assets/ to build
   assert.deepEqual(await merged('encore', ['package.json']), ['npm install', 'npm run build']);

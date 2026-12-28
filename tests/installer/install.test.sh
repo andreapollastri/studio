@@ -82,20 +82,20 @@ git_host() {
     ) 2>&1
 }
 
-# Hub is a choice from 2.6.0 on, always with an address, and its token is tried on its API
-out=$(TAGS="v2.6.0" KNOWN=hub_pat_good git_host 5 hub.example.com https://hub.example.com/ hub_pat_bad hub_pat_good)
+# Hub is a choice from 2.7.0 on, always with an address, and its token is tried on its API
+out=$(TAGS="v2.7.0" KNOWN=hub_pat_good git_host 5 hub.example.com https://hub.example.com/ hub_pat_bad hub_pat_good)
 has "$out" "5) Hub" || fail "the fourth question does not offer Hub: $out"
 has "$out" "an https:// address, like https://hub.example.com" || fail "an address without https:// was taken: $out"
 has "$out" "the level Git and API" || fail "the fifth question does not say which token Hub wants: $out"
 has "$out" "Hub did not accept that token" || fail "a token Hub refuses was taken: $out"
 has "$out" "LEFT: provider=hub url=https://hub.example.com login=ada@example.com" || fail "the answers for Hub are not what Studio's .env needs: $out"
-ok "Hub is offered from 2.6.0 on, with its address and a token tried there"
+ok "Hub is offered from 2.7.0 on, with its address and a token tried there"
 
-out=$(TAGS="v2.5.0" git_host 5 1 "")
+out=$(TAGS="v2.5.0 v2.6.0" git_host 5 1 "")
 has "$out" "5) Hub" && fail "a release that does not know Hub offers it: $out"
 has "$out" "1, 2, 3 or 4" || fail "5 was taken on a release that does not know Hub: $out"
 has "$out" "LEFT: provider=github url= login=" || fail "GitHub after a wrong choice: $out"
-ok "a release older than 2.6.0 does not offer Hub"
+ok "a release older than 2.7.0 does not offer Hub"
 
 # The newest release is older than local inference: the case of 2.5.0 with the installer of 2.6.0,
 # which asked, then ran a command the release did not have.

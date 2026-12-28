@@ -24,7 +24,7 @@ class PaneDatabases
 {
     public function __construct(private readonly StudioAdmin $admin) {}
 
-    /** The database of a workspace, as its .env says; throws PaneDatabaseException when it cannot be opened from here. */
+    /** The database of a workspace, as its settings say; throws PaneDatabaseException when it cannot be opened from here. */
     public function workspace(Workspace $workspace, User $user, ?string $sandbox = null): DatabaseConnection
     {
         $settings = $workspace->project->stack()->envFile();

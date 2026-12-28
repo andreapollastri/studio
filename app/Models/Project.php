@@ -321,8 +321,8 @@ class Project extends Model
 
     /**
      * What the server found out by itself of the project, from the answer to a command that
-     * read its repository: what it is made with, the folder served, and the administrator a
-     * new WordPress was installed with.
+     * read its repository: what it is made with, the folder served, whether its site has the
+     * toolkit's dashboard, and the administrator a new WordPress was installed with.
      *
      * @param  array<string, mixed>  $result
      */
@@ -331,7 +331,7 @@ class Project extends Model
         $found = Framework::tryFrom((string) ($result['framework'] ?? ''));
         $root = (string) ($result['public_dir'] ?? '');
 
-        if ($found !== null) {
+        if ($found !== null && $this->framework === null) {
             $this->framework = $found;
         }
 
@@ -350,7 +350,11 @@ class Project extends Model
         return $this;
     }
 
-    /** The project's Larapilot dashboard, on its site; null when it has none, or is not online. */
+    /**
+     * The dashboard of the project's toolkit, Larapilot's or Partitura's, on its site; null when
+     * it has none (a Symfony site with no staging environment runs as prod, without it), or is
+     * not online.
+     */
     public function dashboardUrl(): ?string
     {
         $path = $this->stack()->dashboardPath();
@@ -398,6 +402,8 @@ class Project extends Model
      * Server features of this project's hosts: the scheduler (cron every
      * minute), one queue worker per queue (or Horizon in their place), Reverb,
      * Pulse. Each is applied to the project site and to every workspace preview.
+     * A Symfony project has the first two, as Messenger workers: its schedules, and
+     * its transports by name ("default" is `async`); the other three are Laravel's.
      *
      * @return array{scheduler: bool, queues: list<string>, reverb: bool, horizon: bool, pulse: bool}
      */
@@ -405,13 +411,14 @@ class Project extends Model
     {
         $stored = (array) ($this->settings['features'] ?? []);
         $queues = array_values(array_unique(array_filter(array_map(fn ($q) => trim((string) $q), (array) ($stored['queues'] ?? self::FEATURE_DEFAULTS['queues'])), fn (string $q) => $q !== '')));
+        $laravel = $this->stack() === Framework::Laravel;
 
         return [
             'scheduler' => (bool) ($stored['scheduler'] ?? self::FEATURE_DEFAULTS['scheduler']),
             'queues' => $queues === [] ? ['default'] : $queues,
-            'reverb' => (bool) ($stored['reverb'] ?? self::FEATURE_DEFAULTS['reverb']),
-            'horizon' => (bool) ($stored['horizon'] ?? self::FEATURE_DEFAULTS['horizon']),
-            'pulse' => (bool) ($stored['pulse'] ?? self::FEATURE_DEFAULTS['pulse']),
+            'reverb' => $laravel && ($stored['reverb'] ?? self::FEATURE_DEFAULTS['reverb']),
+            'horizon' => $laravel && ($stored['horizon'] ?? self::FEATURE_DEFAULTS['horizon']),
+            'pulse' => $laravel && ($stored['pulse'] ?? self::FEATURE_DEFAULTS['pulse']),
         ];
     }
 

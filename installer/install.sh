@@ -283,8 +283,8 @@ say "4/6 · The git provider"
 note "Studio works with ONE git provider, chosen now: every project is a repository there and"
 note "every person connects a token for it:"
 note "  1) GitHub      2) GitLab (gitlab.com or self-managed)      3) Bitbucket Cloud      4) Azure DevOps"
-# Hub came with 2.6.0: a build before it would not know what to do with the choice
-if release_has 2.6.0; then
+# Hub came with 2.7.0: a build before it would not know what to do with the choice
+if release_has 2.7.0; then
     note "  5) Hub, your own git platform (https://hub.web.ap.it)"
     GIT_CHOICES="1, 2, 3, 4 or 5"
 else
@@ -299,7 +299,7 @@ while :; do
         2|gitlab) GIT_PROVIDER=gitlab; GIT_LABEL=GitLab; break ;;
         3|bitbucket) GIT_PROVIDER=bitbucket; GIT_LABEL=Bitbucket; break ;;
         4|azure) GIT_PROVIDER=azure; GIT_LABEL="Azure DevOps"; break ;;
-        5|hub) if release_has 2.6.0; then GIT_PROVIDER=hub; GIT_LABEL=Hub; break; fi; warn "$GIT_CHOICES" ;;
+        5|hub) if release_has 2.7.0; then GIT_PROVIDER=hub; GIT_LABEL=Hub; break; fi; warn "$GIT_CHOICES" ;;
         *) warn "$GIT_CHOICES" ;;
     esac
 done

@@ -45,4 +45,4 @@ jobs:
         run: shellcheck -S warning -x installer/install.sh installer/studio-admin installer/studio-update installer/studio-recover installer/studio-domain installer/lib/system.sh installer/templates/askpass installer/templates/app-run installer/templates/wp tests/installer/studio-update.test.sh tests/installer/system-lib.test.sh tests/installer/studio-admin.test.sh tests/installer/studio-domain.test.sh tests/installer/install.test.sh
 
       - name: Updater, end to end in a sandbox (release tags, failures, rollback, signatures)
-        run: bash tests/installer/studio-update.test.sh && bash tests/installer/system-lib.test.sh && bash tests/installer/studio-admin.test.sh && bash tests/installer/studio-domain.test.sh tests/installer/install.test.sh
+        run: bash tests/installer/studio-update.test.sh && bash tests/installer/system-lib.test.sh && bash tests/installer/studio-admin.test.sh && bash tests/installer/studio-domain.test.sh && bash tests/installer/install.test.sh

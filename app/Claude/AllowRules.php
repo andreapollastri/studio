@@ -78,7 +78,7 @@ final class AllowRules
 
         if ($take === null) {
             // a project's own binaries (vendor/bin/pest): the binary, any arguments; anything else exactly as asked
-            $take = preg_match('#^(\./)?(vendor/bin|node_modules/\.bin)/[\w.-]+$#', $words[0]) ? 1 : count($words);
+            $take = preg_match('#^(\./)?(vendor/bin|node_modules/\.bin)/[\w.-]+$|^(\./)?bin/phpunit$#', $words[0]) ? 1 : count($words);
         }
 
         // an option among those words hides the command (git -C dir push): only what was asked, then
