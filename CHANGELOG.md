@@ -4,6 +4,14 @@ Every release is a `vX.Y.Z` tag whose `VERSION` says the same; servers install i
 update (*Administration → System*, or every night). What a release needs done as root on every
 server is in `installer/upgrades/<version>.sh`.
 
+## 2.7.1
+
+- **Security.** The packages with published vulnerabilities are on their fixed versions. Nothing to do on the server but update.
+  - **Livewire 4.4.14**, for a critical one.
+  - **`spomky-labs/cbor-php` 3.5.2**, which reads what a passkey sends at sign-in.
+  - **Vite+ 1.12**, which builds the interface.
+- **Studio has the MIT license.**
+
 ## 2.7.0
 
 - **Symfony, WordPress and any PHP app.** A project was a Laravel application; now it is a PHP one, and Laravel is the first of four kinds.

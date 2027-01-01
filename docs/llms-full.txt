@@ -1,4 +1,4 @@
-# Studio 2.7.0 — the documentation
+# Studio 2.7.1 — the documentation
 
 Source: https://studio.web.ap.it/
 
@@ -2444,7 +2444,7 @@ URL: https://studio.web.ap.it/
 
 One server, one script, one DNS record. Each person’s own AI agent writes, plans and ships the code of your Laravel, Symfony, WordPress and PHP projects; administrators decide, project by project, who sees and approves what.
 
-v2.7.0Symfony, WordPress and any PHP app; a chat that keeps up
+v2.7.1Symfony, WordPress and any PHP app; a chat that keeps up
  Your whole studioon one server.
 
  One server, one script, one DNS record. Studio puts your team’s Laravel, Symfony, WordPress and PHP projects in one place: each person’s own AI agent writes, plans and ships the code, and administrators decide, project by project, who sees and approves what. Previews, repositories, infrastructure, passwords and backups are there too — all you need is a browser.
